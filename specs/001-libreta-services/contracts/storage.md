@@ -67,7 +67,7 @@ Los pasos 1 a 4 corren en el mismo paso síncrono, sin `await` en el medio.
 
 | Acción | Cálculo de `next` |
 |--------|-------------------|
-| Registrar patente | `{ plate, records: [], nextId: 1 }`. Solo si `current` es `null` |
+| Registrar patente | `{ plate, records: [], nextId: 1 }`. Solo si `current` es `null`. Si otra pestaña ya registró un vehículo, no se escribe nada, el estado pasa a ser `current`, se devuelve "no encontrado" y la pantalla muestra ese vehículo (FR-017) |
 | Corregir patente | `{ ...current, plate }` |
 | Eliminar vehículo | Se borra la clave |
 | Cargar service | `{ ...current, records: [...current.records, { id: current.nextId, ...datos }], nextId: current.nextId + 1 }` |

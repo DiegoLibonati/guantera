@@ -52,8 +52,8 @@ Es la libreta que se arma cada vez que el dueño toca Descargar libreta (RN7). L
 | Campo | Tipo | Contenido |
 |-------|------|-----------|
 | `fileName` | `string` | `guantera-` + patente sin espacios + `.pdf` |
-| `cover` | `CoverPage` | `title`, `subtitle`, `plate`, `downloadedOn` y `recordCount`, ya escritos como en RN7 |
-| `pages` | `RecordPage[]` | Una por service, en el orden de la libreta (RN6). Cada una tiene `heading` ("Service N.º X") y los campos Fecha, Kilometraje, Costo y Qué se hizo ya formateados |
+| `cover` | `CoverPage` | `title`, `subtitle`, `plate`, `downloadedOn`, `recordCount` y `footer` ("Página 1 de Y"), ya escritos como en RN7 |
+| `pages` | `RecordPage[]` | Una por service, en el orden de la libreta (RN6). Cada una tiene `heading` ("Service N.º X"), los campos Fecha, Kilometraje, Costo y Qué se hizo ya formateados, y `footer` ("Página X de Y") |
 | `totalPages` | `number` | `pages.length + 1` |
 
 ## Reglas de validación

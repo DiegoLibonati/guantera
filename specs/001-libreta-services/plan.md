@@ -62,8 +62,8 @@ Versiones y motivos en [research R2](./research.md#r2-versiones).
 | **2. Español de Argentina** | Todos los textos están en `src/constants/texts.ts`, copiados de la spec ([contracts/ui.md](./contracts/ui.md#textos)). `$ 1.234,56`, `45.000 km` y `DD/MM/AAAA` se arman con helpers propios, no con `Intl` (research R8). Los campos son de texto para no depender del formato del idioma del sistema (research R9). Las rutas van en español, con `lang="es-AR"`. Se sacan del boilerplate los textos en inglés | ✅ | ✅ |
 | **3. Cero alcance fantasma** | Solo se construye lo que pide la spec. La ambigüedad de los emojis se le preguntó al dueño y quedó escrita en la spec antes de diseñar. Las decisiones que la spec no dice explícitamente salen de requisitos existentes y están documentadas: Atrás equivale a Cancelar, por FR-007 y CL12 (research R12), y el caso de dos pestañas, por FR-017 (research R21) | ✅ | ✅ |
 | **4. Verificable sin leer código** | [quickstart.md](./quickstart.md) relaciona cada SC, CA y CL con una comprobación en la app (V1–V14). FR-015 se comprueba en el panel Red y con el header CSP (V10), como pedía el checklist de la spec | ✅ | ✅ |
-| **5. Respeto por los datos del usuario** | Solo se guardan la patente y los cuatro datos de RF5. No hay cuentas, red ni analíticas, y todo queda en el navegador del dispositivo. La CSP bloquea los pedidos y ESLint prohíbe las APIs de red (research R16). No hay pagos | ✅ | ✅ |
-| **6. Código sin comentarios ni secretos** | Una regla local de ESLint rechaza cualquier comentario en JS y TS, y un paso de CI con `grep` revisa CSS, nginx, Dockerfiles y YAML (research R20). Se sacan los comentarios del boilerplate. Guantera no tiene claves ni `.env` | ✅ | ✅ |
+| **5. Respeto por los datos del usuario** | Solo se guardan la patente y los cuatro datos de RF5. No hay cuentas, red ni analíticas, y todo queda en el navegador del dispositivo, que es el usuario según la constitución 1.1.0. La CSP bloquea los pedidos y ESLint prohíbe las APIs de red (research R16). No hay pagos | ✅ | ✅ |
+| **6. Código sin comentarios ni secretos** | Una regla local de ESLint rechaza cualquier comentario en JS y TS, y un paso de CI con `grep` revisa CSS, HTML, nginx, Dockerfiles, YAML y los archivos de configuración del repo (research R20). Se sacan los comentarios del boilerplate. Guantera no tiene claves ni `.env` | ✅ | ✅ |
 
 **Resultado**: pasa en los dos momentos. No hay violaciones sin justificar.
 
@@ -93,7 +93,7 @@ Sigue la estructura del boilerplate. Cada página y cada componente tiene su car
 
 ```text
 .
-├── .github/workflows/ci.yml       # lint (con los grep de comentarios), type-check, test, build y build de Docker
+├── .github/workflows/ci.yml       # lint (con los grep de comentarios), type-check, test con cobertura, build y build de Docker
 ├── .husky/pre-commit              # npx lint-staged
 ├── .dockerignore  .editorconfig  .gitignore  .npmrc  .nvmrc  .prettierignore  .prettierrc
 ├── Dockerfile.development  Dockerfile.production
@@ -130,11 +130,13 @@ Sigue la estructura del boilerplate. Cada página y cada componente tiene su car
 │   ├── contexts/GuanteraContext/
 │   │   ├── GuanteraContext.tsx
 │   │   └── GuanteraProvider.tsx   # Estado, acciones de contracts/storage.md y evento storage
-│   ├── hooks/useGuanteraContext.tsx
+│   ├── hooks/
+│   │   ├── useGuanteraContext.tsx
+│   │   └── useRouter.tsx          # goBack (navigate(-1) o "/" con replace) y goHome (research R12)
 │   ├── helpers/
 │   │   ├── parsePlate.ts
 │   │   ├── parseDate.ts  formatDate.ts  getToday.ts
-│   │   ├── parseKm.ts  formatKm.ts
+│   │   ├── groupThousands.ts  parseKm.ts  formatKm.ts
 │   │   ├── parseCost.ts  formatCost.ts
 │   │   ├── normalizeWorkDone.ts  limitWorkDone.ts  validateWorkDone.ts
 │   │   ├── validateServiceRecordForm.ts

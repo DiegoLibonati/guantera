@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Especificación: Guantera v1. El dueño registra la patente de su vehículo, carga cada service y descarga una libreta en PDF con todo el historial. Incluye objetivo, usuarios, HU1–HU5, RF1–RF12, RN1–RN7, CA1–CA22, CL1–CL13 y lo que queda fuera de alcance."
 
@@ -23,6 +23,7 @@
 - Q: ¿Qué textos llevan los botones, campos y pantallas que la spec no nombra, cómo se sale de un formulario sin guardar y qué se ve mientras se arma la libreta? → A: Los de la lista agregada a "Textos de la interfaz". Cancelar vuelve atrás sin guardar y sin pedir confirmación. Mientras se arma la libreta se ve "Armando la libreta…" y el botón no se puede volver a tocar.
 - Q: ¿Con qué celular concreto se comprueban SC-001 y SC-002? → A: Con un Android de gama baja-media de hace 3 años, por ejemplo un Samsung Galaxy A14 o un Motorola Moto G23 (ambos de 2023), con Chrome actualizado. Queda como "celular de referencia" en Assumptions.
 - Q: (durante `/speckit-plan`) Un PDF solo puede dibujar los caracteres que tiene su tipografía, y los emojis u otros alfabetos no entran en una tipografía común. ¿Qué hace Guantera si "Qué se hizo" tiene un emoji? → A: Se rechaza al tocar Guardar con "Sacá los emojis o símbolos especiales: no se pueden poner en la libreta." Se acepta todo lo que se usa para escribir en español: letras con o sin tilde (incluidas ñ y ü), números, espacios, saltos de línea y los signos de un teclado común. Queda en RN4, CL27 y "Textos de la interfaz".
+- Q: (durante `/speckit-analyze`) ¿Qué pasa con una tabulación pegada en "Qué se hizo"? → A: Se guarda como un espacio. Queda en RN4.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -266,6 +267,7 @@ Se aceptan solo estos cuatro formatos:
 - Obligatorio. Texto libre de 1 a 500 caracteres y hasta 20 renglones. Ejemplo: "Cambio de aceite y filtro de aceite".
 - Los espacios del principio y del final no se guardan ni cuentan para el límite. Un texto con solo espacios se considera vacío y se rechaza con "Ingresá qué se hizo."
 - Se permiten saltos de línea, y se respetan en la lista y en la libreta.
+- Una tabulación, que solo llega pegando texto, se guarda como un espacio.
 - Al llegar a 500 caracteres no deja escribir más y muestra "Máximo 500 caracteres." Si se pega un texto más largo, quedan los primeros 500 y aparece el mismo mensaje.
 - Al llegar a 20 renglones (19 saltos de línea) no deja agregar otro renglón y muestra "Máximo 20 renglones." Si se pega un texto con más renglones, quedan los primeros 20 y aparece el mismo mensaje.
 - Solo admite caracteres que la libreta puede mostrar: letras con o sin tilde (incluidas ñ y ü), números, espacios, saltos de línea y los signos de un teclado común, por ejemplo . , ; : ¿ ? ¡ ! " ' ( ) - – — … / $ € % º ª °. Los emojis (🚗, ✅), otros símbolos (→, ✓, ★) y las letras de otros alfabetos (griego, chino) se rechazan al tocar Guardar con "Sacá los emojis o símbolos especiales: no se pueden poner en la libreta." (CL27).
@@ -335,7 +337,7 @@ Se aceptan solo estos cuatro formatos:
 | Pantalla principal | Botones: Cargar service, Descargar libreta, Corregir patente, Eliminar vehículo |
 | Cada service de la lista | Botones: Editar, Eliminar |
 | Formulario de service | Título: Cargar service o Editar service — Campos: Fecha (ayuda: DD/MM/AAAA), Kilometraje, Qué se hizo, Costo (opcional) — Botones: Guardar, Cancelar |
-| Corregir la patente | Campo: Patente, con la patente actual — Botones: Guardar, Cancelar |
+| Corregir la patente | Título: Corregir patente — Campo: Patente, con la patente actual — Botones: Guardar, Cancelar |
 | Mientras se arma la libreta | Armando la libreta… |
 | Títulos de cada hoja de service en la libreta | Fecha · Kilometraje · Qué se hizo · Costo |
 
@@ -352,7 +354,7 @@ Se aceptan solo estos cuatro formatos:
 - **SC-001**: Desde el celular de referencia (ver Assumptions), el dueño carga un service en menos de 1 minuto, desde que abre Guantera hasta que lo ve en la lista.
 - **SC-002**: Una libreta de 100 services se descarga completa (101 hojas) en menos de 10 segundos en el celular de referencia.
 - **SC-003**: Después de cerrar y volver a abrir el navegador, se conservan todos los services cargados: ninguno se pierde, mientras el navegador no borre los datos (CL11, CL25).
-- **SC-004**: Los 22 criterios de aceptación de la descripción (CA1–CA22) se cumplen al usar la app como lo haría el dueño, desde un celular y desde una computadora.
+- **SC-004**: Los 21 criterios de aceptación de la descripción (CA1–CA19, CA21 y CA22) se cumplen al usar la app como lo haría el dueño, desde un celular y desde una computadora.
 - **SC-005**: En un celular de 320 píxeles de ancho se puede cargar, editar, eliminar y descargar sin hacer zoom ni desplazarse de costado.
 - **SC-006**: La libreta tiene exactamente la cantidad de services más 1 hojas con 1, 3 y 100 services cargados.
 - **SC-007**: Quien recibe la libreta la abre en su celular o en su computadora, sin usar Guantera, y encuentra la fecha, el kilometraje, qué se hizo y el costo de cada service.
@@ -364,7 +366,7 @@ Se aceptan solo estos cuatro formatos:
 - El celular de referencia para medir SC-001 y SC-002 es un Android de gama baja-media de hace 3 años, por ejemplo un Samsung Galaxy A14 o un Motorola Moto G23 (ambos de 2023), con Chrome actualizado.
 - Hace falta conexión a internet para abrir Guantera. Funcionar sin conexión no es parte de esta versión.
 - "Hoy" es la fecha del dispositivo, tanto para validar la fecha de un service como para "Descargada el" en la libreta.
-- No hay cuentas. Cualquiera que use el mismo navegador del mismo dispositivo ve los mismos datos. Así se cumple, en esta versión, que cada usuario ve únicamente sus propias patentes y services.
+- No hay cuentas. Cualquiera que use el mismo navegador del mismo dispositivo ve los mismos datos. Según el principio 5 de la constitución (v1.1.0), el usuario es ese navegador, así que cada usuario ve únicamente sus propias patentes y services.
 - Si se borran los datos del navegador, porque los borra el dueño o porque el navegador los borra por su cuenta (por ejemplo, Safari en iPhone o Mac después de 7 días de uso de Safari sin abrir Guantera), se pierden la patente y los services. El dueño conserva su historial descargando la libreta (CL11, CL25, RF11).
 - Corregir la patente no pide confirmación, porque no se pierde nada.
 - Quien recibe la libreta tiene algún programa para abrir un PDF, como los que vienen en cualquier celular o computadora.

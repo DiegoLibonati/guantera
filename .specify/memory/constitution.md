@@ -1,23 +1,26 @@
 <!--
 Sync Impact Report
 ==================
-Cambio de versión: plantilla sin completar → 1.0.0 (ratificación inicial)
+Cambio de versión: 1.0.0 → 1.1.0 (MINOR: se amplía el alcance de dos principios, sin
+quitar obligaciones)
 
-Principios (marcadores de la plantilla reemplazados):
-- [PRINCIPLE_1_NAME] → 1. Lo más simple que cumpla la spec
-- [PRINCIPLE_2_NAME] → 2. Español de Argentina
-- [PRINCIPLE_3_NAME] → 3. Cero alcance fantasma
-- [PRINCIPLE_4_NAME] → 4. Verificable sin leer código
-- [PRINCIPLE_5_NAME] → 5. Respeto por los datos del usuario
+Origen: hallazgos C1 y C2 de /speckit-analyze sobre 001-libreta-services, aprobados por
+el dueño.
 
-Secciones agregadas:
-- 6. Código sin comentarios ni secretos (la plantilla trae 5 lugares para principios;
-  esta constitución define 6)
-- Párrafo de propósito debajo del título
+Principios modificados (mismos títulos):
+- 5. Respeto por los datos del usuario: mientras Guantera no tenga cuentas, "usuario" es
+  el navegador de un dispositivo.
+- 6. Código sin comentarios ni secretos: la regla de comentarios vale para el código de
+  Guantera (código fuente, tests, estilos, configuración y archivos de publicación). Las
+  herramientas de terceros incluidas en el repo (.specify/, .claude/) quedan afuera.
 
-Secciones quitadas:
-- [SECTION_2_NAME] y [SECTION_3_NAME]: la constitución ratificada no define secciones
-  adicionales, así que no se inventa contenido para esos lugares.
+Secciones agregadas: ninguna.
+Secciones quitadas: ninguna.
+
+Dependencias revisadas:
+- specs/001-libreta-services/spec.md (Assumptions) y plan.md (Constitution Check, filas 5
+  y 6): ya citan la v1.1.0.
+- .specify/templates/*: no cambian, porque leen la constitución al ejecutarse.
 
 Pendientes: ninguno.
 -->
@@ -61,12 +64,16 @@ Estas reglas no se negocian y están por encima de la spec, el plan y las tareas
 
 - Se pide solo lo imprescindible para registrar vehículos y services.
 - No se piden datos "por si acaso".
-- Cada usuario ve únicamente sus propias patentes y services.
+- Cada usuario ve únicamente sus propias patentes y services. Mientras Guantera no tenga
+  cuentas, "usuario" es el navegador de un dispositivo: lo que se guarda en un navegador
+  nunca se muestra en otro.
 - La aplicación nunca guarda datos de tarjetas. Los pagos los procesa un proveedor externo.
 
 ### 6. Código sin comentarios ni secretos
 
-- El código no lleva comentarios.
+- El código de Guantera no lleva comentarios: código fuente, tests, estilos, configuración
+  y archivos de publicación. Las herramientas de terceros incluidas en el repo
+  (`.specify/`, `.claude/`) quedan afuera.
 - Nunca se escriben claves, contraseñas ni tokens en el código.
 
 ## Gobierno
@@ -75,4 +82,4 @@ Estas reglas no se negocian y están por encima de la spec, el plan y las tareas
 - Cambiarla es una decisión explícita: se edita este documento, se sube la versión y se
   anota el motivo.
 
-**Versión**: 1.0.0 | **Ratificada**: 2026-11-28 | **Última enmienda**: 2026-11-28
+**Versión**: 1.1.0 | **Ratificada**: 2026-11-28 | **Última enmienda**: 2026-11-28

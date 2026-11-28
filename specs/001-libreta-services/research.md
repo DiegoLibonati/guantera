@@ -14,7 +14,7 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
 
 ## R1. Stack base
 
-- **Decisión**: React 19 + TypeScript (strict) + Vite, partiendo del boilerplate `DiegoLibonati/react-vite-boilerplate` v2.0.1. Del boilerplate se toman:
+- **Decisión**: React 19 + TypeScript (strict) + Vite, partiendo del boilerplate `DiegoLibonati/react-vite-boilerplate` v2.0.1, fijado en el commit `5f53a3efbab1a88a261fc9654e293392ca590ea6` porque el repo no tiene tags. Del boilerplate se toman:
   - la estructura de carpetas;
   - el patrón Context + Provider + hook;
   - React Router 7 con `HashRouter`;
@@ -185,7 +185,7 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
   1. Al tocar Descargar libreta, el estado pasa a "Armando la libreta…" y se cede un frame para que se pinte.
   2. El botón queda con `aria-disabled="true"` e ignora los toques hasta terminar. Se usa `aria-disabled` y no `disabled` para que el botón no pierda el foco.
   3. Se arma el PDF, se crea un `Blob` (`application/pdf`) y se descarga con `URL.createObjectURL` y un `<a download="guantera-AB123CD.pdf">` con clic programático.
-  4. Se revoca la URL y, en un `finally`, el botón vuelve a quedar habilitado.
+  4. Se revoca la URL y, en un `finally`, el botón vuelve a quedar habilitado. Si armar o descargar la libreta falla por un error inesperado, el botón se rehabilita sin mostrar ningún mensaje, porque la spec no tiene un texto para eso (igual que con ErrorBoundary en R3).
 - **Motivo**: funciona en Chrome, Edge y Firefox, y en Safari desde iOS 13, que abre la vista previa con Compartir y Guardar en Archivos. No sale nada del dispositivo.
 - **Alternativas**: `window.open(blobUrl)` (lo frenan los bloqueadores de ventanas y no pone nombre al archivo); Web Share API (compartir desde la app está fuera de alcance).
 
@@ -252,7 +252,7 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
 
 - **Decisión**:
   - **JS y TS**: una regla local de ESLint, definida en `eslint.config.js` sin plugins nuevos, reporta cualquier comentario (`context.sourceCode.getAllComments()`). Cubre `src/`, `__tests__/` y los archivos de configuración JS y TS. lint-staged la corre en cada commit y CI en cada push. Como `// eslint-disable` también es un comentario, las excepciones se configuran por archivo en `eslint.config.js`.
-  - **Resto de los archivos**: un paso de CI con `grep` falla si encuentra `/*` en algún CSS o una línea que empiece con `#` en `nginx.conf`, los Dockerfiles o los YAML.
+  - **Resto de los archivos**: un paso de CI con `grep` falla si encuentra `/*` en algún CSS, `<!--` en `index.html` o una línea que empiece con `#` en `nginx.conf`, los Dockerfiles, los YAML, `.gitignore`, `.dockerignore`, `.editorconfig` o `.husky/pre-commit`.
   - **Secretos**: Guantera no tiene claves, tokens ni archivos `.env`.
 - **Motivo**: el principio 6 se tiene que poder comprobar sin depender de la memoria de quien revisa.
 - **Alternativas**: el plugin `eslint-plugin-no-comments` (una dependencia de terceros por una regla de 10 líneas); revisar a mano.
