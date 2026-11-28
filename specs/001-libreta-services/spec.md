@@ -17,6 +17,11 @@
 - Q: ¿Cómo se puede escribir el costo? → A: De forma flexible: con o sin "$", con o sin puntos de miles, y con coma o punto como decimal cuando le siguen 1 o 2 dígitos al final.
 - Q: ¿Qué textos se usan para los mensajes, confirmaciones y títulos que la descripción no define? → A: Los de la sección "Textos de la interfaz".
 - Q: ¿Se aceptan los supuestos propuestos (letras de la patente, límites de la fecha, puntos en el kilometraje, saltos de línea, desempate del orden, privacidad, dos pestañas, dispositivos y metas de tiempo)? → A: Sí, todos. Quedan en las reglas de negocio, los casos límite y la sección Assumptions.
+- Q: Safari (iPhone y Mac) puede borrar los datos de un sitio si pasan 7 días de uso de Safari sin abrirlo. ¿Cómo maneja Guantera ese riesgo? → A: Se acepta como limitación de esta versión. Queda como caso límite (CL25) y supuesto, SC-003 vale mientras el navegador no borre los datos y el aviso de RF11 queda igual.
+- Q: Un texto de 500 caracteres con muchos renglones cortos no entra legible en una hoja A5. ¿Cómo se resuelve? → A: "Qué se hizo" admite hasta 20 renglones (19 saltos de línea). Al llegar al renglón 20 no deja agregar más y muestra "Máximo 20 renglones." Si se pega un texto con más renglones, quedan los primeros 20 y aparece el mismo mensaje.
+- Q: ¿Qué nivel de accesibilidad tiene que cumplir Guantera? → A: La app cumple WCAG 2.2 nivel AA. Se puede usar entera con teclado y con TalkBack o VoiceOver, tiene buen contraste y funciona con la letra agrandada al 200 %. La libreta PDF no entra en este requisito.
+- Q: ¿Qué textos llevan los botones, campos y pantallas que la spec no nombra, cómo se sale de un formulario sin guardar y qué se ve mientras se arma la libreta? → A: Los de la lista agregada a "Textos de la interfaz". Cancelar vuelve atrás sin guardar y sin pedir confirmación. Mientras se arma la libreta se ve "Armando la libreta…" y el botón no se puede volver a tocar.
+- Q: ¿Con qué celular concreto se comprueban SC-001 y SC-002? → A: Con un Android de gama baja-media de hace 3 años, por ejemplo un Samsung Galaxy A14 o un Motorola Moto G23 (ambos de 2023), con Chrome actualizado. Queda como "celular de referencia" en Assumptions.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -72,6 +77,7 @@ Usos reales:
 8. **Dado** el formulario de carga con la fecha, el kilometraje y "Qué se hizo" vacíos, **cuando** el dueño toca Guardar, **entonces** aparecen los tres mensajes a la vez, cada uno al lado de su campo.
 9. **Dado** que hay una patente y services guardados, **cuando** el dueño cierra el navegador y vuelve a abrir Guantera, **entonces** la patente y los services siguen ahí. *(CA10)*
 10. **Dado** que el dueño cargó un service en el celular, **cuando** abre Guantera en la computadora, **entonces** ese service no aparece. Lo mismo pasa al revés. *(CA22)*
+11. **Dado** el formulario de carga con datos escritos, **cuando** el dueño toca Cancelar, **entonces** vuelve a la lista, no se guarda nada y no se pide confirmación.
 
 ---
 
@@ -109,6 +115,7 @@ Usos reales:
 6. **Dado** cualquier libreta, **cuando** se mira el pie de cada hoja, portada incluida, **entonces** dice "Página X de Y".
 7. **Dado** que no hay services cargados, **cuando** el dueño toca descargar, **entonces** aparece "Todavía no cargaste ningún service." y no se descarga nada. *(CA16)*
 8. **Dado** los mismos services cargados en un celular y en una computadora, **cuando** se descarga la libreta desde cada uno, **entonces** las dos tienen el mismo contenido de RN7. *(CA21)*
+9. **Dado** que el dueño tocó Descargar libreta, **cuando** la libreta todavía se está armando, **entonces** se ve "Armando la libreta…" y el botón no se puede volver a tocar hasta que termina.
 
 ---
 
@@ -170,11 +177,13 @@ Usos reales:
 - **CL17** — Kilometraje mayor a 2.000.000: se rechaza con "El kilometraje no puede superar los 2.000.000 km."
 - **CL18** — Costo escrito con punto decimal ("85000.50") o con "$" ("$ 85.000"): se acepta según RN5. Un costo con 3 decimales ("85000,555") se rechaza con el mensaje de costo inválido.
 - **CL19** — Texto de más de 500 caracteres pegado en "Qué se hizo": quedan los primeros 500 y aparece "Máximo 500 caracteres."
-- **CL20** — "Qué se hizo" con saltos de línea: se respetan en la lista y en la libreta. Un texto de 500 caracteres, con o sin saltos de línea, entra completo en su hoja.
+- **CL20** — "Qué se hizo" con saltos de línea: se respetan en la lista y en la libreta. Un texto de 500 caracteres y 20 renglones entra completo en su hoja.
 - **CL21** — Dos services con la misma fecha y el mismo kilometraje: el que se cargó primero va primero en la libreta y último en la lista.
 - **CL22** — Guantera abierta en dos pestañas del mismo navegador: guardar en una no borra lo guardado en la otra.
 - **CL23** — El navegador no permite guardar datos: aparece "No se pudo guardar en este dispositivo. Probá de nuevo o usá otro navegador." y el cambio no se muestra como guardado.
 - **CL24** — Sin conexión a internet: no se garantiza que Guantera abra. Funcionar sin conexión está fuera de alcance. Los datos guardados en el dispositivo no se pierden por eso.
+- **CL25** — El navegador borra por su cuenta los datos de Guantera (por ejemplo, Safari en iPhone o Mac después de 7 días de uso de Safari sin abrir Guantera): se pierden la patente y los services, igual que en CL11. Es una limitación de esta versión. El aviso de RF11 queda igual.
+- **CL26** — "Qué se hizo" con más de 20 renglones, escritos o pegados: no deja agregar un renglón más. Si se pega un texto con más renglones, quedan los primeros 20. En los dos casos aparece "Máximo 20 renglones."
 
 ## Requirements *(mandatory)*
 
@@ -184,21 +193,21 @@ Usos reales:
 
 - **FR-001** *(RF1)*: El sistema debe pedir la patente la primera vez que se abre Guantera y cada vez que no hay un vehículo registrado. Mientras no haya una patente válida según RN1, no debe ofrecer la opción de cargar un service.
 - **FR-002** *(RF2)*: El sistema debe permitir un solo vehículo.
-- **FR-003** *(RF3)*: El sistema debe permitir corregir la patente, sin pedir confirmación y conservando todos los services. Si la patente nueva no cumple RN1, no se guarda y queda la anterior.
+- **FR-003** *(RF3)*: El sistema debe permitir corregir la patente, sin pedir confirmación y conservando todos los services. Si la patente nueva no cumple RN1, no se guarda y queda la anterior. Con Cancelar, queda la anterior sin pedir confirmación.
 - **FR-004** *(RF4)*: El sistema debe permitir eliminar el vehículo junto con todos sus services, después de pedir confirmación. Si se cancela, no cambia nada. Si se confirma, vuelve a pedir una patente.
 
 **Services**
 
 - **FR-005** *(RF5)*: El sistema debe permitir cargar un service con fecha (obligatoria, RN2), kilometraje (obligatorio, RN3), qué se hizo (obligatorio, RN4) y costo (opcional, RN5).
-- **FR-006**: Al tocar Guardar con uno o más datos inválidos, el sistema no debe guardar el service y debe mostrar a la vez todos los mensajes que correspondan, cada uno al lado de su campo. La única excepción es "Máximo 500 caracteres.", que aparece al llegar al límite.
-- **FR-007**: Después de guardar un service, el sistema debe volver a la lista, donde el service ya se ve.
+- **FR-006**: Al tocar Guardar con uno o más datos inválidos, el sistema no debe guardar el service y debe mostrar a la vez todos los mensajes que correspondan, cada uno al lado de su campo. Las únicas excepciones son "Máximo 500 caracteres." y "Máximo 20 renglones.", que aparecen al llegar a cada límite.
+- **FR-007**: Después de guardar un service, el sistema debe volver a la lista, donde el service ya se ve. Con Cancelar, al cargar o al editar, debe volver a la lista sin guardar nada y sin pedir confirmación.
 - **FR-008** *(RF6)*: El sistema debe mostrar en la pantalla principal la lista de services, en el orden de RN6, con la fecha, el kilometraje, el texto completo de "Qué se hizo" y el costo de cada uno. Sin services, muestra "Todavía no cargaste ningún service."
 - **FR-009** *(RF7)*: El sistema debe permitir editar cualquier dato de un service, con las mismas reglas y los mismos mensajes que al cargarlo.
 - **FR-010** *(RF8)*: El sistema debe permitir eliminar un service, después de pedir confirmación. Si se cancela, el service sigue.
 
 **Libreta**
 
-- **FR-011** *(RF9)*: El sistema debe permitir descargar la libreta en PDF con todos los services del vehículo, según RN7.
+- **FR-011** *(RF9)*: El sistema debe permitir descargar la libreta en PDF con todos los services del vehículo, según RN7. Mientras la arma, debe mostrar "Armando la libreta…" y no dejar volver a tocar Descargar libreta hasta que termine.
 - **FR-012**: Si no hay services, al tocar descargar el sistema debe mostrar "Todavía no cargaste ningún service." y no descargar nada.
 
 **Datos**
@@ -213,6 +222,7 @@ Usos reales:
 
 - **FR-018** *(RF12)*: El sistema debe poder usarse completo (cargar, editar, eliminar y descargar) desde el navegador de un celular o de una computadora. En celulares desde 320 píxeles de ancho, sin hacer zoom ni desplazarse de costado.
 - **FR-019**: Toda la interfaz, los mensajes y la libreta deben estar en español de Argentina, con voseo, y usar exactamente los textos de esta spec.
+- **FR-020**: La app debe cumplir WCAG 2.2 nivel AA. Tiene que poder usarse entera (registrar y corregir la patente, cargar, editar y eliminar services, eliminar el vehículo y descargar la libreta) solo con teclado y con el lector de pantalla del celular (TalkBack en Android, VoiceOver en iPhone), y seguir funcionando con la letra agrandada al 200 %. La libreta PDF no entra en este requisito.
 
 ### Reglas de negocio
 
@@ -250,10 +260,11 @@ Se aceptan solo estos cuatro formatos:
 
 #### RN4. Qué se hizo
 
-- Obligatorio. Texto libre de 1 a 500 caracteres. Ejemplo: "Cambio de aceite y filtro de aceite".
+- Obligatorio. Texto libre de 1 a 500 caracteres y hasta 20 renglones. Ejemplo: "Cambio de aceite y filtro de aceite".
 - Los espacios del principio y del final no se guardan ni cuentan para el límite. Un texto con solo espacios se considera vacío y se rechaza con "Ingresá qué se hizo."
 - Se permiten saltos de línea, y se respetan en la lista y en la libreta.
 - Al llegar a 500 caracteres no deja escribir más y muestra "Máximo 500 caracteres." Si se pega un texto más largo, quedan los primeros 500 y aparece el mismo mensaje.
+- Al llegar a 20 renglones (19 saltos de línea) no deja agregar otro renglón y muestra "Máximo 20 renglones." Si se pega un texto con más renglones, quedan los primeros 20 y aparece el mismo mensaje.
 
 #### RN5. Costo
 
@@ -287,7 +298,7 @@ Se aceptan solo estos cuatro formatos:
 
 - Tamaño A5 vertical (media hoja A4).
 - **Hoja 1, portada**: "Guantera", "Libreta de services", la patente en el formato de RN1 (por ejemplo, "AB 123 CD"), "Descargada el DD/MM/AAAA" con la fecha del dispositivo al descargar, y la cantidad de services ("3 services registrados" o "1 service registrado").
-- **Una hoja por service**, en el orden de la libreta de RN6, con "Service N.º X" (numerado desde 1) y cada dato con su título: Fecha, Kilometraje, Qué se hizo y Costo. Los datos usan los formatos de RN2 a RN5; sin costo, se muestra "—". "Qué se hizo" va completo, con sus saltos de línea, y entra en su hoja aunque tenga 500 caracteres.
+- **Una hoja por service**, en el orden de la libreta de RN6, con "Service N.º X" (numerado desde 1) y cada dato con su título: Fecha, Kilometraje, Qué se hizo y Costo. Los datos usan los formatos de RN2 a RN5; sin costo, se muestra "—". "Qué se hizo" va completo, con sus saltos de línea, y entra en su hoja aunque tenga 500 caracteres y 20 renglones.
 - **Pie de cada hoja**, portada incluida: "Página X de Y".
 - La libreta no incluye ningún otro dato. Los títulos de los datos no cuentan como otro dato.
 - La cantidad de hojas es la cantidad de services más 1.
@@ -307,6 +318,7 @@ Se aceptan solo estos cuatro formatos:
 | Kilometraje mayor a 2.000.000 | El kilometraje no puede superar los 2.000.000 km. |
 | "Qué se hizo" vacío o con solo espacios | Ingresá qué se hizo. |
 | "Qué se hizo" llega a 500 caracteres | Máximo 500 caracteres. |
+| "Qué se hizo" llega a 20 renglones | Máximo 20 renglones. |
 | Costo con letras, negativo o con más de 2 decimales | El costo tiene que ser un monto en pesos, con hasta 2 decimales. |
 | Costo mayor al máximo | El costo no puede superar $ 999.999.999,99. |
 | El navegador no permite guardar | No se pudo guardar en este dispositivo. Probá de nuevo o usá otro navegador. |
@@ -314,6 +326,12 @@ Se aceptan solo estos cuatro formatos:
 | Confirmación para eliminar el vehículo | ¿Eliminar el vehículo [patente] y todos sus services? No se puede deshacer. Si querés una copia, descargá la libreta antes. — Botones: Eliminar, Cancelar. |
 | Lista vacía, o descargar sin services | Todavía no cargaste ningún service. |
 | Aviso de la pantalla principal | Tus datos se guardan solo en este dispositivo. Descargá la libreta para tener una copia. |
+| Pantalla de la patente | Título: Ingresá la patente de tu vehículo — Campo: Patente — Botón: Guardar |
+| Pantalla principal | Botones: Cargar service, Descargar libreta, Corregir patente, Eliminar vehículo |
+| Cada service de la lista | Botones: Editar, Eliminar |
+| Formulario de service | Título: Cargar service o Editar service — Campos: Fecha (ayuda: DD/MM/AAAA), Kilometraje, Qué se hizo, Costo (opcional) — Botones: Guardar, Cancelar |
+| Corregir la patente | Campo: Patente, con la patente actual — Botones: Guardar, Cancelar |
+| Mientras se arma la libreta | Armando la libreta… |
 | Títulos de cada hoja de service en la libreta | Fecha · Kilometraje · Qué se hizo · Costo |
 
 ### Key Entities
@@ -326,21 +344,23 @@ Se aceptan solo estos cuatro formatos:
 
 ### Measurable Outcomes
 
-- **SC-001**: Desde el celular, el dueño carga un service en menos de 1 minuto, desde que abre Guantera hasta que lo ve en la lista.
-- **SC-002**: Una libreta de 100 services se descarga completa (101 hojas) en menos de 10 segundos en un celular común.
-- **SC-003**: Después de cerrar y volver a abrir el navegador, se conservan todos los services cargados: ninguno se pierde.
+- **SC-001**: Desde el celular de referencia (ver Assumptions), el dueño carga un service en menos de 1 minuto, desde que abre Guantera hasta que lo ve en la lista.
+- **SC-002**: Una libreta de 100 services se descarga completa (101 hojas) en menos de 10 segundos en el celular de referencia.
+- **SC-003**: Después de cerrar y volver a abrir el navegador, se conservan todos los services cargados: ninguno se pierde, mientras el navegador no borre los datos (CL11, CL25).
 - **SC-004**: Los 22 criterios de aceptación de la descripción (CA1–CA22) se cumplen al usar la app como lo haría el dueño, desde un celular y desde una computadora.
 - **SC-005**: En un celular de 320 píxeles de ancho se puede cargar, editar, eliminar y descargar sin hacer zoom ni desplazarse de costado.
 - **SC-006**: La libreta tiene exactamente la cantidad de services más 1 hojas con 1, 3 y 100 services cargados.
 - **SC-007**: Quien recibe la libreta la abre en su celular o en su computadora, sin usar Guantera, y encuentra la fecha, el kilometraje, qué se hizo y el costo de cada service.
+- **SC-008**: Todo lo que permite la app (registrar y corregir la patente, cargar, editar y eliminar un service, eliminar el vehículo y descargar la libreta) se puede hacer solo con el teclado en una computadora, y solo con TalkBack o VoiceOver en un celular. Con la letra agrandada al 200 % no se corta ni se tapa ningún texto ni botón.
 
 ## Assumptions
 
 - El dueño usa un celular o una computadora con una versión de los últimos 2 años de Chrome, Safari, Firefox o Edge.
+- El celular de referencia para medir SC-001 y SC-002 es un Android de gama baja-media de hace 3 años, por ejemplo un Samsung Galaxy A14 o un Motorola Moto G23 (ambos de 2023), con Chrome actualizado.
 - Hace falta conexión a internet para abrir Guantera. Funcionar sin conexión no es parte de esta versión.
 - "Hoy" es la fecha del dispositivo, tanto para validar la fecha de un service como para "Descargada el" en la libreta.
 - No hay cuentas. Cualquiera que use el mismo navegador del mismo dispositivo ve los mismos datos. Así se cumple, en esta versión, que cada usuario ve únicamente sus propias patentes y services.
-- Si se borran los datos del navegador, se pierden la patente y los services. El dueño conserva su historial descargando la libreta (CL11, RF11).
+- Si se borran los datos del navegador, porque los borra el dueño o porque el navegador los borra por su cuenta (por ejemplo, Safari en iPhone o Mac después de 7 días de uso de Safari sin abrir Guantera), se pierden la patente y los services. El dueño conserva su historial descargando la libreta (CL11, CL25, RF11).
 - Corregir la patente no pide confirmación, porque no se pierde nada.
 - Quien recibe la libreta tiene algún programa para abrir un PDF, como los que vienen en cualquier celular o computadora.
 
@@ -361,3 +381,4 @@ Se aceptan solo estos cuatro formatos:
 - Verificar que la patente exista en un registro oficial.
 - Otros idiomas o monedas.
 - Funcionar sin conexión a internet.
+- Accesibilidad de la libreta PDF, por ejemplo que un lector de pantalla la lea en orden.
