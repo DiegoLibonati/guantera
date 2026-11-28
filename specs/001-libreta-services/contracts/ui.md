@@ -8,61 +8,61 @@ Todos los textos están en `src/constants/texts.ts`, copiados tal cual de la spe
 
 ### Mensajes
 
-| Clave | Texto | Origen |
-|-------|-------|--------|
-| `plateInvalid` | La patente no es válida. Ejemplos válidos: AB 123 CD, ABC 123, A 123 BCD, 123 ABC. | RN1 |
-| `dateRequired` | Ingresá la fecha del service. | RN2 |
-| `dateInvalid` | La fecha no es válida. Usá el formato DD/MM/AAAA. | RN2, CL14 |
-| `dateFuture` | La fecha no puede ser posterior a hoy. | RN2, CL15 |
-| `kmRequired` | Ingresá el kilometraje. | RN3 |
-| `kmInvalid` | El kilometraje tiene que ser un número entero, sin decimales. | RN3, CL16 |
-| `kmTooHigh` | El kilometraje no puede superar los 2.000.000 km. | RN3, CL17 |
-| `workDoneRequired` | Ingresá qué se hizo. | RN4, CL7 |
-| `workDoneMaxChars` | Máximo 500 caracteres. | RN4, CL8, CL19 |
-| `workDoneMaxLines` | Máximo 20 renglones. | RN4, CL26 |
-| `workDoneUnsupportedCharacters` | Sacá los emojis o símbolos especiales: no se pueden poner en la libreta. | RN4, CL27 |
-| `costInvalid` | El costo tiene que ser un monto en pesos, con hasta 2 decimales. | RN5, CL18 |
-| `costTooHigh` | El costo no puede superar $ 999.999.999,99. | RN5 |
-| `storageError` | No se pudo guardar en este dispositivo. Probá de nuevo o usá otro navegador. | FR-016, CL23 |
-| `emptyList` | Todavía no cargaste ningún service. | FR-008, FR-012 |
-| `storageNotice` | Tus datos se guardan solo en este dispositivo. Descargá la libreta para tener una copia. | FR-014 |
-| `building` | Armando la libreta… | FR-011 |
-| `deleteRecordQuestion(r)` | ¿Eliminar el service del [fecha] a [kilometraje]? No se puede deshacer. | CA12 |
-| `deleteVehicleQuestion(plate)` | ¿Eliminar el vehículo [patente] y todos sus services? No se puede deshacer. Si querés una copia, descargá la libreta antes. | CA18 |
+| Clave                           | Texto                                                                                                                       | Origen         |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `plateInvalid`                  | La patente no es válida. Ejemplos válidos: AB 123 CD, ABC 123, A 123 BCD, 123 ABC.                                          | RN1            |
+| `dateRequired`                  | Ingresá la fecha del service.                                                                                               | RN2            |
+| `dateInvalid`                   | La fecha no es válida. Usá el formato DD/MM/AAAA.                                                                           | RN2, CL14      |
+| `dateFuture`                    | La fecha no puede ser posterior a hoy.                                                                                      | RN2, CL15      |
+| `kmRequired`                    | Ingresá el kilometraje.                                                                                                     | RN3            |
+| `kmInvalid`                     | El kilometraje tiene que ser un número entero, sin decimales.                                                               | RN3, CL16      |
+| `kmTooHigh`                     | El kilometraje no puede superar los 2.000.000 km.                                                                           | RN3, CL17      |
+| `workDoneRequired`              | Ingresá qué se hizo.                                                                                                        | RN4, CL7       |
+| `workDoneMaxChars`              | Máximo 500 caracteres.                                                                                                      | RN4, CL8, CL19 |
+| `workDoneMaxLines`              | Máximo 20 renglones.                                                                                                        | RN4, CL26      |
+| `workDoneUnsupportedCharacters` | Sacá los emojis o símbolos especiales: no se pueden poner en la libreta.                                                    | RN4, CL27      |
+| `costInvalid`                   | El costo tiene que ser un monto en pesos, con hasta 2 decimales.                                                            | RN5, CL18      |
+| `costTooHigh`                   | El costo no puede superar $ 999.999.999,99.                                                                                 | RN5            |
+| `storageError`                  | No se pudo guardar en este dispositivo. Probá de nuevo o usá otro navegador.                                                | FR-016, CL23   |
+| `emptyList`                     | Todavía no cargaste ningún service.                                                                                         | FR-008, FR-012 |
+| `storageNotice`                 | Tus datos se guardan solo en este dispositivo. Descargá la libreta para tener una copia.                                    | FR-014         |
+| `building`                      | Armando la libreta…                                                                                                         | FR-011         |
+| `deleteRecordQuestion(r)`       | ¿Eliminar el service del [fecha] a [kilometraje]? No se puede deshacer.                                                     | CA12           |
+| `deleteVehicleQuestion(plate)`  | ¿Eliminar el vehículo [patente] y todos sus services? No se puede deshacer. Si querés una copia, descargá la libreta antes. | CA18           |
 
 ### Títulos, campos y botones
 
-| Clave | Texto |
-|-------|-------|
-| `appName` | Guantera (es el `<title>` del documento) |
-| `plateTitle` | Ingresá la patente de tu vehículo |
-| `plateLabel` | Patente |
-| `save` / `cancel` | Guardar / Cancelar |
-| `edit` / `delete` | Editar / Eliminar |
-| `addRecord` | Cargar service |
-| `downloadLogbook` | Descargar libreta |
-| `editPlate` | Corregir patente |
-| `deleteVehicle` | Eliminar vehículo |
-| `formTitleNew` / `formTitleEdit` | Cargar service / Editar service |
-| `dateLabel` / `dateHint` | Fecha / DD/MM/AAAA |
-| `kmLabel` | Kilometraje |
-| `workDoneLabel` | Qué se hizo |
-| `costLabel` | Costo (opcional) |
+| Clave                                                | Texto                                                                                   |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `appName`                                            | Guantera (es el `<title>` del documento)                                                |
+| `plateTitle`                                         | Ingresá la patente de tu vehículo                                                       |
+| `plateLabel`                                         | Patente                                                                                 |
+| `save` / `cancel`                                    | Guardar / Cancelar                                                                      |
+| `edit` / `delete`                                    | Editar / Eliminar                                                                       |
+| `addRecord`                                          | Cargar service                                                                          |
+| `downloadLogbook`                                    | Descargar libreta                                                                       |
+| `editPlate`                                          | Corregir patente                                                                        |
+| `deleteVehicle`                                      | Eliminar vehículo                                                                       |
+| `formTitleNew` / `formTitleEdit`                     | Cargar service / Editar service                                                         |
+| `dateLabel` / `dateHint`                             | Fecha / DD/MM/AAAA                                                                      |
+| `kmLabel`                                            | Kilometraje                                                                             |
+| `workDoneLabel`                                      | Qué se hizo                                                                             |
+| `costLabel`                                          | Costo (opcional)                                                                        |
 | `fieldDate`, `fieldKm`, `fieldWorkDone`, `fieldCost` | Fecha, Kilometraje, Qué se hizo, Costo. Se usan en la libreta y como `<dt>` en la lista |
-| `noCost` | — |
+| `noCost`                                             | —                                                                                       |
 
 Los textos de la libreta (`Libreta de services`, `recordHeading`, `recordCount`, `downloadedOn` y `pageFooter`) están en [data-model.md](../data-model.md#textos-que-se-arman-con-datos-rn7-y-confirmaciones).
 
 ## Rutas
 
-| Ruta | Condición | Pantalla |
-|------|-----------|----------|
-| `#/` | No hay vehículo | P1 Patente |
-| `#/` | Hay vehículo | P2 Principal |
-| `#/services/nuevo` | Hay vehículo (`VehicleRoute`) | P3 Formulario de service, para cargar |
+| Ruta                    | Condición                                     | Pantalla                              |
+| ----------------------- | --------------------------------------------- | ------------------------------------- |
+| `#/`                    | No hay vehículo                               | P1 Patente                            |
+| `#/`                    | Hay vehículo                                  | P2 Principal                          |
+| `#/services/nuevo`      | Hay vehículo (`VehicleRoute`)                 | P3 Formulario de service, para cargar |
 | `#/services/:id/editar` | Hay vehículo y existe el service con ese `id` | P3 Formulario de service, para editar |
-| `#/patente/corregir` | Hay vehículo (`VehicleRoute`) | P4 Corregir patente |
-| cualquier otra | — | Redirige a `#/` |
+| `#/patente/corregir`    | Hay vehículo (`VehicleRoute`)                 | P4 Corregir patente                   |
+| cualquier otra          | —                                             | Redirige a `#/`                       |
 
 Si no se cumple la condición, la ruta redirige a `#/`, también cuando el dato desaparece por un cambio en otra pestaña (research R21). Al salir de P3 o P4 con Guardar o Cancelar, se vuelve con `navigate(-1)` si se llegó desde la app y con `navigate("/", { replace: true })` si no. Atrás equivale a Cancelar.
 
@@ -100,12 +100,12 @@ Orden de los elementos en el DOM:
 
 - Un `<dl>` con `<dt>` visualmente ocultos (`fieldDate`, `fieldKm`, `fieldWorkDone`, `fieldCost`) y estos `<dd>`:
 
-  | Dato | Ejemplo | Notas |
-  |------|---------|-------|
-  | Fecha | `15/03/2026` | |
-  | Kilometraje | `45.000 km` | |
-  | Qué se hizo | texto completo | Con `white-space: pre-wrap` y `overflow-wrap: anywhere`, para respetar los saltos de línea (CL20) |
-  | Costo | `$ 85.000,00` o `—` | |
+  | Dato        | Ejemplo             | Notas                                                                                             |
+  | ----------- | ------------------- | ------------------------------------------------------------------------------------------------- |
+  | Fecha       | `15/03/2026`        |                                                                                                   |
+  | Kilometraje | `45.000 km`         |                                                                                                   |
+  | Qué se hizo | texto completo      | Con `white-space: pre-wrap` y `overflow-wrap: anywhere`, para respetar los saltos de línea (CL20) |
+  | Costo       | `$ 85.000,00` o `—` |                                                                                                   |
 
 - Botones `edit` y `delete`, con `aria-describedby` apuntando a la fecha y al kilometraje del service.
   - `edit` va a `#/services/:id/editar`.
@@ -116,12 +116,12 @@ Orden de los elementos en el DOM:
 - `<h1>` `formTitleNew` o `formTitleEdit`.
 - `<form noValidate>` con los campos en este orden:
 
-  | Campo | Elemento | Al cargar | Al editar |
-  |-------|----------|-----------|-----------|
-  | `dateLabel` | `<input type="text">` con ayuda visible `dateHint` (`aria-describedby`) | Vacío | `DD/MM/AAAA` |
-  | `kmLabel` | `<input type="text" inputmode="numeric">` | Vacío | Con puntos de miles, sin " km". Ejemplo: `45.000` |
-  | `workDoneLabel` | `<textarea>` con límites mientras se escribe ([data-model](../data-model.md#qué-se-hizo-rn4)). `workDoneMaxChars` y `workDoneMaxLines` van en una región `aria-live="polite"` | Vacío | El texto guardado |
-  | `costLabel` | `<input type="text" inputmode="decimal">` | Vacío | Como en la lista, por ejemplo `$ 85.000,00`, o vacío |
+  | Campo           | Elemento                                                                                                                                                                      | Al cargar | Al editar                                            |
+  | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------- |
+  | `dateLabel`     | `<input type="text">` con ayuda visible `dateHint` (`aria-describedby`)                                                                                                       | Vacío     | `DD/MM/AAAA`                                         |
+  | `kmLabel`       | `<input type="text" inputmode="numeric">`                                                                                                                                     | Vacío     | Con puntos de miles, sin " km". Ejemplo: `45.000`    |
+  | `workDoneLabel` | `<textarea>` con límites mientras se escribe ([data-model](../data-model.md#qué-se-hizo-rn4)). `workDoneMaxChars` y `workDoneMaxLines` van en una región `aria-live="polite"` | Vacío     | El texto guardado                                    |
+  | `costLabel`     | `<input type="text" inputmode="decimal">`                                                                                                                                     | Vacío     | Como en la lista, por ejemplo `$ 85.000,00`, o vacío |
 
 - Botones `save` (submit) y `cancel`.
 - **Guardar**:
@@ -151,18 +151,18 @@ Orden de los elementos en el DOM:
 
 Cumple WCAG 2.2 nivel AA (FR-020, SC-008).
 
-| Criterio | Cómo se cumple |
-|----------|----------------|
-| 1.3.1, 2.4.6, 3.3.2 | `<main>`, un `<h1>` por pantalla, `<label for>` en cada campo, ayuda de la fecha con `aria-describedby`, la lista como `<ul>` y `<dl>` |
-| 1.4.3, 1.4.11 | Texto con contraste de 4,5:1 o más. Bordes de los campos y foco con 3:1 o más |
-| 1.4.4, 1.4.10, 1.4.12 | Unidades `rem`, sin alturas fijas y `overflow-wrap: anywhere`. Con la letra al 200 % y a 320 px de ancho no hay scroll de costado ni nada cortado (FR-018, SC-005) |
-| 2.1.1, 2.1.2 | Todo es `<button>`, `<input>` y `<textarea>` nativos. El `<dialog>` atrapa el foco y se cierra con Esc |
-| 2.4.3 | Al cambiar de pantalla, el foco va al `<h1>` (`tabIndex={-1}`) |
-| 2.4.7, 2.4.11 | `:focus-visible` con un contorno de 3 px o más, que el contenido de la página nunca tapa |
-| 2.5.3 | El nombre accesible de cada botón es su texto visible |
-| 2.5.8 | Objetivos táctiles de 44 × 44 px o más |
-| 3.3.1, 3.3.3 | Los errores tienen texto, están asociados a su campo y el foco va al primero |
-| 4.1.2 | `aria-invalid`, `aria-describedby` y `aria-disabled` en el botón de descarga mientras se arma la libreta |
-| 4.1.3 | `building` y `emptyList` (al descargar) en `role="status"`, `storageError` en `role="alert"`, y los límites de "Qué se hizo" en `aria-live="polite"` |
+| Criterio              | Cómo se cumple                                                                                                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.1, 2.4.6, 3.3.2   | `<main>`, un `<h1>` por pantalla, `<label for>` en cada campo, ayuda de la fecha con `aria-describedby`, la lista como `<ul>` y `<dl>`                                                                         |
+| 1.4.3, 1.4.11         | Texto con contraste de 4,5:1 o más. Bordes de los campos y foco con 3:1 o más                                                                                                                                  |
+| 1.4.4, 1.4.10, 1.4.12 | Unidades `rem` sobre una raíz de `16px` fijos, sin alturas fijas y `overflow-wrap: anywhere`. Con el zoom del navegador al 200 % y a 320 px de ancho no hay scroll de costado ni nada cortado (FR-018, SC-005) |
+| 2.1.1, 2.1.2          | Todo es `<button>`, `<input>` y `<textarea>` nativos. El `<dialog>` atrapa el foco y se cierra con Esc                                                                                                         |
+| 2.4.3                 | Al cambiar de pantalla, el foco va al `<h1>` (`tabIndex={-1}`)                                                                                                                                                 |
+| 2.4.7, 2.4.11         | `:focus-visible` con un contorno de 3 px o más, que el contenido de la página nunca tapa                                                                                                                       |
+| 2.5.3                 | El nombre accesible de cada botón es su texto visible                                                                                                                                                          |
+| 2.5.8                 | Objetivos táctiles de 44 × 44 px o más                                                                                                                                                                         |
+| 3.3.1, 3.3.3          | Los errores tienen texto, están asociados a su campo y el foco va al primero                                                                                                                                   |
+| 4.1.2                 | `aria-invalid`, `aria-describedby` y `aria-disabled` en el botón de descarga mientras se arma la libreta                                                                                                       |
+| 4.1.3                 | `building` y `emptyList` (al descargar) en `role="status"`, `storageError` en `role="alert"`, y los límites de "Qué se hizo" en `aria-live="polite"`                                                           |
 
 `<html lang="es-AR">` y `<title>Guantera</title>`.

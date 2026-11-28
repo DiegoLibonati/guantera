@@ -30,41 +30,42 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
 
 - **Decisión**: se mantienen los majors del boilerplate. Estas son las versiones que resuelven hoy sus rangos:
 
-  | Paquete | Versión |
-  |---------|---------|
-  | Node.js (`.nvmrc`) | 22 LTS |
-  | TypeScript | 5.9 |
-  | Vite / @vitejs/plugin-react | 7.3 / 5.2 |
-  | React / React DOM | 19.3 |
-  | React Router | 7.18 |
-  | Jest / jest-environment-jsdom / ts-jest | 30.5 / 30.5 / 29.4 |
-  | @testing-library/react / user-event / jest-dom / dom | 16.3 / 14.6 / 6.10 / 10.4 |
-  | ESLint / typescript-eslint / eslint-plugin-react-hooks | 9 / 8 / 5 |
-  | Prettier / Husky / lint-staged | 3 / 9 / 15 |
+  | Paquete                                                | Versión                   |
+  | ------------------------------------------------------ | ------------------------- |
+  | Node.js (`.nvmrc`)                                     | 22 LTS                    |
+  | TypeScript                                             | 5.9                       |
+  | Vite / @vitejs/plugin-react                            | 7.3 / 5.2                 |
+  | React / React DOM                                      | 19.3                      |
+  | React Router                                           | 7.18                      |
+  | Jest / jest-environment-jsdom / ts-jest                | 30.5 / 30.5 / 29.4        |
+  | @testing-library/react / user-event / jest-dom / dom   | 16.3 / 14.6 / 6.10 / 10.4 |
+  | ESLint / typescript-eslint / eslint-plugin-react-hooks | 9 / 8 / 5                 |
+  | Prettier / Husky / lint-staged                         | 3 / 9 / 15                |
 
   Se agregan **pdf-lib 1.17.1** (dependencia de runtime) y **jest-axe 11** con `@types/jest-axe` (desarrollo).
+
 - **Motivo**: es la combinación que el boilerplate ya prueba en su CI. ts-jest 29 exige `typescript <7`, así que TypeScript 7 queda afuera mientras se use ts-jest. Pasar a Vite 8 (Rolldown) cambia `rollupOptions` y `minify`, y ninguna spec lo pide.
 - **Alternativas**: los últimos majors (Vite 8.4, TypeScript 7.0, jest-dom 8, ESLint 10, React Router 8). Suman trabajo de adaptación sin ningún beneficio para la spec.
 
 ## R3. Qué se conserva y qué se saca del boilerplate
 
-| Elemento del boilerplate | Decisión | Motivo |
-|--------------------------|----------|--------|
-| Estructura `src/{components,constants,contexts,helpers,hooks,pages,router,services,styles,types}` y `__tests__/` como espejo de `src/` | Se conserva | Convenciones del dueño |
-| `HashRouter` y una ruta de layout como guarda | Se conserva. `PublicRoute` pasa a ser `VehicleRoute`, que exige un vehículo | FR-001 |
-| Ruta comodín que redirige según una variable de entorno | Siempre redirige a `#/` | La spec no tiene textos para una página 404 |
-| `.env`, `.env.example`, `src/constants/envs.ts`, `src/types/envs.ts` | Se sacan | Guantera no necesita variables de entorno ni secretos (principio 6) |
-| MSW, undici, `mswHandlers`, `userService` | Se sacan | Guantera no usa la red (FR-015) |
-| `__tests__/jest.polyfills.ts` | Se reduce a `TextEncoder` y `TextDecoder` | React Router 7 los usa y jsdom no los trae |
-| `ErrorBoundary` | Se saca | Sus textos están en inglés y la spec no define un texto para errores inesperados (principios 2 y 3) |
-| Páginas y componentes de ejemplo (About, Users, Product, Context, NotFound, UserCard, Link, CounterContext) | Se sacan | Alcance fantasma |
-| Componente `Action` | Se conserva adaptado: `ariaLabel` pasa a ser opcional (el nombre accesible es el texto visible, WCAG 2.5.3) y se suman `type="submit"`, `aria-disabled` y `aria-describedby` | Accesibilidad |
-| Google Fonts (Rajdhani), metas OG y Twitter, `manifest.json`, íconos PWA, `robots.txt`, `<noscript>` en inglés | Se sacan. Quedan `favicon.ico` y la fuente del sistema | Pedidos a terceros (FR-015), textos en inglés (principio 2) y una app instalable que la spec no pide |
-| `manualChunks: { vendor }` en Vite | Se saca | Un solo bundle alcanza y la configuración queda más corta |
-| `location /users` (proxy) en nginx | Se saca | No hay API |
-| Comentarios en `eslint.config.js`, `nginx.conf`, `global.css`, `src/assets/index.ts` y el JSDoc de `jest.config.js` | Se sacan | Principio 6 |
-| Dockerfiles, archivos de compose, CI, Husky, Prettier, `.editorconfig` | Se conservan con los nombres de Guantera | Convenciones del dueño |
-| Headers de seguridad en `nginx.conf` | Se corrige un error. En nginx, una `location` que define su propio `add_header` no hereda los del bloque `server`. Por eso, en el boilerplate, `X-Frame-Options` y los demás headers no salen en ninguna respuesta. En Guantera, los headers (CSP incluida) se repiten en cada `location` | FR-015 se verifica con la CSP (R16), así que el header tiene que llegar de verdad |
+| Elemento del boilerplate                                                                                                               | Decisión                                                                                                                                                                                                                                                                                  | Motivo                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Estructura `src/{components,constants,contexts,helpers,hooks,pages,router,services,styles,types}` y `__tests__/` como espejo de `src/` | Se conserva                                                                                                                                                                                                                                                                               | Convenciones del dueño                                                                               |
+| `HashRouter` y una ruta de layout como guarda                                                                                          | Se conserva. `PublicRoute` pasa a ser `VehicleRoute`, que exige un vehículo                                                                                                                                                                                                               | FR-001                                                                                               |
+| Ruta comodín que redirige según una variable de entorno                                                                                | Siempre redirige a `#/`                                                                                                                                                                                                                                                                   | La spec no tiene textos para una página 404                                                          |
+| `.env`, `.env.example`, `src/constants/envs.ts`, `src/types/envs.ts`                                                                   | Se sacan                                                                                                                                                                                                                                                                                  | Guantera no necesita variables de entorno ni secretos (principio 6)                                  |
+| MSW, undici, `mswHandlers`, `userService`                                                                                              | Se sacan                                                                                                                                                                                                                                                                                  | Guantera no usa la red (FR-015)                                                                      |
+| `__tests__/jest.polyfills.ts`                                                                                                          | Se reduce a `TextEncoder` y `TextDecoder`                                                                                                                                                                                                                                                 | React Router 7 los usa y jsdom no los trae                                                           |
+| `ErrorBoundary`                                                                                                                        | Se saca                                                                                                                                                                                                                                                                                   | Sus textos están en inglés y la spec no define un texto para errores inesperados (principios 2 y 3)  |
+| Páginas y componentes de ejemplo (About, Users, Product, Context, NotFound, UserCard, Link, CounterContext)                            | Se sacan                                                                                                                                                                                                                                                                                  | Alcance fantasma                                                                                     |
+| Componente `Action`                                                                                                                    | Se conserva adaptado: `ariaLabel` pasa a ser opcional (el nombre accesible es el texto visible, WCAG 2.5.3) y se suman `type="submit"`, `aria-disabled` y `aria-describedby`                                                                                                              | Accesibilidad                                                                                        |
+| Google Fonts (Rajdhani), metas OG y Twitter, `manifest.json`, íconos PWA, `robots.txt`, `<noscript>` en inglés                         | Se sacan. Quedan `favicon.ico` y la fuente del sistema                                                                                                                                                                                                                                    | Pedidos a terceros (FR-015), textos en inglés (principio 2) y una app instalable que la spec no pide |
+| `manualChunks: { vendor }` en Vite                                                                                                     | Se saca                                                                                                                                                                                                                                                                                   | Un solo bundle alcanza y la configuración queda más corta                                            |
+| `location /users` (proxy) en nginx                                                                                                     | Se saca                                                                                                                                                                                                                                                                                   | No hay API                                                                                           |
+| Comentarios en `eslint.config.js`, `nginx.conf`, `global.css`, `src/assets/index.ts` y el JSDoc de `jest.config.js`                    | Se sacan                                                                                                                                                                                                                                                                                  | Principio 6                                                                                          |
+| Dockerfiles, archivos de compose, CI, Husky, Prettier, `.editorconfig`                                                                 | Se conservan con los nombres de Guantera                                                                                                                                                                                                                                                  | Convenciones del dueño                                                                               |
+| Headers de seguridad en `nginx.conf`                                                                                                   | Se corrige un error. En nginx, una `location` que define su propio `add_header` no hereda los del bloque `server`. Por eso, en el boilerplate, `X-Frame-Options` y los demás headers no salen en ninguna respuesta. En Guantera, los headers (CSP incluida) se repiten en cada `location` | FR-015 se verifica con la CSP (R16), así que el header tiene que llegar de verdad                    |
 
 ## R4. Persistencia
 
@@ -109,6 +110,7 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
   - los 27 extra de CP1252: € ‚ ƒ „ … † ‡ ˆ ‰ Š ‹ Œ Ž ‘ ’ “ ” • – — ˜ ™ š › œ ž Ÿ.
 
   Antes de contar o validar, el texto se normaliza a NFC y cada tabulación pasa a ser un espacio. Si queda cualquier otro carácter, al tocar Guardar aparece el texto de CL27.
+
 - **Motivo**: es exactamente lo que Helvetica puede dibujar en pdf-lib, así que lo guardado siempre sale completo en la libreta (RN7). NFC evita rechazar una "é" pegada en forma descompuesta (una "e" seguida de una tilde combinada), que en pantalla se ve igual. La tabulación solo llega pegando texto (Tab mueve el foco) y no tiene forma en la libreta. Pasarla a espacio la muestra como el espacio que es. Un test intenta codificar con Helvetica y Helvetica-Bold cada carácter admitido, y comprueba que los emojis de muestra fallen. Así la lista y la libreta no se desfasan nunca.
 - **Alternativas** (el dueño las descartó):
   - Incrustar Noto Sans y Noto Emoji y elegir la fuente carácter por carácter: suma 2–3 MB y otros alfabetos igual quedan afuera.
@@ -124,12 +126,12 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
 
 - **Decisión**: todos los campos son `<input type="text">` o `<textarea>`. El `<form>` lleva `noValidate` y la validación es propia, al tocar Guardar.
 
-  | Campo | Configuración | Por qué |
-  |-------|---------------|---------|
-  | Fecha | Ayuda visible "DD/MM/AAAA", teclado común (sin `inputmode`) | Los teclados numéricos de Android e iOS no tienen "/" |
-  | Kilometraje | `inputmode="numeric"` | Los puntos son opcionales |
-  | Costo (opcional) | `inputmode="decimal"` | Ofrece coma o punto decimal; el "$" es opcional |
-  | Patente | `autocapitalize="characters"`, `autocorrect="off"`, `spellcheck={false}`, `autocomplete="off"` | Evita que el teclado cambie lo escrito |
+  | Campo            | Configuración                                                                                  | Por qué                                               |
+  | ---------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+  | Fecha            | Ayuda visible "DD/MM/AAAA", teclado común (sin `inputmode`)                                    | Los teclados numéricos de Android e iOS no tienen "/" |
+  | Kilometraje      | `inputmode="numeric"`                                                                          | Los puntos son opcionales                             |
+  | Costo (opcional) | `inputmode="decimal"`                                                                          | Ofrece coma o punto decimal; el "$" es opcional       |
+  | Patente          | `autocapitalize="characters"`, `autocorrect="off"`, `spellcheck={false}`, `autocomplete="off"` | Evita que el teclado cambie lo escrito                |
 
 - **Motivo**:
   - `type="date"` muestra la fecha en el formato del idioma del sistema (MM/DD/AAAA en un celular en inglés), lo que choca con el principio 2. No deja escribir 31/02/2026 ni mostrar los mensajes de RN2, y deja el valor vacío con una fecha incompleta: mostraría "Ingresá la fecha del service." en vez de "La fecha no es válida.".
@@ -144,6 +146,7 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
   - **renglones**: la cantidad de saltos de línea más 1, contando desde el primer carácter que no es un espacio.
 
   Si el cambio se escribió (`inputType` empieza con `insert` y no es `insertFromPaste` ni `insertFromDrop`) y supera algún límite, no se aplica. Si se pegó o se arrastró y supera algún límite, quedan los primeros 20 renglones y, de ahí, los primeros 500 caracteres. "Máximo 500 caracteres." se ve mientras el texto tiene 500 caracteres, y "Máximo 20 renglones." mientras tiene 20 renglones. Los dos mensajes se anuncian con `aria-live="polite"`.
+
 - **Motivo**: `maxlength` cuenta los espacios del principio y del final (RN4 dice que no cuentan) y no limita renglones. Los renglones se cuentan sobre lo que se ve en el campo, sin los espacios del principio, así Enter se bloquea justo en el renglón 20. `beforeinput` no se puede cancelar mientras el teclado de Android está componiendo una palabra, por eso el control se hace después del cambio. Que los mensajes dependan solo del texto actual hace que se vean y se oculten sin ninguna lógica extra.
 - **Alternativas**: `maxlength` más un contador de renglones; cancelar en `beforeinput`.
 
@@ -156,13 +159,12 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
 
 - **Decisión**: `HashRouter` con rutas en español:
 
-  | Ruta | Pantalla |
-  |------|----------|
-  | `#/` | Pide la patente si no hay vehículo; si hay, muestra la pantalla principal |
-  | `#/services/nuevo` | Cargar service |
-  | `#/services/:id/editar` | Editar service |
-  | `#/patente/corregir` | Corregir patente |
-
+  | Ruta                    | Pantalla                                                                  |
+  | ----------------------- | ------------------------------------------------------------------------- |
+  | `#/`                    | Pide la patente si no hay vehículo; si hay, muestra la pantalla principal |
+  | `#/services/nuevo`      | Cargar service                                                            |
+  | `#/services/:id/editar` | Editar service                                                            |
+  | `#/patente/corregir`    | Corregir patente                                                          |
   - La ruta de layout `VehicleRoute` manda a `#/` si no hay vehículo.
   - La edición manda a `#/` si el service no existe.
   - Cualquier otra ruta va a `#/`.
@@ -170,6 +172,7 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
   - El botón Atrás del navegador o del celular, en un formulario, hace lo mismo que Cancelar.
 
   Detalle en [contracts/ui.md](./contracts/ui.md).
+
 - **Motivo**: es el router del boilerplate y las URLs con hash funcionan en nginx sin reglas extra. Atrás se comporta como espera el dueño y nunca guarda nada (FR-007, CL12). Las rutas van en español porque la URL se ve en la barra del navegador (principio 2).
 - **Alternativas**: estado en memoria sin router (Atrás cerraría Guantera); `BrowserRouter` (necesita `try_files` y no suma nada).
 
@@ -210,6 +213,7 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
   3. **Comprobación observable** ([quickstart.md](./quickstart.md), V10): con la imagen Docker, el panel Red de DevTools muestra solo los archivos de Guantera al abrir y ningún pedido al guardar, editar, eliminar o descargar. La consola no muestra violaciones de la CSP.
 
   No hay fuentes, scripts ni analíticas de terceros.
+
 - **Motivo**: el checklist de la spec pide que el plan defina cómo se verifica FR-015. La CSP lo hace cumplir y el panel Red lo hace visible sin leer código (principio 4).
 - **Alternativas**: poner la CSP en un `<meta>`. No admite `frame-ancestors`, y como Guantera corre en un servidor propio, se puede mandar como header.
 
@@ -227,7 +231,7 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
   - **Errores y avisos**: cada campo con error lleva `aria-invalid` y `aria-describedby`. "Armando la libreta…" y "Todavía no cargaste ningún service." (al tocar Descargar libreta) van en `role="status"`. El texto de FR-016 va en `role="alert"`.
   - **Botones de cada service**: Editar y Eliminar llevan `aria-describedby` hacia la fecha y el kilometraje de su service.
   - **Tamaño y contraste**: botones de 44 × 44 px o más (2.5.8 pide 24); foco visible, con contraste de 3:1 o más y sin quedar tapado (2.4.7, 2.4.11); contraste de texto de 4,5:1 o más.
-  - **Letra al 200 % y 320 px**: unidades `rem`, sin alturas fijas y `overflow-wrap: anywhere` en los textos largos, así no aparece scroll de costado (1.4.4, 1.4.10).
+  - **Letra al 200 % y 320 px**: unidades `rem`, sin alturas fijas y `overflow-wrap: anywhere` en los textos largos, así no aparece scroll de costado (1.4.4, 1.4.10). La raíz va en `16px` fijos por decisión del dueño, así que el 200 % se logra con el zoom del navegador: la preferencia de tamaño de fuente del navegador no agranda la app.
 - **Motivo**: FR-020 y SC-008.
 - **Verificación**: jest-axe en cada página y componente; jsdom no calcula el contraste. El resto se revisa a mano según quickstart.md: teclado, TalkBack, VoiceOver, letra al 200 %, 320 px y contraste con DevTools o Lighthouse.
 - **Alternativas**: ninguna razonable; son las técnicas estándar de WCAG.
@@ -236,15 +240,16 @@ Tres decisiones las tomó el dueño durante `/speckit-plan`:
 
 - **Decisión**: Jest, ts-jest, jsdom y Testing Library, en `__tests__/` como espejo de `src/`. Se usa el patrón `renderComponent` / `renderPage` del boilerplate y su umbral de cobertura del 70 %.
 
-  | Qué se prueba | Cómo |
-  |---------------|------|
-  | Helpers | Tablas de casos con cada ejemplo de RN1–RN7 y de CL1–CL27 |
-  | `storageService` | Con el `localStorage` de jsdom, incluido un `setItem` que lanza un error |
+  | Qué se prueba       | Cómo                                                                                                                                                                             |
+  | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Helpers             | Tablas de casos con cada ejemplo de RN1–RN7 y de CL1–CL27                                                                                                                        |
+  | `storageService`    | Con el `localStorage` de jsdom, incluido un `setItem` que lanza un error                                                                                                         |
   | `logbookPdfService` | Genera el PDF real, lo lee con `PDFDocument.load` y revisa la cantidad de hojas y el tamaño A5. También codifica la tabla de caracteres de R7 y prueba los casos adversos de R15 |
-  | Páginas | Los flujos de las 6 historias con user-event. La fecha del sistema se fija con `jest.useFakeTimers({ now })` y `advanceTimers`. CL22 se prueba disparando un `StorageEvent` |
-  | Accesibilidad | jest-axe |
+  | Páginas             | Los flujos de las 6 historias con user-event. La fecha del sistema se fija con `jest.useFakeTimers({ now })` y `advanceTimers`. CL22 se prueba disparando un `StorageEvent`      |
+  | Accesibilidad       | jest-axe                                                                                                                                                                         |
 
   Los textos exactos de la libreta se prueban sobre `buildLogbookContent`, no extrayendo texto del PDF. Lo que jsdom no puede probar va en quickstart.md: el aspecto del PDF, los tiempos, TalkBack y VoiceOver, la letra al 200 %, los 320 px y Safari. No se usan pragmas como `@jest-environment`, porque son comentarios (principio 6): todo corre en jsdom.
+
 - **Motivo**: los criterios de éxito se comprueban usando la app (principio 4). Los tests repiten esos mismos escenarios para que no se rompan.
 - **Alternativas**: Playwright para pruebas de punta a punta. Es otra herramienta más, y los flujos ya quedan cubiertos con Testing Library y quickstart.md.
 

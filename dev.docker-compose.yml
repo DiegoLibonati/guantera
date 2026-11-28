@@ -1,0 +1,18 @@
+services:
+  guantera-app:
+    build:
+      context: ./
+      dockerfile: Dockerfile.development
+    restart: unless-stopped
+    volumes:
+      - .:/home/app
+      - /home/app/node_modules
+    ports:
+      - 3000:3000
+    networks:
+      - guantera-net
+    stdin_open: true
+    tty: true
+
+networks:
+  guantera-net:

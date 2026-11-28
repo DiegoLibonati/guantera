@@ -1,0 +1,27 @@
+.work-done-field {
+  display: grid;
+  gap: var(--spacing-xs);
+}
+
+.work-done-field__label {
+  font-weight: 600;
+}
+
+.work-done-field__textarea {
+  width: 100%;
+  min-height: 8rem;
+  resize: vertical;
+  padding: var(--spacing-sm);
+  color: var(--color-text);
+  background-color: var(--color-background);
+  border: 0.125rem solid var(--color-border);
+  border-radius: 0.25rem;
+}
+
+.work-done-field__limit {
+  color: var(--color-text-muted);
+}
+
+.work-done-field__error {
+  color: var(--color-error);
+}

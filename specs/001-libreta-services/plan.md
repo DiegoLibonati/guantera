@@ -54,16 +54,16 @@ Versiones y motivos en [research R2](./research.md#r2-versiones).
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
-| Principio | Cómo lo cumple el plan | Antes de Phase 0 | Después de Phase 1 |
-|-----------|------------------------|------------------|--------------------|
-| **1. Lo más simple que cumpla la spec** | Sin backend, sin base de datos y sin biblioteca de estado: una clave de `localStorage` y Context. pdf-lib con fuentes estándar, sin incrustar tipografías. Formatos con helpers propios de pocas líneas. Se sacan del boilerplate MSW, las variables de entorno, ErrorBoundary, PWA, Google Fonts, `manualChunks` y las páginas de ejemplo (research R3). Dos complejidades están justificadas en Complexity Tracking | ✅ (con justificación) | ✅ (con justificación) |
-| **2. Español de Argentina** | Todos los textos están en `src/constants/texts.ts`, copiados de la spec ([contracts/ui.md](./contracts/ui.md#textos)). `$ 1.234,56`, `45.000 km` y `DD/MM/AAAA` se arman con helpers propios, no con `Intl` (research R8). Los campos son de texto para no depender del formato del idioma del sistema (research R9). Las rutas van en español, con `lang="es-AR"`. Se sacan del boilerplate los textos en inglés | ✅ | ✅ |
-| **3. Cero alcance fantasma** | Solo se construye lo que pide la spec. La ambigüedad de los emojis se le preguntó al dueño y quedó escrita en la spec antes de diseñar. Las decisiones que la spec no dice explícitamente salen de requisitos existentes y están documentadas: Atrás equivale a Cancelar, por FR-007 y CL12 (research R12), y el caso de dos pestañas, por FR-017 (research R21) | ✅ | ✅ |
-| **4. Verificable sin leer código** | [quickstart.md](./quickstart.md) relaciona cada SC, CA y CL con una comprobación en la app (V1–V14). FR-015 se comprueba en el panel Red y con el header CSP (V10), como pedía el checklist de la spec | ✅ | ✅ |
-| **5. Respeto por los datos del usuario** | Solo se guardan la patente y los cuatro datos de RF5. No hay cuentas, red ni analíticas, y todo queda en el navegador del dispositivo, que es el usuario según la constitución 1.1.0. La CSP bloquea los pedidos y ESLint prohíbe las APIs de red (research R16). No hay pagos | ✅ | ✅ |
-| **6. Código sin comentarios ni secretos** | Una regla local de ESLint rechaza cualquier comentario en JS y TS, y un paso de CI con `grep` revisa CSS, HTML, nginx, Dockerfiles, YAML y los archivos de configuración del repo (research R20). Se sacan los comentarios del boilerplate. Guantera no tiene claves ni `.env` | ✅ | ✅ |
+| Principio                                 | Cómo lo cumple el plan                                                                                                                                                                                                                                                                                                                                                                                                | Antes de Phase 0       | Después de Phase 1     |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------- |
+| **1. Lo más simple que cumpla la spec**   | Sin backend, sin base de datos y sin biblioteca de estado: una clave de `localStorage` y Context. pdf-lib con fuentes estándar, sin incrustar tipografías. Formatos con helpers propios de pocas líneas. Se sacan del boilerplate MSW, las variables de entorno, ErrorBoundary, PWA, Google Fonts, `manualChunks` y las páginas de ejemplo (research R3). Dos complejidades están justificadas en Complexity Tracking | ✅ (con justificación) | ✅ (con justificación) |
+| **2. Español de Argentina**               | Todos los textos están en `src/constants/texts.ts`, copiados de la spec ([contracts/ui.md](./contracts/ui.md#textos)). `$ 1.234,56`, `45.000 km` y `DD/MM/AAAA` se arman con helpers propios, no con `Intl` (research R8). Los campos son de texto para no depender del formato del idioma del sistema (research R9). Las rutas van en español, con `lang="es-AR"`. Se sacan del boilerplate los textos en inglés     | ✅                     | ✅                     |
+| **3. Cero alcance fantasma**              | Solo se construye lo que pide la spec. La ambigüedad de los emojis se le preguntó al dueño y quedó escrita en la spec antes de diseñar. Las decisiones que la spec no dice explícitamente salen de requisitos existentes y están documentadas: Atrás equivale a Cancelar, por FR-007 y CL12 (research R12), y el caso de dos pestañas, por FR-017 (research R21)                                                      | ✅                     | ✅                     |
+| **4. Verificable sin leer código**        | [quickstart.md](./quickstart.md) relaciona cada SC, CA y CL con una comprobación en la app (V1–V14). FR-015 se comprueba en el panel Red y con el header CSP (V10), como pedía el checklist de la spec                                                                                                                                                                                                                | ✅                     | ✅                     |
+| **5. Respeto por los datos del usuario**  | Solo se guardan la patente y los cuatro datos de RF5. No hay cuentas, red ni analíticas, y todo queda en el navegador del dispositivo, que es el usuario según la constitución 1.1.0. La CSP bloquea los pedidos y ESLint prohíbe las APIs de red (research R16). No hay pagos                                                                                                                                        | ✅                     | ✅                     |
+| **6. Código sin comentarios ni secretos** | Una regla local de ESLint rechaza cualquier comentario en JS y TS, y un paso de CI con `grep` revisa CSS, HTML, nginx, Dockerfiles, YAML y los archivos de configuración del repo (research R20). Se sacan los comentarios del boilerplate. Guantera no tiene claves ni `.env`                                                                                                                                        | ✅                     | ✅                     |
 
 **Resultado**: pasa en los dos momentos. No hay violaciones sin justificar.
 
@@ -138,16 +138,16 @@ Sigue la estructura del boilerplate. Cada página y cada componente tiene su car
 │   │   ├── parseDate.ts  formatDate.ts  getToday.ts
 │   │   ├── groupThousands.ts  parseKm.ts  formatKm.ts
 │   │   ├── parseCost.ts  formatCost.ts
-│   │   ├── normalizeWorkDone.ts  limitWorkDone.ts  validateWorkDone.ts
+│   │   ├── isSupportedCodePoint.ts  normalizeWorkDone.ts  workDoneLimits.ts  validateWorkDone.ts
 │   │   ├── validateServiceRecordForm.ts
 │   │   ├── sortServiceRecords.ts
 │   │   ├── wrapText.ts            # Corte por palabras y caracteres, con una función que mide el ancho
 │   │   ├── buildLogbookContent.ts
 │   │   └── getLogbookFileName.ts
 │   ├── services/
-│   │   ├── storageService.ts      # readStoredData / writeStoredData / removeStoredData
-│   │   ├── logbookPdfService.ts   # pdf-lib: contenido → Uint8Array, con ajuste del tamaño de letra
-│   │   └── downloadService.ts     # Blob + <a download>
+│   │   ├── storageService.ts      # StorageService: readStoredData / writeStoredData / removeStoredData
+│   │   ├── logbookPdfService.ts   # LogbookPdfService: contenido → Uint8Array con pdf-lib, con ajuste del tamaño de letra
+│   │   └── downloadService.ts     # DownloadService: Blob + <a download>
 │   ├── constants/
 │   │   ├── texts.ts               # Todos los textos de la spec
 │   │   ├── vars.ts                # STORAGE_KEY, límites, geometría de la libreta
@@ -173,7 +173,7 @@ Sigue la estructura del boilerplate. Cada página y cada componente tiene su car
 
 > **Fill ONLY if Constitution Check has violations that must be justified**
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| React 19 + React Router 7 como framework de UI (principio 1) | El dueño lo eligió explícitamente para seguir su boilerplate: estructura, tests, lint, Docker y CI que ya conoce y mantiene | TypeScript sin framework era más simple en dependencias y fue la recomendación inicial. El dueño prefirió su stack conocido, y la diferencia es de unos 80 KB con gzip, sin efecto en SC-001 |
-| Algoritmo propio para cortar renglones y achicar la letra en la libreta (principio 1) | RN7 exige una hoja por service, con "Qué se hizo" completo aunque tenga 500 caracteres y 20 renglones | Con un tamaño fijo, un texto común sale innecesariamente chico, o el peor caso no entra. Si la biblioteca maqueta sola (pdfmake), el texto pasa a otra hoja |
+| Violation                                                                             | Why Needed                                                                                                                  | Simpler Alternative Rejected Because                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React 19 + React Router 7 como framework de UI (principio 1)                          | El dueño lo eligió explícitamente para seguir su boilerplate: estructura, tests, lint, Docker y CI que ya conoce y mantiene | TypeScript sin framework era más simple en dependencias y fue la recomendación inicial. El dueño prefirió su stack conocido, y la diferencia es de unos 80 KB con gzip, sin efecto en SC-001 |
+| Algoritmo propio para cortar renglones y achicar la letra en la libreta (principio 1) | RN7 exige una hoja por service, con "Qué se hizo" completo aunque tenga 500 caracteres y 20 renglones                       | Con un tamaño fijo, un texto común sale innecesariamente chico, o el peor caso no entra. Si la biblioteca maqueta sola (pdfmake), el texto pasa a otra hoja                                  |
