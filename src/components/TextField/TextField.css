@@ -1,0 +1,26 @@
+.text-field {
+  display: grid;
+  gap: var(--spacing-xs);
+}
+
+.text-field__label {
+  font-weight: 600;
+}
+
+.text-field__hint {
+  color: var(--color-text-muted);
+}
+
+.text-field__input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--spacing-sm);
+  color: var(--color-text);
+  background-color: var(--color-background);
+  border: 0.125rem solid var(--color-border);
+  border-radius: 0.25rem;
+}
+
+.text-field__error {
+  color: var(--color-error);
+}

@@ -1,0 +1,19 @@
+.service-record-form-page__title {
+  margin-bottom: var(--spacing-lg);
+  font-size: var(--font-size-xl);
+}
+
+.service-record-form-page__form {
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+.service-record-form-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.service-record-form-page__alert {
+  color: var(--color-error);
+}

@@ -1,0 +1,23 @@
+.confirm-dialog {
+  max-width: min(28rem, calc(100% - 2rem));
+  margin: auto;
+  padding: var(--spacing-lg);
+  color: var(--color-text);
+  background-color: var(--color-background);
+  border: 0.125rem solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.confirm-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.confirm-dialog__question {
+  margin-bottom: var(--spacing-md);
+}
+
+.confirm-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}

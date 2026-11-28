@@ -1,0 +1,27 @@
+.home-page {
+  display: grid;
+  gap: var(--spacing-lg);
+}
+
+.home-page__title {
+  font-size: var(--font-size-xl);
+}
+
+.home-page__notice {
+  color: var(--color-text-muted);
+}
+
+.home-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.home-page__list {
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+.home-page__alert {
+  color: var(--color-error);
+}

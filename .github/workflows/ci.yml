@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-audit:
+    name: Lint & Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run type-check
+      - name: Sin comentarios en CSS, HTML, nginx, Dockerfiles, YAML y configuración
+        run: |
+          if grep -rn --include='*.css' '/\*' src; then exit 1; fi
+          if grep -n '<!--' index.html; then exit 1; fi
+          if grep -nE '^[[:space:]]*#' nginx.conf Dockerfile.development Dockerfile.production dev.docker-compose.yml prod.docker-compose.yml .github/workflows/ci.yml .gitignore .dockerignore .editorconfig .husky/pre-commit; then exit 1; fi
+
+  testing:
+    name: Testing
+    runs-on: ubuntu-latest
+    needs: lint-and-audit
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: testing
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  build-docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - name: Build development image
+        run: docker build -f Dockerfile.development -t guantera:dev .
+      - name: Build production image
+        run: docker build -f Dockerfile.production -t guantera:prod .

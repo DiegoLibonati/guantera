@@ -1,0 +1,28 @@
+.service-record-item {
+  display: grid;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border: 0.0625rem solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.service-record-item__data {
+  display: grid;
+  gap: var(--spacing-xs);
+}
+
+.service-record-item__date,
+.service-record-item__km {
+  font-weight: 600;
+}
+
+.service-record-item__work-done {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.service-record-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
