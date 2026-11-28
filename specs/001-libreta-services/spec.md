@@ -22,6 +22,7 @@
 - Q: ¿Qué nivel de accesibilidad tiene que cumplir Guantera? → A: La app cumple WCAG 2.2 nivel AA. Se puede usar entera con teclado y con TalkBack o VoiceOver, tiene buen contraste y funciona con la letra agrandada al 200 %. La libreta PDF no entra en este requisito.
 - Q: ¿Qué textos llevan los botones, campos y pantallas que la spec no nombra, cómo se sale de un formulario sin guardar y qué se ve mientras se arma la libreta? → A: Los de la lista agregada a "Textos de la interfaz". Cancelar vuelve atrás sin guardar y sin pedir confirmación. Mientras se arma la libreta se ve "Armando la libreta…" y el botón no se puede volver a tocar.
 - Q: ¿Con qué celular concreto se comprueban SC-001 y SC-002? → A: Con un Android de gama baja-media de hace 3 años, por ejemplo un Samsung Galaxy A14 o un Motorola Moto G23 (ambos de 2023), con Chrome actualizado. Queda como "celular de referencia" en Assumptions.
+- Q: (durante `/speckit-plan`) Un PDF solo puede dibujar los caracteres que tiene su tipografía, y los emojis u otros alfabetos no entran en una tipografía común. ¿Qué hace Guantera si "Qué se hizo" tiene un emoji? → A: Se rechaza al tocar Guardar con "Sacá los emojis o símbolos especiales: no se pueden poner en la libreta." Se acepta todo lo que se usa para escribir en español: letras con o sin tilde (incluidas ñ y ü), números, espacios, saltos de línea y los signos de un teclado común. Queda en RN4, CL27 y "Textos de la interfaz".
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -78,6 +79,7 @@ Usos reales:
 9. **Dado** que hay una patente y services guardados, **cuando** el dueño cierra el navegador y vuelve a abrir Guantera, **entonces** la patente y los services siguen ahí. *(CA10)*
 10. **Dado** que el dueño cargó un service en el celular, **cuando** abre Guantera en la computadora, **entonces** ese service no aparece. Lo mismo pasa al revés. *(CA22)*
 11. **Dado** el formulario de carga con datos escritos, **cuando** el dueño toca Cancelar, **entonces** vuelve a la lista, no se guarda nada y no se pide confirmación.
+12. **Dado** el formulario de carga, **cuando** "Qué se hizo" dice "Cambio de aceite 🚗" y el dueño toca Guardar, **entonces** aparece "Sacá los emojis o símbolos especiales: no se pueden poner en la libreta." y el service no se guarda. *(CL27)*
 
 ---
 
@@ -184,6 +186,7 @@ Usos reales:
 - **CL24** — Sin conexión a internet: no se garantiza que Guantera abra. Funcionar sin conexión está fuera de alcance. Los datos guardados en el dispositivo no se pierden por eso.
 - **CL25** — El navegador borra por su cuenta los datos de Guantera (por ejemplo, Safari en iPhone o Mac después de 7 días de uso de Safari sin abrir Guantera): se pierden la patente y los services, igual que en CL11. Es una limitación de esta versión. El aviso de RF11 queda igual.
 - **CL26** — "Qué se hizo" con más de 20 renglones, escritos o pegados: no deja agregar un renglón más. Si se pega un texto con más renglones, quedan los primeros 20. En los dos casos aparece "Máximo 20 renglones."
+- **CL27** — "Qué se hizo" con emojis (🚗, ✅), con símbolos que la libreta no puede mostrar (→, ✓, ★) o con letras de otros alfabetos (griego, chino): al tocar Guardar aparece "Sacá los emojis o símbolos especiales: no se pueden poner en la libreta." y el service no se guarda. Pasa lo mismo al editar.
 
 ## Requirements *(mandatory)*
 
@@ -265,6 +268,7 @@ Se aceptan solo estos cuatro formatos:
 - Se permiten saltos de línea, y se respetan en la lista y en la libreta.
 - Al llegar a 500 caracteres no deja escribir más y muestra "Máximo 500 caracteres." Si se pega un texto más largo, quedan los primeros 500 y aparece el mismo mensaje.
 - Al llegar a 20 renglones (19 saltos de línea) no deja agregar otro renglón y muestra "Máximo 20 renglones." Si se pega un texto con más renglones, quedan los primeros 20 y aparece el mismo mensaje.
+- Solo admite caracteres que la libreta puede mostrar: letras con o sin tilde (incluidas ñ y ü), números, espacios, saltos de línea y los signos de un teclado común, por ejemplo . , ; : ¿ ? ¡ ! " ' ( ) - – — … / $ € % º ª °. Los emojis (🚗, ✅), otros símbolos (→, ✓, ★) y las letras de otros alfabetos (griego, chino) se rechazan al tocar Guardar con "Sacá los emojis o símbolos especiales: no se pueden poner en la libreta." (CL27).
 
 #### RN5. Costo
 
@@ -319,6 +323,7 @@ Se aceptan solo estos cuatro formatos:
 | "Qué se hizo" vacío o con solo espacios | Ingresá qué se hizo. |
 | "Qué se hizo" llega a 500 caracteres | Máximo 500 caracteres. |
 | "Qué se hizo" llega a 20 renglones | Máximo 20 renglones. |
+| "Qué se hizo" con emojis o símbolos que la libreta no puede mostrar | Sacá los emojis o símbolos especiales: no se pueden poner en la libreta. |
 | Costo con letras, negativo o con más de 2 decimales | El costo tiene que ser un monto en pesos, con hasta 2 decimales. |
 | Costo mayor al máximo | El costo no puede superar $ 999.999.999,99. |
 | El navegador no permite guardar | No se pudo guardar en este dispositivo. Probá de nuevo o usá otro navegador. |
