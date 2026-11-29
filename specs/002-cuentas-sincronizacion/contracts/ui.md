@@ -126,7 +126,7 @@ Todas tienen un `<h1>` con `tabIndex={-1}` que recibe el foco al llegar (R18 de 
 ### Campos de email y contraseña
 
 - **Email**: `TextField` con `type="email"`, `autocomplete="username"`, `autocapitalize="none"`, `autocorrect="off"` y `spellcheck={false}`. Antes de validar y de mandar, se le sacan los espacios y se pasa a minúsculas (RN1, CL1).
-- **Contraseña** (`PasswordField`): un `<input>` con `type="password"`, más el botón `show` / `hide` con `aria-pressed` y `aria-controls`. El botón cambia el `type` a `text` y vuelve, sin mover el foco ni borrar lo escrito. Se puede pegar y autocompletar (FR-009, CL20). `autocomplete` vale `current-password` en L1 y L7, y `new-password` en L2 y L6. No se recorta ni se corta lo escrito (RN2).
+- **Contraseña** (`PasswordField`): un `<input>` con `type="password"`, más el botón `show` / `hide` con `aria-controls`. Su nombre cambia entre Mostrar y Ocultar, por eso no lleva `aria-pressed`. El botón cambia el `type` a `text` y vuelve, sin mover el foco ni borrar lo escrito. Se puede pegar y autocompletar (FR-009, CL20). `autocomplete` vale `current-password` en L1 y L7, y `new-password` en L2 y L6. No se recorta ni se corta lo escrito (RN2).
 
 ### L1 Iniciá sesión (User Story 2, CA1, CA7, CA8)
 
@@ -250,5 +250,5 @@ Siguen todos los criterios de la [tabla de v1](../../001-libreta-services/contra
 | 1.3.5        | `autocomplete` en email (`username`) y contraseña (`current-password` / `new-password`)                                                                                                                                                                |
 | 2.4.4        | Los enlaces (Crear una cuenta, Me olvidé la contraseña, Ya tengo cuenta, Volver a iniciar sesión) son `<a>` con su texto como nombre accesible                                                                                                         |
 | 3.3.7, 3.3.8 | No se pide repetir la contraseña ni el email. Se puede pegar y usar el gestor de contraseñas. No hay captcha                                                                                                                                           |
-| 4.1.2        | Mostrar / Ocultar con `aria-pressed` y `aria-controls`. Los botones con espera, con `aria-disabled`                                                                                                                                                    |
+| 4.1.2        | Mostrar / Ocultar con `aria-controls`, y su nombre dice el estado. Los botones con espera, con `aria-disabled`                                                                                                                                         |
 | 4.1.3        | Esperas en `aria-live="polite"`. `sessionClosed`, `tooManyAttempts`, `saveError`, `loadError`, `downloadError` y los de RN7 en `role="alert"`. `confirmSent`, `confirmResent`, `resetRequested`, `passwordReset` y `accountDeleted` en `role="status"` |

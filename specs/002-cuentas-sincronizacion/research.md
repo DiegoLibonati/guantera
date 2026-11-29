@@ -104,9 +104,9 @@ Decisiones que tomó el dueño durante este plan:
 - **Decisión**: las migraciones son archivos `server/migrations/NNNN_nombre.sql`, sin comentarios, que solo avanzan (no hay "down"). El runner (`server/src/migrations/migrate.ts`) corre al arrancar el server, antes de `listen`:
   1. Abre una transacción y toma `pg_advisory_xact_lock`, así dos instancias nunca migran a la vez.
   2. Crea `schema_migrations` si no existe y lee los nombres ya aplicados, en una consulta.
-  3. Arma **un solo texto** con todas las migraciones pendientes, en orden, más el `INSERT` de sus nombres, y lo ejecuta en una sola llamada (el protocolo simple de PostgreSQL acepta varias sentencias).
+  3. Arma **un solo texto** con todas las migraciones pendientes, en orden, y lo ejecuta en una sola llamada (el protocolo simple de PostgreSQL acepta varias sentencias). Después registra sus nombres con un `INSERT … SELECT unnest($1::text[])` con parámetros, porque ese texto no los admite.
   4. Confirma la transacción. Si algo falla, no queda ninguna migración a medias y el server no arranca.
-- **Motivo**: son unas 40 líneas, no suman dependencias y cumplen el principio 6: node-pg-migrate, dbmate, Prisma y drizzle-kit marcan sus archivos con comentarios de SQL. Ejecutar todo en una sola llamada cumple al pie de la letra "ninguna consulta dentro de un bucle".
+- **Motivo**: son unas 40 líneas, no suman dependencias y cumplen el principio 6: node-pg-migrate, dbmate, Prisma y drizzle-kit marcan sus archivos con comentarios de SQL. Con una cantidad fija de llamadas, sin importar cuántas migraciones haya, se cumple "ninguna consulta dentro de un bucle".
 - **Alternativas**: node-pg-migrate con migraciones en TypeScript (otra dependencia y otro DSL); migrar a mano con `psql` (se puede olvidar).
 
 ## R6. Sin N+1: una cantidad fija de consultas por endpoint, y cómo se verifica
@@ -370,7 +370,7 @@ Decisiones que tomó el dueño durante este plan:
 
 - **Decisión**: un script de k6 (`server/load/load-test.js`) y un sembrado (`server/load/seed.ts`).
   - **Sembrado**: crea 1.000 cuentas confirmadas, `carga-0000@guantera.test` a `carga-0999@guantera.test`, todas con la misma contraseña. El hash se calcula una sola vez. Cada cuenta tiene una patente única (`AA 000 AA` a `AA 999 AA`). La mitad tiene 1 service y la otra mitad 100. Son **tres sentencias** `INSERT … SELECT … FROM generate_series(…)` (cuentas, vehículos y services), sin bucles.
-  - **Escenario**: 1.000 usuarios virtuales durante 10 minutos. Cada uno repite iniciar sesión, ver la lista, cargar un service, editarlo, eliminarlo y descargar la libreta (otro `GET /api/me`), con 30 s entre una acción y la siguiente: unas 33 acciones por segundo. Cada pedido lleva la etiqueta de su acción.
+  - **Escenario**: 1.000 usuarios virtuales durante 10 minutos. Cada uno repite iniciar sesión, ver la lista, cargar un service, editarlo, eliminarlo y descargar la libreta (otro `GET /api/me`), con 30 s entre una acción y la siguiente: unas 33 acciones por segundo. Cada pedido lleva la etiqueta de su acción. Para no empezar con 1.000 inicios de sesión juntos, cada usuario virtual espera al azar entre 0 y 180 s antes de su primera acción. Así los inicios de sesión se reparten en el ciclo de 3 minutos, unos 5,6 por segundo.
   - **Aislamiento**: un `check` de cada respuesta comprueba que el email y la patente sean los de ese usuario virtual, y que cada service devuelto pertenezca al vehículo de su cuenta.
   - **Umbrales**: `http_req_duration{action:…}` con `p(95)<1000` para iniciar sesión, la lista, cargar, editar y eliminar; `p(95)<3000` para la libreta; `http_req_failed` igual a 0; `checks` igual a 1. Si alguno no se cumple, k6 termina con error. El reporte es la evidencia de SC-004.
   - **Dónde corre**: en una máquina de la misma red que el server, contra la URL HTTPS del entorno de prueba, armado igual que producción con `prod.docker-compose.yml`. Así no cuenta la red del dueño (RN8) y la cookie `Secure` funciona.

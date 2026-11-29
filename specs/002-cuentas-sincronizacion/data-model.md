@@ -180,8 +180,8 @@ Sin fila → `401 sessionClosed`. Devuelve también el email, que se usa para "E
 
 | Operación                           | Sentencias                                           | Forma                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Crear la cuenta                     | 1 transacción de 3 + envío                           | (1) `INSERT INTO accounts … ON CONFLICT (email) DO UPDATE SET password_hash, created_at = now(), link_* = nuevo enlace confirm WHERE accounts.confirmed_at IS NULL RETURNING id`. Sin fila → `ROLLBACK` y `emailTaken`. (2) Reserva de RN12. Sin fila → `ROLLBACK` y `emailRateLimited`: la cuenta no se crea. (3) `INSERT` en `activity_log` (`account_created`). `COMMIT`. Después se manda el email. Si falla, se devuelve la reserva (1 sentencia) y se responde `emailUnavailable`                                                             |
-| Reenviar la confirmación            | 1 transacción de 3 + envío                           | (1) `UPDATE accounts SET link_* = nuevo enlace WHERE email = $1 AND confirmed_at IS NULL RETURNING id`. Sin fila → `COMMIT` sin enviar y `202`. (2) Reserva de RN12 (sin fila → `ROLLBACK` y `emailRateLimited`: el enlace anterior sigue). (3) `activity_log`. `COMMIT` y envío                                                                                                                                                                                                                                                                    |
+| Crear la cuenta                     | 1 transacción de 3 + envío                           | (1) `INSERT INTO accounts … ON CONFLICT (email) DO UPDATE SET password_hash, created_at = now(), link_* = nuevo enlace confirm WHERE accounts.confirmed_at IS NULL RETURNING id`. Sin fila → `ROLLBACK` y `emailTaken`. (2) Reserva de RN12. Sin fila → `ROLLBACK` y `emailRateLimited`: la cuenta no se crea. (3) `INSERT` en `activity_log` (`account_created`). `COMMIT`. Después se manda el email. Si falla, se devuelve la reserva y se registra `email_failed`, en 1 sentencia, y se responde `emailUnavailable`                             |
+| Reenviar la confirmación            | 1 transacción de 3 + envío                           | (1) `UPDATE accounts SET link_* = nuevo enlace WHERE email = $1 AND confirmed_at IS NULL RETURNING id`. Sin fila → `COMMIT` sin enviar y `202`. (2) Reserva de RN12 (sin fila → `ROLLBACK` y `emailRateLimited`: el enlace anterior sigue). (3) `activity_log`. `COMMIT` y envío. Si falla, lo mismo que al crear la cuenta                                                                                                                                                                                                                         |
 | Confirmar el email                  | 1                                                    | CTEs: `UPDATE accounts SET confirmed_at = now(), link_* = NULL WHERE link_token_hash = $1 AND link_purpose = 'confirm' AND link_expires_at >= now() RETURNING id, email` → `INSERT INTO sessions` → `INSERT INTO activity_log`. Sin fila → `linkExpired` (RN10, CL16, CL29)                                                                                                                                                                                                                                                                         |
 | Iniciar sesión                      | 2 + argon2                                           | (1) CTE de reserva de RN3 (research R11) + `LEFT JOIN accounts ON email = $2`: una fila con el número de intento (o nada si está bloqueada), el `id`, el hash y `confirmed_at`. (2a) Si la contraseña es correcta y la cuenta está confirmada: CTEs `DELETE FROM login_guards` + `INSERT INTO sessions` + `activity_log`. (2b) Si es correcta pero la cuenta no está confirmada: `DELETE FROM login_guards` y `emailNotConfirmed`. (2c) Si es incorrecta: `activity_log` (`login_failed`, o `login_locked` si fue el quinto intento)                |
 | Cerrar sesión                       | 1                                                    | `DELETE FROM sessions WHERE token_hash = $1`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -207,7 +207,7 @@ WHERE g.locked_until IS NULL OR g.locked_until <= now()
 RETURNING failed_count
 ```
 
-**Reserva de RN12** (`$1` = `email_key`). Devuelve la hora reservada, o ninguna fila si se pasó el límite:
+**Reserva de RN12** (`$1` = `email_key`). Devuelve la hora reservada como texto, para no perder los microsegundos al devolverla, o ninguna fila si se pasó el límite:
 
 ```sql
 INSERT INTO email_sends AS e (email_key, sent_at) VALUES ($1, ARRAY[now()])
@@ -215,10 +215,21 @@ ON CONFLICT (email_key) DO UPDATE SET
   sent_at = array_append(ARRAY(SELECT t FROM unnest(e.sent_at) t WHERE t > now() - interval '60 minutes'), now())
 WHERE NOT EXISTS (SELECT 1 FROM unnest(e.sent_at) t WHERE t > now() - interval '1 minute')
   AND (SELECT count(*) FROM unnest(e.sent_at) t WHERE t > now() - interval '60 minutes') < 5
-RETURNING now() AS reserved_at
+RETURNING now()::text AS reserved_at
 ```
 
-Devolver la reserva (si falla el SMTP): `UPDATE email_sends SET sent_at = array_remove(sent_at, $2) WHERE email_key = $1`.
+Devolver la reserva si falla el SMTP, y registrar el fallo, en **una** sentencia. `$2` es el texto que devolvió la reserva. Si era la única, se borra la fila, porque el `CHECK` no permite un arreglo vacío:
+
+```sql
+WITH u AS (
+  UPDATE email_sends SET sent_at = array_remove(sent_at, $2::timestamptz)
+  WHERE email_key = $1 AND cardinality(sent_at) > 1
+), d AS (
+  DELETE FROM email_sends
+  WHERE email_key = $1 AND cardinality(sent_at) = 1 AND sent_at[1] = $2::timestamptz
+)
+INSERT INTO activity_log (event, email, ip) VALUES ('email_failed', $3, $4)
+```
 
 ### Limpieza (cada 10 minutos, research R16)
 

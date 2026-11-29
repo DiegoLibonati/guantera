@@ -177,7 +177,7 @@ La libreta PDF no cambia: sigue valiendo [contracts/libreta-pdf.md de v1](../001
     ├── Dockerfile.development  Dockerfile.production
     ├── test.docker-compose.yml       # PostgreSQL 18 en el puerto 5433 con tmpfs
     ├── migrations/
-    │   └── 0001_init.sql             # Las 8 tablas de data-model.md
+    │   └── 0001_init.sql             # 7 tablas de data-model.md; schema_migrations la crea el runner
     ├── scripts/
     │   ├── backup.sh                 # Lo corre sh; termina enseguida si BACKUP_ENABLED no es true
     │   └── restore.sh                # pg_restore + un solo DELETE con los tombstones
@@ -205,7 +205,7 @@ La libreta PDF no cambia: sigue valiendo [contracts/libreta-pdf.md de v1](../001
     │   ├── controllers/              # Uno por route
     │   ├── services/                 # Account, Session, PasswordReset, Vehicle, ServiceRecord, Password (argon2), Mail, Tombstone, Cleanup
     │   ├── daos/                     # Account, Session, LoginGuard, EmailSend, Vehicle, ServiceRecord, ActivityLog, Cleanup
-    │   ├── helpers/                  # email, password, plate, date, work_done, token, email_key
+    │   ├── helpers/                  # email, password, plate, date, work_done, token, email_key, id, session_cookie, reply
     │   ├── jobs/cleanup.job.ts       # Cada 10 minutos, con lock (research R16)
     │   ├── migrations/migrate.ts     # Runner de research R5
     │   └── types/

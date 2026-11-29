@@ -75,14 +75,14 @@ interface Me {
 - **`201`**: `{ "email": "ana@mail.com" }`, el email ya normalizado. Se manda el email de confirmación.
 - **Errores**: `400 invalidFields`, `409 emailTaken`, `429 emailRateLimited`, `503 emailUnavailable`.
 - Si el email es de una cuenta sin confirmar, la nueva la reemplaza: otra contraseña, otro enlace, y el anterior deja de funcionar (CL13).
-- **Registro**: `account_created`.
+- **Registro**: `account_created`, y `email_failed` si el SMTP falla.
 
 ### `POST /api/accounts/confirmation-emails` — Reenviar el enlace (RN10, RN12)
 
 - **Cuerpo**: `{ "email": string }`.
 - **`202`**: `{ "email": "ana@mail.com" }`. Si hay una cuenta sin confirmar con ese email, se crea un enlace nuevo (el anterior vence) y se manda. Si no hay, se responde igual y no se manda nada.
 - **Errores**: `400 invalidFields`, `429 emailRateLimited` (el enlace anterior sigue), `503 emailUnavailable`.
-- **Registro**: `confirmation_link_requested`.
+- **Registro**: `confirmation_link_requested`, y `email_failed` si el SMTP falla.
 
 ### `POST /api/accounts/confirmations` — Confirmar el email (RN10, CL15, CL16)
 
