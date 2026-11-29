@@ -1109,6 +1109,10 @@ description: "Lista de tareas para implementar Guantera v2 — Cuentas y datos e
   - **Bug**: al llegar a cada pantalla, el `<h1>` (en P2, la patente) mostraba el contorno azul de `:focus-visible`, porque recibe el foco por código (R18 de v1) y Chrome lo marca como foco visible si antes no hubo un clic. En los campos de texto aparecía un recuadro separado 2 px del borde apenas se los tocaba, porque los navegadores aplican `:focus-visible` a los campos de texto también con el mouse o el dedo.
   - **Corrección**: `[tabindex="-1"]:focus { outline: none; }`, porque el `<h1>` no es un control ni está en el orden del Tab (2.4.7 pide el foco visible en los controles). En `input` y `textarea`, el contorno de 3 px queda igual, pero con `outline-offset: -0.1875rem`, así se ve sobre el borde del campo y no como un recuadro aparte. Con el teclado, los botones y enlaces siguen mostrando el contorno de v1.
   - **Comprobación en Chrome**: después de `focus()`, el `<h1>` tiene `outline-style: none`. Un campo tocado tiene `outline-style: solid`, `outline-width: 3px` y `outline-offset: -3px`. Un botón alcanzado con Tab tiene `outline-offset: 2px`.
+- [x] T179 Sacar el punto pegado al enlace de los dos emails, en `server/src/constants/emails.constant.ts`.
+  - **Bug**: el texto decía `…entrar a Guantera: [enlace]. El enlace…`. Al tocar el enlace en el email, el punto quedaba como parte del token (`…ud0c.`), y L4 o L6 mostraban el enlace vencido. Sin el punto, el mismo enlace andaba.
+  - **Corrección**: en el email de confirmación y en el de recuperación, el enlace va solo en su renglón, entre dos renglones vacíos (`:\n\n[enlace]\n\nEl enlace…`). Las palabras no cambian. Se actualizaron la tabla de textos de spec.md y la sección Emails de contracts/api.md.
+  - **Tests**: `server/__tests__/services/mail.service.test.ts` compara el texto exacto de los dos emails y comprueba, con un token real de 43 caracteres, que el enlace llega entre dos `\n`. Los cuatro tests fallaban antes de la corrección.
 
 ---
 
