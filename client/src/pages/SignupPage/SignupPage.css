@@ -1,0 +1,33 @@
+.signup-page {
+  display: grid;
+  gap: var(--spacing-lg);
+}
+
+.signup-page__title {
+  font-size: var(--font-size-xl);
+}
+
+.signup-page__form {
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+.signup-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.signup-page__alert {
+  color: var(--color-error);
+}
+
+.signup-page__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+
+.signup-page__privacy {
+  color: var(--color-text-muted);
+}

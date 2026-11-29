@@ -1,0 +1,29 @@
+.email-confirmation-link-page {
+  display: grid;
+  gap: var(--spacing-lg);
+}
+
+.email-confirmation-link-page__title {
+  font-size: var(--font-size-xl);
+}
+
+.email-confirmation-link-page__form {
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+.email-confirmation-link-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.email-confirmation-link-page__alert {
+  color: var(--color-error);
+}
+
+.email-confirmation-link-page__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}

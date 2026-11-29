@@ -1,0 +1,13 @@
+export const EMAIL_LINK_PLACEHOLDER = "[enlace]";
+export const CONFIRM_LINK_PATH = "/#/confirmar-email/";
+export const RESET_LINK_PATH = "/#/contrasena-nueva/";
+
+export const CONFIRMATION_EMAIL = {
+  subject: "Confirmá tu email de Guantera",
+  text: "Hola. Tocá este enlace para confirmar tu email y entrar a Guantera: [enlace]. El enlace sirve una sola vez y vence en 24 horas. Si no creaste una cuenta en Guantera, ignorá este email.",
+} as const;
+
+export const PASSWORD_RESET_EMAIL = {
+  subject: "Recuperá tu contraseña de Guantera",
+  text: "Hola. Tocá este enlace para crear una contraseña nueva: [enlace]. El enlace sirve una sola vez y vence en 1 hora. Si no pediste una contraseña nueva, ignorá este email: tu contraseña sigue igual.",
+} as const;

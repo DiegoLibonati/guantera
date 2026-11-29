@@ -7,57 +7,67 @@ on:
     branches: [main]
 
 jobs:
-  lint-and-audit:
-    name: Lint & Audit
+  client:
+    name: Client
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: client/.nvmrc
           cache: npm
+          cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run type-check
-      - name: Sin comentarios en CSS, HTML, nginx, Dockerfiles, YAML y configuración
-        run: |
-          if grep -rn --include='*.css' '/\*' src; then exit 1; fi
-          if grep -n '<!--' index.html; then exit 1; fi
-          if grep -nE '^[[:space:]]*#' nginx.conf Dockerfile.development Dockerfile.production dev.docker-compose.yml prod.docker-compose.yml .github/workflows/ci.yml .gitignore .dockerignore .editorconfig .husky/pre-commit; then exit 1; fi
-
-  testing:
-    name: Testing
-    runs-on: ubuntu-latest
-    needs: lint-and-audit
-    steps:
-      - uses: actions/checkout@v4.2.2
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
       - run: npm run test:coverage
+      - run: npm run build
 
-  build:
-    name: Build
+  server:
+    name: Server
     runs-on: ubuntu-latest
-    needs: testing
+    defaults:
+      run:
+        working-directory: server
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: server/.nvmrc
           cache: npm
+          cache-dependency-path: server/package-lock.json
       - run: npm ci
+      - run: npm run lint
+      - run: npm run type-check
+      - run: npm run test:coverage
       - run: npm run build
+
+  no-comments:
+    name: Sin comentarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - name: Sin comentarios en CSS, HTML, SQL, scripts, nginx, Dockerfiles, YAML y configuración
+        run: |
+          if grep -rn --include='*.css' '/\*' client/src; then exit 1; fi
+          if grep -n '<!--' client/index.html; then exit 1; fi
+          if grep -nE '^[[:space:]]*#' client/nginx.conf client/Dockerfile.development client/Dockerfile.production client/.dockerignore client/.npmrc server/Dockerfile.development server/Dockerfile.production server/.dockerignore server/.npmrc server/test.docker-compose.yml dev.docker-compose.yml prod.docker-compose.yml .github/workflows/ci.yml .gitignore .editorconfig .husky/pre-commit .env.example server/scripts/backup.sh server/scripts/restore.sh; then exit 1; fi
+          if grep -rnE -e '--' -e '/\*' server/migrations; then exit 1; fi
 
   build-docker:
     name: Docker Build
     runs-on: ubuntu-latest
-    needs: build
+    needs: [client, server, no-comments]
     steps:
       - uses: actions/checkout@v4.2.2
-      - name: Build development image
-        run: docker build -f Dockerfile.development -t guantera:dev .
-      - name: Build production image
-        run: docker build -f Dockerfile.production -t guantera:prod .
+      - name: Build client development image
+        run: docker build -f client/Dockerfile.development -t guantera-client:dev client
+      - name: Build client production image
+        run: docker build -f client/Dockerfile.production -t guantera-client:prod client
+      - name: Build server development image
+        run: docker build -f server/Dockerfile.development -t guantera-server:dev server
+      - name: Build server production image
+        run: docker build -f server/Dockerfile.production -t guantera-server:prod server
