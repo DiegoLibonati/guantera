@@ -1097,6 +1097,19 @@ description: "Lista de tareas para implementar Guantera v2 — Cuentas y datos e
   - la comprobación de T004 al commitear, y los casos de dos dispositivos reales con dos perfiles de Chrome (en este recorrido el segundo dispositivo fue `curl`).
 - **Para mirar en la próxima spec**: las pantallas Cargando… y "No se pudo cargar…" de `AccountRoute` no tienen `<h1>`. La spec no lo pide, pero Lighthouse puede marcarlo.
 
+**Reapertura (2026-11-29)**: después del merge a `main`, el dueño reabrió esta spec para corregir bugs que encontró, en la rama `002-cuentas-sincronizacion-bugfixes`. Lo que pasa a la próxima spec sigue igual.
+
+---
+
+## Fase 11: Corrección de bugs
+
+**Propósito**: corregir los bugs que encontró el dueño después del cierre. Cada bug lleva su test, que falla antes de la corrección y pasa después. Si el bug es de CSS, que jsdom no calcula, se comprueba en Chrome con `getComputedStyle`.
+
+- [x] T178 Sacar el recuadro de foco que aparecía sin tocar Tab, en `client/src/styles/global.css`.
+  - **Bug**: al llegar a cada pantalla, el `<h1>` (en P2, la patente) mostraba el contorno azul de `:focus-visible`, porque recibe el foco por código (R18 de v1) y Chrome lo marca como foco visible si antes no hubo un clic. En los campos de texto aparecía un recuadro separado 2 px del borde apenas se los tocaba, porque los navegadores aplican `:focus-visible` a los campos de texto también con el mouse o el dedo.
+  - **Corrección**: `[tabindex="-1"]:focus { outline: none; }`, porque el `<h1>` no es un control ni está en el orden del Tab (2.4.7 pide el foco visible en los controles). En `input` y `textarea`, el contorno de 3 px queda igual, pero con `outline-offset: -0.1875rem`, así se ve sobre el borde del campo y no como un recuadro aparte. Con el teclado, los botones y enlaces siguen mostrando el contorno de v1.
+  - **Comprobación en Chrome**: después de `focus()`, el `<h1>` tiene `outline-style: none`. Un campo tocado tiene `outline-style: solid`, `outline-width: 3px` y `outline-offset: -3px`. Un botón alcanzado con Tab tiene `outline-offset: 2px`.
+
 ---
 
 ## Dependencies & Execution Order
