@@ -135,6 +135,40 @@ describe("POST /api/password-resets/emails", () => {
     expect((await check(first)).statusCode).toBe(204);
   });
 
+  it("manda el enlace aunque el email de confirmación haya salido hace menos de un minuto (RN12 por tipo)", async () => {
+    await seedAccount({ email: "ana@mail.com", passwordHash });
+    await runSql(
+      "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'confirm', ARRAY[now() - interval '10 seconds'])",
+      [emailKeyHelper.compute("ana@mail.com", env.EMAIL_KEY_SECRET)]
+    );
+
+    const response = await requestLink("ana@mail.com");
+
+    expect(response.statusCode).toBe(202);
+    expect(sendSpy).toHaveBeenCalledTimes(1);
+    expect(await events()).toEqual(["reset_link_requested"]);
+    const sends = await runSql<{ kind: string; count: number }>(
+      "SELECT kind, cardinality(sent_at) AS count FROM email_sends ORDER BY kind"
+    );
+    expect(sends.rows).toEqual([
+      { kind: "confirm", count: 1 },
+      { kind: "reset", count: 1 },
+    ]);
+  });
+
+  it("no manda más de 5 enlaces de recuperación en una hora (RN12)", async () => {
+    await seedAccount({ email: "ana@mail.com", passwordHash });
+    await runSql(
+      "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'reset', ARRAY[now() - interval '50 minutes', now() - interval '40 minutes', now() - interval '30 minutes', now() - interval '20 minutes', now() - interval '10 minutes'])",
+      [emailKeyHelper.compute("ana@mail.com", env.EMAIL_KEY_SECRET)]
+    );
+
+    const response = await requestLink("ana@mail.com");
+
+    expect(response.statusCode).toBe(202);
+    expect(sendSpy).not.toHaveBeenCalled();
+  });
+
   it("si el SMTP falla, devuelve la reserva y registra email_failed", async () => {
     await seedAccount({ email: "ana@mail.com", passwordHash });
     sendSpy.mockRejectedValueOnce(new Error("smtp"));

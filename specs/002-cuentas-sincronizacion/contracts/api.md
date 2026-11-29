@@ -246,5 +246,6 @@ Son de texto plano, con remitente `MAIL_FROM` (nombre visible: Guantera). Los te
 | Confirmación (RN10) | Confirmá tu email de Guantera      | `{APP_URL}/#/confirmar-email/{token}`  | 24 horas |
 | Recuperación (RN4)  | Recuperá tu contraseña de Guantera | `{APP_URL}/#/contrasena-nueva/{token}` | 1 hora   |
 
+- El enlace va solo en su renglón, entre dos renglones vacíos (`…Guantera:\n\n{enlace}\n\nEl enlace…`), sin un punto ni otro signo pegado. Con el punto al final, Mailpit (y otros clientes que convierten el texto en enlace) lo sumaban al token, y el enlace daba vencido (T179).
 - El token son 32 bytes aleatorios en base64url (43 caracteres). El server guarda solo su SHA-256.
 - Al proveedor SMTP solo le llegan el email del dueño y el texto con el enlace (FR-019).

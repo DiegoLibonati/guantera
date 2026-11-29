@@ -26,7 +26,8 @@ const PasswordResetService = {
     const emailKey = emailKeyHelper.compute(email.value, env.EMAIL_KEY_SECRET);
     const pending = await Db.transaction<PendingReset | null>(async (tx) => {
       const accountId = await AccountDAO.setResetLink(email.value, link.hash, tx);
-      const reservedAt = accountId === null ? null : await EmailSendDAO.reserve(emailKey, tx);
+      const reservedAt =
+        accountId === null ? null : await EmailSendDAO.reserve(emailKey, "reset", tx);
       if (accountId !== null && reservedAt === null) return { commit: false, value: null };
       await ActivityLogDAO.insert("reset_link_requested", email.value, ip, tx);
       return {
@@ -48,6 +49,7 @@ const PasswordResetService = {
       try {
         await EmailSendDAO.releaseAfterFailure(
           pending.emailKey,
+          "reset",
           pending.reservedAt,
           pending.email,
           pending.ip

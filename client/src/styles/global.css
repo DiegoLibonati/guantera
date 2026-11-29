@@ -90,6 +90,15 @@ a {
   outline-offset: 0.125rem;
 }
 
+input:focus-visible,
+textarea:focus-visible {
+  outline-offset: -0.1875rem;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

@@ -1097,6 +1097,28 @@ description: "Lista de tareas para implementar Guantera v2 — Cuentas y datos e
   - la comprobación de T004 al commitear, y los casos de dos dispositivos reales con dos perfiles de Chrome (en este recorrido el segundo dispositivo fue `curl`).
 - **Para mirar en la próxima spec**: las pantallas Cargando… y "No se pudo cargar…" de `AccountRoute` no tienen `<h1>`. La spec no lo pide, pero Lighthouse puede marcarlo.
 
+**Reapertura (2026-11-29)**: después del merge a `main`, el dueño reabrió esta spec para corregir bugs que encontró, en la rama `002-cuentas-sincronizacion-bugfixes`. Lo que pasa a la próxima spec sigue igual.
+
+---
+
+## Fase 11: Corrección de bugs
+
+**Propósito**: corregir los bugs que encontró el dueño después del cierre. Cada bug lleva su test, que falla antes de la corrección y pasa después. Si el bug es de CSS, que jsdom no calcula, se comprueba en Chrome con `getComputedStyle`.
+
+- [x] T178 Sacar el recuadro de foco que aparecía sin tocar Tab, en `client/src/styles/global.css`.
+  - **Bug**: al llegar a cada pantalla, el `<h1>` (en P2, la patente) mostraba el contorno azul de `:focus-visible`, porque recibe el foco por código (R18 de v1) y Chrome lo marca como foco visible si antes no hubo un clic. En los campos de texto aparecía un recuadro separado 2 px del borde apenas se los tocaba, porque los navegadores aplican `:focus-visible` a los campos de texto también con el mouse o el dedo.
+  - **Corrección**: `[tabindex="-1"]:focus { outline: none; }`, porque el `<h1>` no es un control ni está en el orden del Tab (2.4.7 pide el foco visible en los controles). En `input` y `textarea`, el contorno de 3 px queda igual, pero con `outline-offset: -0.1875rem`, así se ve sobre el borde del campo y no como un recuadro aparte. Con el teclado, los botones y enlaces siguen mostrando el contorno de v1.
+  - **Comprobación en Chrome**: después de `focus()`, el `<h1>` tiene `outline-style: none`. Un campo tocado tiene `outline-style: solid`, `outline-width: 3px` y `outline-offset: -3px`. Un botón alcanzado con Tab tiene `outline-offset: 2px`.
+- [x] T179 Sacar el punto pegado al enlace de los dos emails, en `server/src/constants/emails.constant.ts`.
+  - **Bug**: el texto decía `…entrar a Guantera: [enlace]. El enlace…`. Al tocar el enlace en el email, el punto quedaba como parte del token (`…ud0c.`), y L4 o L6 mostraban el enlace vencido. Sin el punto, el mismo enlace andaba.
+  - **Corrección**: en el email de confirmación y en el de recuperación, el enlace va solo en su renglón, entre dos renglones vacíos (`:\n\n[enlace]\n\nEl enlace…`). Las palabras no cambian. Se actualizaron la tabla de textos de spec.md y la sección Emails de contracts/api.md.
+  - **Tests**: `server/__tests__/services/mail.service.test.ts` compara el texto exacto de los dos emails y comprueba, con un token real de 43 caracteres, que el enlace llega entre dos `\n`. Los cuatro tests fallaban antes de la corrección.
+- [x] T180 Dar a cada tipo de email su propio límite de RN12, para que la recuperación pedida justo después de confirmar la cuenta mande el email.
+  - **Bug**: el dueño creó una cuenta, la confirmó y pidió la recuperación enseguida, y no llegó nada. RN12 sumaba los dos tipos, así que el email de confirmación de hacía menos de un minuto frenaba el de recuperación. Como en la recuperación el pedido se descarta sin avisar (CL31), no se veía ningún error. Se reprodujo con la API: pedida enseguida no llegaba y un minuto después, sí.
+  - **Decisión del dueño**: cada tipo tiene su límite de 1 por minuto y 5 por hora. En el peor caso salen 10 emails por hora a un mismo email.
+  - **Corrección**: `server/migrations/0002_email_sends_kind.sql` suma `kind` (`confirm` o `reset`) a `email_sends` y cambia la PK a `(email_key, kind)`. Las filas que ya había quedan como `confirm`. `EmailSendDAO.reserve` y `releaseAfterFailure` reciben el tipo: `AccountService` usa `confirm` y `PasswordResetService`, `reset`. Las cantidades de sentencias no cambian. Se actualizaron RN12 en spec.md, data-model.md y R13 de research.md.
+  - **Tests**: en `password_reset.route.test.ts`, la recuperación con un email de confirmación de hace 10 segundos manda el email, y con 5 recuperaciones en la última hora no manda nada. En `account.route.test.ts`, crear la cuenta con un email de recuperación de hace 10 segundos da `201`. En `migrate.test.ts`, `0002_email_sends_kind.sql` queda registrada y la PK es `(email_key, kind)`. Fallaban antes de la corrección. La prueba con la API contra el entorno de desarrollo también pasa: crear, confirmar y pedir la recuperación en el mismo minuto manda los dos emails, y un segundo pedido de recuperación en ese minuto no manda nada.
+
 ---
 
 ## Dependencies & Execution Order

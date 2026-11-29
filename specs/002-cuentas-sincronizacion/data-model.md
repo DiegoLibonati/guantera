@@ -100,8 +100,11 @@ Todas las fechas y horas son `timestamptz` y las pone PostgreSQL con `now()`, nu
 
 | Columna     | Tipo            | Reglas                                                                     |
 | ----------- | --------------- | -------------------------------------------------------------------------- |
-| `email_key` | `bytea`         | PK. El mismo HMAC que `login_guards`                                       |
+| `email_key` | `bytea`         | El mismo HMAC que `login_guards`                                           |
+| `kind`      | `text`          | `confirm` o `reset` (`CHECK`). Cada tipo de email tiene su límite (T180)   |
 | `sent_at`   | `timestamptz[]` | `NOT NULL`. Envíos de los últimos 60 minutos, de 1 a 5 elementos (`CHECK`) |
+
+- PK `(email_key, kind)`, desde `0002_email_sends_kind.sql`. Las filas que ya existían quedaron como `confirm`.
 
 ### activity_log (RN13)
 
@@ -207,28 +210,28 @@ WHERE g.locked_until IS NULL OR g.locked_until <= now()
 RETURNING failed_count
 ```
 
-**Reserva de RN12** (`$1` = `email_key`). Devuelve la hora reservada como texto, para no perder los microsegundos al devolverla, o ninguna fila si se pasó el límite:
+**Reserva de RN12** (`$1` = `email_key`, `$2` = `confirm` o `reset`). Devuelve la hora reservada como texto, para no perder los microsegundos al devolverla, o ninguna fila si se pasó el límite:
 
 ```sql
-INSERT INTO email_sends AS e (email_key, sent_at) VALUES ($1, ARRAY[now()])
-ON CONFLICT (email_key) DO UPDATE SET
+INSERT INTO email_sends AS e (email_key, kind, sent_at) VALUES ($1, $2, ARRAY[now()])
+ON CONFLICT (email_key, kind) DO UPDATE SET
   sent_at = array_append(ARRAY(SELECT t FROM unnest(e.sent_at) t WHERE t > now() - interval '60 minutes'), now())
 WHERE NOT EXISTS (SELECT 1 FROM unnest(e.sent_at) t WHERE t > now() - interval '1 minute')
   AND (SELECT count(*) FROM unnest(e.sent_at) t WHERE t > now() - interval '60 minutes') < 5
 RETURNING now()::text AS reserved_at
 ```
 
-Devolver la reserva si falla el SMTP, y registrar el fallo, en **una** sentencia. `$2` es el texto que devolvió la reserva. Si era la única, se borra la fila, porque el `CHECK` no permite un arreglo vacío:
+Devolver la reserva si falla el SMTP, y registrar el fallo, en **una** sentencia. `$2` es el tipo y `$3`, el texto que devolvió la reserva. Si era la única, se borra la fila, porque el `CHECK` no permite un arreglo vacío:
 
 ```sql
 WITH u AS (
-  UPDATE email_sends SET sent_at = array_remove(sent_at, $2::timestamptz)
-  WHERE email_key = $1 AND cardinality(sent_at) > 1
+  UPDATE email_sends SET sent_at = array_remove(sent_at, $3::timestamptz)
+  WHERE email_key = $1 AND kind = $2 AND cardinality(sent_at) > 1
 ), d AS (
   DELETE FROM email_sends
-  WHERE email_key = $1 AND cardinality(sent_at) = 1 AND sent_at[1] = $2::timestamptz
+  WHERE email_key = $1 AND kind = $2 AND cardinality(sent_at) = 1 AND sent_at[1] = $3::timestamptz
 )
-INSERT INTO activity_log (event, email, ip) VALUES ('email_failed', $3, $4)
+INSERT INTO activity_log (event, email, ip) VALUES ('email_failed', $4, $5)
 ```
 
 ### Limpieza (cada 10 minutos, research R16)

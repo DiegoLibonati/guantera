@@ -175,7 +175,7 @@ describe("POST /api/accounts", () => {
 
   it("responde 429 emailRateLimited con un envío de hace menos de un minuto (RN12)", async () => {
     await runSql(
-      "INSERT INTO email_sends (email_key, sent_at) VALUES ($1, ARRAY[now() - interval '30 seconds'])",
+      "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'confirm', ARRAY[now() - interval '30 seconds'])",
       [emailKey("ana@mail.com")]
     );
 
@@ -187,9 +187,21 @@ describe("POST /api/accounts", () => {
     expect(await countRows("accounts")).toBe(0);
   });
 
+  it("crea la cuenta aunque un email de recuperación haya salido hace menos de un minuto (RN12 por tipo)", async () => {
+    await runSql(
+      "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'reset', ARRAY[now() - interval '10 seconds'])",
+      [emailKey("ana@mail.com")]
+    );
+
+    const response = await createAccount("ana@mail.com");
+
+    expect(response.statusCode).toBe(201);
+    expect(sendSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("responde 429 con 5 envíos en la última hora y 201 si el más viejo tiene 61 minutos", async () => {
     await runSql(
-      "INSERT INTO email_sends (email_key, sent_at) VALUES ($1, ARRAY[now() - interval '50 minutes', now() - interval '40 minutes', now() - interval '30 minutes', now() - interval '20 minutes', now() - interval '10 minutes'])",
+      "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'confirm', ARRAY[now() - interval '50 minutes', now() - interval '40 minutes', now() - interval '30 minutes', now() - interval '20 minutes', now() - interval '10 minutes'])",
       [emailKey("ana@mail.com")]
     );
 

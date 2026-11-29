@@ -11,10 +11,23 @@ describe("Migrator.migrate", () => {
     expect(await Migrator.migrate()).toEqual([]);
   });
 
-  it("registra 0001_init.sql en schema_migrations", async () => {
+  it("registra las migraciones en schema_migrations", async () => {
     const result = await runSql<{ name: string }>("SELECT name FROM schema_migrations");
 
-    expect(result.rows.map((row) => row.name)).toContain("0001_init.sql");
+    expect(result.rows.map((row) => row.name)).toEqual(
+      expect.arrayContaining(["0001_init.sql", "0002_email_sends_kind.sql"])
+    );
+  });
+
+  it("deja email_sends con una fila por email y tipo de email", async () => {
+    const result = await runSql<{ column_name: string }>(
+      `SELECT a.attname AS column_name
+      FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
+      WHERE i.indrelid = 'email_sends'::regclass AND i.indisprimary
+      ORDER BY a.attname`
+    );
+
+    expect(result.rows.map((row) => row.column_name)).toEqual(["email_key", "kind"]);
   });
 
   it("crea las 8 tablas", async () => {
