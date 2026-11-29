@@ -1,28 +1,33 @@
 <!--
 Sync Impact Report
 ==================
-Cambio de versión: 1.0.0 → 1.1.0 (MINOR: se amplía el alcance de dos principios, sin
-quitar obligaciones)
+Cambio de versión: 1.1.0 → 2.0.0 (MAJOR: se quita un principio)
 
-Origen: hallazgos C1 y C2 de /speckit-analyze sobre 001-libreta-services, aprobados por
-el dueño.
+Origen: el dueño pidió, el 2026-11-29, que la constitución tenga solo reglas de producto y
+que lo técnico viva en CLAUDE.md.
 
-Principios modificados (mismos títulos):
-- 5. Respeto por los datos del usuario: mientras Guantera no tenga cuentas, "usuario" es
-  el navegador de un dispositivo.
-- 6. Código sin comentarios ni secretos: la regla de comentarios vale para el código de
-  Guantera (código fuente, tests, estilos, configuración y archivos de publicación). Las
-  herramientas de terceros incluidas en el repo (.specify/, .claude/) quedan afuera.
+Principios quitados:
+- 6. Código sin comentarios ni secretos: es una convención técnica. Pasa sin cambios de
+  alcance a la sección Convenciones de CLAUDE.md (sin comentarios en código fuente, tests,
+  estilos, configuración y archivos de publicación, salvo .specify/ y .claude/; nunca
+  claves, contraseñas ni tokens en el código).
+
+Principios modificados: ninguno. Los principios 1 a 5 quedan con el mismo texto.
 
 Secciones agregadas: ninguna.
 Secciones quitadas: ninguna.
+Gobierno: una regla nueva que deja lo técnico en CLAUDE.md.
 
 Dependencias revisadas:
-- specs/001-libreta-services/spec.md (Assumptions) y plan.md (Constitution Check, filas 5
-  y 6): ya citan la v1.1.0.
 - .specify/templates/*: no cambian, porque leen la constitución al ejecutarse.
+- specs/001-libreta-services y specs/002-cuentas-sincronizacion (plan.md, tasks.md):
+  citan el "principio 6" porque se cerraron con la versión 1.1.0. Son registro histórico y
+  no se editan.
+- CLAUDE.md: ya tiene la regla en Convenciones.
 
-Pendientes: ninguno.
+Pendientes:
+- client/eslint.config.js y server/eslint.config.js: el mensaje de la regla no-comments
+  dice "(principio 6)". Hay que cambiarlo para que no cite un principio que ya no existe.
 -->
 # Constitución de Guantera
 
@@ -69,17 +74,12 @@ Estas reglas no se negocian y están por encima de la spec, el plan y las tareas
   nunca se muestra en otro.
 - La aplicación nunca guarda datos de tarjetas. Los pagos los procesa un proveedor externo.
 
-### 6. Código sin comentarios ni secretos
-
-- El código de Guantera no lleva comentarios: código fuente, tests, estilos, configuración
-  y archivos de publicación. Las herramientas de terceros incluidas en el repo
-  (`.specify/`, `.claude/`) quedan afuera.
-- Nunca se escriben claves, contraseñas ni tokens en el código.
-
 ## Gobierno
 
 - Si la spec, el plan o las tareas chocan con esta constitución, gana la constitución.
+- Esta constitución tiene solo reglas de producto. Las decisiones técnicas y las
+  convenciones de código viven en `CLAUDE.md`, que no puede contradecirla.
 - Cambiarla es una decisión explícita: se edita este documento, se sube la versión y se
   anota el motivo.
 
-**Versión**: 1.1.0 | **Ratificada**: 2026-11-28 | **Última enmienda**: 2026-11-28
+**Versión**: 2.0.0 | **Ratificada**: 2026-11-28 | **Última enmienda**: 2026-11-29

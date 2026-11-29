@@ -42,7 +42,7 @@ const guantera = {
         type: "problem",
         schema: [],
         messages: {
-          noComment: "El código no lleva comentarios (principio 6).",
+          noComment: "El código no lleva comentarios (ver CLAUDE.md).",
         },
       },
       create(context) {
