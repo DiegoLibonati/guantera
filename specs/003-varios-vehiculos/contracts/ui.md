@@ -63,9 +63,9 @@ Siguen con `HashRouter` y en español (research R9).
 | L1–L6                                        | Como en v2                             | Sin cambios. Después de entrar siguen yendo a `#/` (FR-001)                               |
 | cualquier otra                               | —                                      | Con sesión, a `#/`. Sin sesión, a `#/iniciar-sesion`. Incluye `#/services/nuevo` y `#/patente/corregir` de v2 |
 
-- **`AccountRoute`**: como en v2. Sin sesión, a Iniciá sesión. Después de iniciar sesión se va a `#/`, aunque se hubiera abierto la dirección de un vehículo (CL20).
+- **`AccountRoute`**: como en v2. Sin sesión, a Iniciá sesión. Después de iniciar sesión se va a `#/`, aunque se hubiera abierto la dirección de un vehículo (CL20). Lo único nuevo: con sesión, en cualquier ruta que no sea `#/`, llama a `discardFreshList()` (ver Estado y pedidos).
 - **`VehicleRoute`**: es la ruta padre de `#/vehiculos/:vehicleId` y sus hijas. Lee `:vehicleId`:
-  - si no es un entero de 1 a 2^53 − 1, muestra L8 sin pedir nada;
+  - si no es un entero de 1 a 2^53 − 1 (`parseRouteId`, en `client/src/helpers/parseRouteId.ts`), muestra L8 sin pedir nada;
   - si el vehículo abierto en el estado no es ese, pide `GET /api/vehicles/:vehicleId` y mientras tanto muestra `loading` en `role="status"`;
   - `404` → L8, con Volver a Mis vehículos y ningún dato (CL8, CL13);
   - sin conexión o `5xx` → `loadError` con `retry`, que repite el pedido;
@@ -83,12 +83,13 @@ Siguen con `HashRouter` y en español (research R9).
 | `vehicles` | `VehicleSummary[]` de "Mis vehículos", con marca de recién traída | Con el `GET /api/me` que resuelve la sesión (al abrir Guantera, al iniciar sesión, al confirmar el email) y con cada entrada a "Mis vehículos" |
 | `vehicle`  | El vehículo abierto, con sus services                    | Con `GET /api/vehicles/:vehicleId` al entrar a su dirección, o como `{ id, plate, records: [] }` recién agregado                      |
 
-- **La lista del arranque** sirve solo para la primera pantalla que se muestra con esa sesión. Si es "Mis vehículos", la usa sin otro pedido (RN4). Si es otra, se descarta. Cualquier otra entrada a "Mis vehículos" vuelve a pedir `GET /api/me` (FR-014). Hay un test para el caso de abrir Guantera directo en un vehículo y después volver a la lista.
+- **La lista del arranque** sirve solo para la primera pantalla que se muestra con esa sesión. Si es "Mis vehículos", la usa sin otro pedido (RN4). Si es otra, `AccountRoute` la descarta con `discardFreshList()`. Cualquier otra entrada a "Mis vehículos" vuelve a pedir `GET /api/me` (FR-014). Hay un test para el caso de abrir Guantera directo en un vehículo y después volver a la lista.
 - **Al entrar a "Mis vehículos"** se olvida el vehículo abierto. Así, volver a entrar a un vehículo lo pide otra vez y muestra lo guardado.
 - **Después de cada cambio** sobre el vehículo abierto (cargar, editar o eliminar un service, corregir la patente), el estado se actualiza con lo que devolvió el server, como en v2.
 - **`vehicleNotFound` en una acción**: el Provider devuelve el motivo y no toca el vehículo abierto. La pantalla navega a `#/` con `replace` y `{ notice: "vehicleDeletedElsewhere" }`.
-- **Acciones del Provider**: `reload` y `endSession` (v2), `enterMyVehicles` (usa o pide la lista y olvida el vehículo abierto), `openVehicle(id)`, `addVehicle(requestId, plate)`, y las de v2 sobre el vehículo abierto: `updatePlate`, `deleteVehicle`, `addRecord`, `updateRecord`, `deleteRecord` y `fetchLatest` (que ahora pide `GET /api/vehicles/:vehicleId`). `registerPlate` se reemplaza por `addVehicle`.
-- `ActionFailure` suma `plateTaken` y `vehicleLimitReached`. `NoticeKey` suma `vehicleLimitReached`.
+- **Eliminar el vehículo** (`204`): el Provider tampoco toca el vehículo abierto. La pantalla navega a `#/` con `replace`, y "Mis vehículos" lo olvida al entrar. Así no se ve un "Cargando…" de paso.
+- **Acciones del Provider**: `reload` y `endSession` (v2), `enterMyVehicles` (usa o pide la lista y olvida el vehículo abierto), `discardFreshList` (descarta la lista del arranque), `openVehicle(id)`, `addVehicle(requestId, plate)` (devuelve el `id` del vehículo, para ir a su dirección), y las de v2 sobre el vehículo abierto: `updatePlate`, `deleteVehicle`, `addRecord`, `updateRecord`, `deleteRecord` y `fetchLatest` (que ahora pide `GET /api/vehicles/:vehicleId`). `registerPlate` se reemplaza por `addVehicle`.
+- `ActionFailure` suma `plateTaken` y `vehicleLimitReached`. `NoticeKey` suma `vehicleLimitReached`. En `client/src/types/contexts.ts` se suman `ListResult` (`enterMyVehicles`), `OpenResult` (`openVehicle`) y `AddVehicleResult` (`addVehicle`).
 
 ## Pantallas nuevas
 

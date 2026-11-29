@@ -60,8 +60,8 @@ La spec no tenía nada sin aclarar: este plan no la cambia.
 **Scale/Scope**:
 
 - Hasta 20 vehículos por cuenta. La prueba usa 1.000 cuentas y unos 1.000.500 services.
-- Client: 2 pantallas nuevas (`MyVehiclesPage`, `AddVehiclePage`), 1 renombrada (`HomePage` → `VehiclePage`), 2 borradas (`PlatePage`, `RootRoute`), cambios en 4 pantallas, en `VehicleRoute`, en el Provider y en `useRouter`.
-- Server: 1 endpoint nuevo, 3 que cambian, 1 migración, 2 códigos de error y 1 helper.
+- Client: 2 pantallas nuevas (`MyVehiclesPage`, `AddVehiclePage`), 1 renombrada (`HomePage` → `VehiclePage`), 2 borradas (`PlatePage`, `RootRoute`), cambios en 4 pantallas, en `VehicleRoute`, en `AccountRoute`, en el Provider y en `useRouter`.
+- Server: 1 endpoint nuevo, 4 que cambian (`GET /api/me`, y `POST`, `PATCH` y `DELETE` de `/api/vehicles`), 1 migración, 2 códigos de error y 1 helper.
 
 ## Constitution Check
 
@@ -112,6 +112,7 @@ Solo lo que cambia. El resto queda como en el [plan de v2](../002-cuentas-sincro
 │   ├── router/
 │   │   ├── GuanteraRouter.tsx                  # Rutas de contracts/ui.md
 │   │   ├── VehicleRoute.tsx                    # Carga el vehículo de :vehicleId; Cargando…, loadError o L8
+│   │   ├── AccountRoute.tsx                    # Descarta la lista del arranque fuera de #/
 │   │   └── RootRoute.tsx                       # Se borra
 │   ├── pages/
 │   │   ├── MyVehiclesPage/                     # Nueva: "Mis vehículos"
@@ -123,9 +124,10 @@ Solo lo que cambia. El resto queda como en el [plan de v2](../002-cuentas-sincro
 │   ├── contexts/GuanteraContext/GuanteraProvider.tsx  # { status, email, vehicles, vehicle } y acciones nuevas
 │   ├── hooks/useRouter.tsx                     # goBack con destino de respaldo
 │   ├── helpers/formatVehicleItem.ts            # Nuevo: "AB 123 CD · 5 services"
+│   ├── helpers/parseRouteId.ts                 # Nuevo: valida el :vehicleId de la dirección
 │   ├── services/vehicleService.ts              # getMe, getVehicle, addVehicle (con requestId)
 │   ├── constants/texts.ts  vars.ts             # Textos de la spec; MAX_VEHICLES
-│   └── types/                                  # VehicleSummary, Me, ActionFailure, NoticeKey, ApiErrorCode
+│   └── types/                                  # VehicleSummary, Me, ActionFailure, NoticeKey, ApiErrorCode, ListResult, OpenResult, AddVehicleResult
 ├── client/__tests__/                           # Espejo de lo de arriba
 └── server/
     ├── migrations/0003_varios_vehiculos.sql    # Nueva
@@ -147,7 +149,7 @@ Solo lo que cambia. El resto queda como en el [plan de v2](../002-cuentas-sincro
 
 ## Fases de implementación
 
-El detalle va en `tasks.md` (`/speckit-tasks`). Cada fase deja todo andando y con sus tests.
+El detalle va en `tasks.md` (`/speckit-tasks`). Cada fase termina con los tests de los dos paquetes en verde. La app se puede usar en el navegador desde el final de la fase 3: entre la fase 2 y ese punto, el client de v2 no entiende el `GET /api/me` nuevo.
 
 1. **Base de datos y tipos**: `0003_varios_vehiculos.sql` con su test sobre datos de v2 (FR-011, SC-007); `MAX_VEHICLES`, los dos códigos y los tipos nuevos en los dos paquetes; `dbErrorHelper`; los textos de [contracts/ui.md](./contracts/ui.md#textos).
 2. **API**: `GET /api/me` resumido, `GET /api/vehicles/:vehicleId`, el alta con contador y `requestId`, `plateTaken` al corregir y el contador al eliminar, con los tests de reglas y de consultas por endpoint.

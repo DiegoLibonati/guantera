@@ -143,4 +143,4 @@ Los tipos viven en `client/src/types/` y siguen los nombres de la API ([contract
 | `Vehicle`        | `{ id: number; plate: string; records: ServiceRecord[] }`, igual que en v2       | El vehículo abierto, la lista de services y la libreta            |
 | `ServiceRecord`  | Igual que en v1 y v2                                                             | Sin cambios                                                       |
 
-El estado de `GuanteraProvider` y cuándo se pide cada cosa están en [research R10](./research.md#r10-client-qué-se-pide-y-cuándo-fr-014-fr-015-rn4) y [contracts/ui.md](./contracts/ui.md#estado-y-pedidos).
+El estado de `GuanteraProvider`, cuándo se pide cada cosa y los tipos de resultado de sus acciones (`ListResult`, `OpenResult` y `AddVehicleResult`) están en [research R10](./research.md#r10-client-qué-se-pide-y-cuándo-fr-014-fr-015-rn4) y [contracts/ui.md](./contracts/ui.md#estado-y-pedidos).
