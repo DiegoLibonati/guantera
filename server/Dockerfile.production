@@ -1,0 +1,28 @@
+FROM node:24-alpine AS builder
+
+WORKDIR /home/app
+
+COPY package*.json .npmrc ./
+RUN npm ci
+
+COPY . .
+
+RUN npm run build
+
+FROM node:24-alpine AS runner
+
+ENV NODE_ENV=production
+
+WORKDIR /home/app
+
+COPY package*.json .npmrc ./
+RUN npm ci --omit=dev --ignore-scripts
+
+COPY --from=builder /home/app/dist ./dist
+COPY migrations ./migrations
+
+USER node
+
+EXPOSE 4000
+
+CMD ["node", "dist/server.js"]

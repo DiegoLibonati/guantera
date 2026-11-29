@@ -1,0 +1,29 @@
+.confirm-email-page {
+  display: grid;
+  gap: var(--spacing-lg);
+}
+
+.confirm-email-page__title {
+  font-size: var(--font-size-xl);
+}
+
+.confirm-email-page__form {
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+.confirm-email-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.confirm-email-page__alert {
+  color: var(--color-error);
+}
+
+.confirm-email-page__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}

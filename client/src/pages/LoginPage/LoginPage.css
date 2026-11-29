@@ -1,0 +1,33 @@
+.login-page {
+  display: grid;
+  gap: var(--spacing-lg);
+}
+
+.login-page__title {
+  font-size: var(--font-size-xl);
+}
+
+.login-page__form {
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+.login-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.login-page__alert {
+  color: var(--color-error);
+}
+
+.login-page__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+
+.login-page__notice--error {
+  color: var(--color-error);
+}

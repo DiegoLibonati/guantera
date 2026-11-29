@@ -1,13 +1,51 @@
 services:
-  guantera-app:
+  db:
+    image: postgres:18-alpine
+    restart: always
+    env_file: .env
+    volumes:
+      - guantera-db:/var/lib/postgresql
+    networks:
+      - guantera-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  server:
     build:
-      context: ./
+      context: ./server
+      dockerfile: Dockerfile.production
+    restart: always
+    env_file: .env
+    volumes:
+      - ${BACKUP_HOST_DIR:-guantera-backups}:${BACKUP_DIR:-/backups}
+    networks:
+      - guantera-net
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  client:
+    build:
+      context: ./client
       dockerfile: Dockerfile.production
     restart: always
     ports:
       - 3000:8080
     networks:
       - guantera-net
+    depends_on:
+      server:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080"]
       interval: 30s
@@ -15,5 +53,24 @@ services:
       retries: 3
       start_period: 10s
 
+  backup:
+    image: postgres:18-alpine
+    restart: on-failure
+    user: "1000:1000"
+    env_file: .env
+    command: ["sh", "/scripts/backup.sh"]
+    volumes:
+      - ./server/scripts:/scripts:ro
+      - ${BACKUP_HOST_DIR:-guantera-backups}:${BACKUP_DIR:-/backups}
+    networks:
+      - guantera-net
+    depends_on:
+      db:
+        condition: service_healthy
+
 networks:
   guantera-net:
+
+volumes:
+  guantera-db:
+  guantera-backups:

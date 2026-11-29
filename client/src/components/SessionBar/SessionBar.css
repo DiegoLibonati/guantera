@@ -1,0 +1,17 @@
+.session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
+.session-bar__email {
+  flex-basis: 100%;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.session-bar__alert {
+  flex-basis: 100%;
+  color: var(--color-error);
+}

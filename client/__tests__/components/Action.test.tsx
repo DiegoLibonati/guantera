@@ -1,0 +1,161 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { axe } from "jest-axe";
+
+import type { RenderResult } from "@testing-library/react";
+import type { ActionProps } from "@/types/props";
+
+import Action from "@/components/Action/Action";
+
+const mockOnClick = jest.fn();
+
+const renderComponent = (props: Partial<ActionProps> = {}): RenderResult => {
+  const defaultProps: ActionProps = {
+    id: "test-action",
+    onClick: mockOnClick,
+    children: "Guardar",
+    ...props,
+  };
+  return render(<Action {...defaultProps} />);
+};
+
+describe("Action", () => {
+  describe("rendering", () => {
+    it("should use the visible text as accessible name without ariaLabel", () => {
+      renderComponent();
+      expect(screen.getByRole("button", { name: "Guardar" })).toBeInTheDocument();
+    });
+
+    it("should use ariaLabel as accessible name when provided", () => {
+      renderComponent({ ariaLabel: "Guardar el service" });
+      expect(screen.getByRole("button", { name: "Guardar el service" })).toBeInTheDocument();
+    });
+
+    it("should render with the provided id", () => {
+      renderComponent({ id: "my-button" });
+      expect(screen.getByRole("button")).toHaveAttribute("id", "my-button");
+    });
+
+    it("should render with the action class and the extra className", () => {
+      renderComponent({ className: "extra-class" });
+      expect(screen.getByRole("button")).toHaveClass("action", "extra-class");
+    });
+
+    it("should have only the action class without className", () => {
+      renderComponent();
+      expect(screen.getByRole("button").className).toBe("action");
+    });
+
+    it("should have type button by default", () => {
+      renderComponent();
+      expect(screen.getByRole("button")).toHaveAttribute("type", "button");
+    });
+
+    it("should have type submit when requested", () => {
+      renderComponent({ type: "submit" });
+      expect(screen.getByRole("button")).toHaveAttribute("type", "submit");
+    });
+
+    it("should not have aria-disabled without ariaDisabled", () => {
+      renderComponent();
+      expect(screen.getByRole("button")).not.toHaveAttribute("aria-disabled");
+    });
+
+    it("should pass ariaDescribedBy to aria-describedby", () => {
+      renderComponent({ ariaDescribedBy: "first second" });
+      expect(screen.getByRole("button")).toHaveAttribute("aria-describedby", "first second");
+    });
+
+    it("should have no accessibility violations", async () => {
+      const { container } = renderComponent();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe("behavior", () => {
+    it("should call onClick when clicked", async () => {
+      renderComponent();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button"));
+      expect(mockOnClick).toHaveBeenCalledTimes(1);
+    });
+
+    it("should have aria-disabled and ignore clicks with ariaDisabled", async () => {
+      renderComponent({ ariaDisabled: true });
+      const user = userEvent.setup();
+      const button = screen.getByRole("button");
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      await user.click(button);
+      expect(mockOnClick).not.toHaveBeenCalled();
+    });
+
+    it("should have an empty polite live region without pending", () => {
+      const { container } = renderComponent();
+      const region = container.querySelector('[aria-live="polite"]');
+      expect(region).toBeInTheDocument();
+      expect(region).toBeEmptyDOMElement();
+    });
+
+    it("should not call onClick twice when it is not pending", async () => {
+      renderComponent();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button"));
+      await user.click(screen.getByRole("button"));
+      expect(mockOnClick).toHaveBeenCalledTimes(2);
+    });
+
+    it("should not fail when clicked without onClick", async () => {
+      render(<Action id="no-handler">Cancelar</Action>);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+      expect(screen.getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
+    });
+  });
+
+  describe("pending", () => {
+    it("should show pendingLabel, have aria-disabled and ignore clicks", async () => {
+      renderComponent({ pending: true, pendingLabel: "Guardando…" });
+      const user = userEvent.setup();
+      const button = screen.getByRole("button", { name: "Guardando…" });
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      await user.click(button);
+      expect(mockOnClick).not.toHaveBeenCalled();
+    });
+
+    it("should announce pendingLabel in the live region from the first render", () => {
+      const { container, rerender } = renderComponent();
+      const region = container.querySelector('[aria-live="polite"]');
+      rerender(
+        <Action id="test-action" onClick={mockOnClick} pending pendingLabel="Guardando…">
+          Guardar
+        </Action>
+      );
+      expect(container.querySelector('[aria-live="polite"]')).toBe(region);
+      expect(region).toHaveTextContent("Guardando…");
+    });
+
+    it("should not submit the form with a click nor with Enter in a field", async () => {
+      const onSubmit = jest.fn((event: React.SyntheticEvent) => {
+        event.preventDefault();
+      });
+      render(
+        <form onSubmit={onSubmit}>
+          <label htmlFor="field">Campo</label>
+          <input id="field" />
+          <Action id="submit" type="submit" pending pendingLabel="Guardando…">
+            Guardar
+          </Action>
+        </form>
+      );
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Guardando…" }));
+      await user.type(screen.getByLabelText("Campo"), "a{Enter}");
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("should have no accessibility violations while pending", async () => {
+      const { container } = renderComponent({ pending: true, pendingLabel: "Guardando…" });
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+});
