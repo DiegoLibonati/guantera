@@ -1119,6 +1119,11 @@ description: "Lista de tareas para implementar Guantera v2 — Cuentas y datos e
   - **Corrección**: `server/migrations/0002_email_sends_kind.sql` suma `kind` (`confirm` o `reset`) a `email_sends` y cambia la PK a `(email_key, kind)`. Las filas que ya había quedan como `confirm`. `EmailSendDAO.reserve` y `releaseAfterFailure` reciben el tipo: `AccountService` usa `confirm` y `PasswordResetService`, `reset`. Las cantidades de sentencias no cambian. Se actualizaron RN12 en spec.md, data-model.md y R13 de research.md.
   - **Tests**: en `password_reset.route.test.ts`, la recuperación con un email de confirmación de hace 10 segundos manda el email, y con 5 recuperaciones en la última hora no manda nada. En `account.route.test.ts`, crear la cuenta con un email de recuperación de hace 10 segundos da `201`. En `migrate.test.ts`, `0002_email_sends_kind.sql` queda registrada y la PK es `(email_key, kind)`. Fallaban antes de la corrección. La prueba con la API contra el entorno de desarrollo también pasa: crear, confirmar y pedir la recuperación en el mismo minuto manda los dos emails, y un segundo pedido de recuperación en ese minuto no manda nada.
 
+**Cierre de la Fase 11 (2026-11-29)**: el dueño volvió a dar por terminada esta spec. T178–T180 quedaron hechas, con sus tests. Todo lo que es comprobación manual pasa a la próxima spec: T159 y T167–T177, con la lista de "Pasa a la próxima spec" de la Fase 10, más dos comprobaciones que suman estos bugs:
+
+- en V10 (T169), tocar el enlace de los dos emails en Gmail y en Outlook y comprobar que abre L4 y L6 sin nada pegado al token (T179). En esta fase solo se probó en Mailpit;
+- en V16 y V17 (T175 y T176), comprobar en el celular, en Safari y en Firefox que el `<h1>` no muestra el contorno al llegar a cada pantalla y que en los campos el contorno queda sobre el borde (T178). Cada navegador decide distinto cuándo aplica `:focus-visible`, y en esta fase solo se probó en Chrome de escritorio.
+
 ---
 
 ## Dependencies & Execution Order

@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Especificación: Guantera v2. El dueño crea una cuenta con su email y una contraseña, y su vehículo y sus services quedan guardados en la cuenta. Así los ve desde cualquier dispositivo y no los pierde si cambia de celular. Incluye objetivo, usuarios, HU1–HU5, RF1–RF9, RN1–RN9, CA1–CA19, CL1–CL10, los cambios sobre v1 y lo que queda fuera de alcance."
 
