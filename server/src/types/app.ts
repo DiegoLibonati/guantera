@@ -21,6 +21,8 @@ export interface Me {
   vehicle: Vehicle | null;
 }
 
+export type EmailKind = "confirm" | "reset";
+
 export interface PendingReset {
   email: string;
   emailKey: Buffer;

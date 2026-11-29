@@ -38,7 +38,7 @@ const deliverConfirmation = async (
   try {
     await MailService.sendConfirmationEmail(email, token);
   } catch {
-    await EmailSendDAO.releaseAfterFailure(emailKey, reservedAt, email, ip);
+    await EmailSendDAO.releaseAfterFailure(emailKey, "confirm", reservedAt, email, ip);
     return { ok: false, code: "emailUnavailable" };
   }
   return { ok: true, value: { email } };
@@ -67,7 +67,7 @@ const AccountService = {
         tx
       );
       if (accountId === null) return { commit: false, value: { ok: false, code: "emailTaken" } };
-      const reservedAt = await EmailSendDAO.reserve(emailKey, tx);
+      const reservedAt = await EmailSendDAO.reserve(emailKey, "confirm", tx);
       if (reservedAt === null) {
         return { commit: false, value: { ok: false, code: "emailRateLimited" } };
       }
@@ -86,7 +86,7 @@ const AccountService = {
     const reservation = await Db.transaction<Result<string | null>>(async (tx) => {
       const accountId = await AccountDAO.renewConfirmLink(email.value, link.hash, tx);
       if (accountId === null) return { commit: true, value: { ok: true, value: null } };
-      const reservedAt = await EmailSendDAO.reserve(emailKey, tx);
+      const reservedAt = await EmailSendDAO.reserve(emailKey, "confirm", tx);
       if (reservedAt === null) {
         return { commit: false, value: { ok: false, code: "emailRateLimited" } };
       }

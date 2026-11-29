@@ -48,7 +48,7 @@ const seedExpiredData = async (): Promise<void> => {
     [key(1), key(2), key(3)]
   );
   await runSql(
-    "INSERT INTO email_sends (email_key, sent_at) VALUES ($1, ARRAY[now() - interval '61 minutes']), ($2, ARRAY[now() - interval '5 minutes'])",
+    "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'confirm', ARRAY[now() - interval '61 minutes']), ($2, 'reset', ARRAY[now() - interval '5 minutes'])",
     [key(4), key(5)]
   );
 };

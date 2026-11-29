@@ -223,7 +223,7 @@ Decisiones que tomó el dueño durante este plan:
 
 ## R13. Límite de emails (RN12)
 
-- **Decisión**: la tabla `email_sends` guarda, por `email_key` (el HMAC de R11), los envíos de la última hora (`sent_at timestamptz[]`, como máximo 5). La reserva es una sola sentencia `INSERT … ON CONFLICT DO UPDATE … WHERE`:
+- **Decisión**: la tabla `email_sends` guarda, por `email_key` (el HMAC de R11) y por tipo de email (`confirm` o `reset`, desde T180), los envíos de la última hora (`sent_at timestamptz[]`, como máximo 5). La reserva es una sola sentencia `INSERT … ON CONFLICT DO UPDATE … WHERE`:
   - deja solo los envíos de los últimos 60 minutos y agrega `now()`;
   - el `WHERE` exige que no haya ninguno en el último minuto y que haya menos de 5 en la última hora.
 
