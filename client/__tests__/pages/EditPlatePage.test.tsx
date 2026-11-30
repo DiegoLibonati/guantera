@@ -13,6 +13,7 @@ import {
   apiNetworkError,
   apiOk,
   createMockMe,
+  createMockVehicle,
   deferred,
 } from "@tests/__mocks__/vehicle.mock";
 
@@ -24,7 +25,7 @@ const plateInvalid =
   "La patente no es válida. Ejemplos válidos: AB 123 CD, ABC 123, A 123 BCD, 123 ABC.";
 
 const renderPage = async (
-  initialEntries: string[] = ["/", "/patente/corregir"]
+  initialEntries: string[] = ["/vehiculos/42", "/vehiculos/42/patente/corregir"]
 ): Promise<RenderResult> => {
   const result = renderApp(initialEntries);
   await screen.findByRole("heading", { level: 1, name: "Corregir patente" });
@@ -40,13 +41,15 @@ const typePlate = async (plate: string): Promise<void> => {
 };
 
 describe("EditPlatePage", () => {
-  describe("with a vehicle", () => {
-    beforeEach(() => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-    });
+  beforeEach(() => {
+    mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+    mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
+  });
 
-    it("should focus the heading and show the current plate", async () => {
+  describe("with the open vehicle", () => {
+    it("should focus the heading and show the plate of the vehicle from getVehicle", async () => {
       await renderPage();
+      expect(mockedService.getVehicle).toHaveBeenCalledWith(42);
       expect(screen.getByRole("heading", { level: 1, name: "Corregir patente" })).toHaveFocus();
       const input = screen.getByLabelText("Patente");
       expect(input).toHaveValue("AB 123 CD");
@@ -56,7 +59,7 @@ describe("EditPlatePage", () => {
       expect(input).toHaveAttribute("autocomplete", "off");
     });
 
-    it("should save a valid plate and go back", async () => {
+    it("should save a valid plate and go back to the vehicle", async () => {
       mockedService.updatePlate.mockResolvedValue(apiOk({ id: 42, plate: "AC 456 DE" }));
       await renderPage();
       await typePlate("AC 456 DE");
@@ -64,6 +67,7 @@ describe("EditPlatePage", () => {
       expect(
         await screen.findByRole("heading", { level: 1, name: "AC 456 DE" })
       ).toBeInTheDocument();
+      expect(mockedService.getVehicle).toHaveBeenCalledTimes(1);
     });
 
     it("should show Guardando… and ignore another tap while waiting", async () => {
@@ -116,47 +120,99 @@ describe("EditPlatePage", () => {
       expect(screen.getByLabelText("Patente")).toHaveValue("AC 456 DE");
     });
 
-    it("should go to P1 with vehicleNotFound", async () => {
-      mockedService.updatePlate.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
-      await renderPage();
-      await typePlate("AC 456 DE");
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Ingresá la patente de tu vehículo" })
-      ).toBeInTheDocument();
-    });
-
-    it("should go home when opened directly", async () => {
-      mockedService.updatePlate.mockResolvedValue(apiOk({ id: 42, plate: "AC 456 DE" }));
-      await renderPage(["/patente/corregir"]);
-      await typePlate("AC 456 DE");
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "AC 456 DE" })
-      ).toBeInTheDocument();
-    });
-
     it("should have no accessibility violations", async () => {
       const { container } = await renderPage();
       expect(await axe(container)).toHaveNoViolations();
     });
   });
 
-  describe("without a vehicle", () => {
-    it("should redirect to P1", async () => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(null)));
-      renderApp(["/patente/corregir"]);
+  describe("plate of another vehicle (RN2)", () => {
+    it("should show plateTaken next to the field and stay on the page (CA10, CL2)", async () => {
+      mockedService.updatePlate.mockResolvedValue(apiHttpError(409, { code: "plateTaken" }));
+      const { container } = await renderPage();
+      await typePlate("A 123 BCD");
+      const input = screen.getByLabelText("Patente");
+      const message = await screen.findByText("Ya tenés un vehículo con esa patente.");
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input.getAttribute("aria-describedby")).toContain(message.id);
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue("A 123 BCD");
       expect(
-        await screen.findByRole("heading", { level: 1, name: "Ingresá la patente de tu vehículo" })
+        screen.getByRole("heading", { level: 1, name: "Corregir patente" })
       ).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it("should save the same plate written another way without a message (CL9)", async () => {
+      mockedService.getVehicle.mockResolvedValue(
+        apiOk({ id: 57, plate: "A 123 BCD", records: [] })
+      );
+      mockedService.updatePlate.mockResolvedValue(apiOk({ id: 57, plate: "A 123 BCD" }));
+      await renderPage(["/vehiculos/57", "/vehiculos/57/patente/corregir"]);
+      await typePlate("a-123-bcd");
+      expect(mockedService.updatePlate).toHaveBeenCalledWith(57, "A 123 BCD");
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "A 123 BCD" })
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Ya tenés un vehículo con esa patente.")).not.toBeInTheDocument();
     });
   });
 
-  it("should go to P1 with vehicleDeletedElsewhere", async () => {
-    mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+  describe("back to the vehicle (FR-005, R9)", () => {
+    it("should go to the vehicle when saving after opening the page directly", async () => {
+      mockedService.updatePlate.mockResolvedValue(apiOk({ id: 42, plate: "AC 456 DE" }));
+      await renderPage(["/vehiculos/42/patente/corregir"]);
+      await typePlate("AC 456 DE");
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "AC 456 DE" })
+      ).toBeInTheDocument();
+    });
+
+    it("should go to the vehicle with Cancelar after opening the page directly", async () => {
+      await renderPage(["/vehiculos/42/patente/corregir"]);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
+      ).toBeInTheDocument();
+    });
+
+    it("should go back in the history when it came from Mis vehículos", async () => {
+      await renderPage(["/", "/vehiculos/42/patente/corregir"]);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
+      ).toBeInTheDocument();
+    });
+
+    it("should not have Volver a Mis vehículos", async () => {
+      await renderPage();
+      expect(
+        screen.queryByRole("button", { name: "Volver a Mis vehículos" })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("should go to Mis vehículos with vehicleDeletedElsewhere on vehicleNotFound", async () => {
     mockedService.updatePlate.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
     await renderPage();
     await typePlate("AC 456 DE");
     expect(
-      await screen.findByText("Este vehículo fue eliminado desde otro dispositivo.")
-    ).toHaveAttribute("role", "alert");
+      await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Este vehículo fue eliminado desde otro dispositivo.")).toHaveAttribute(
+      "role",
+      "alert"
+    );
+  });
+
+  it("should show the not found page for a vehicle that is not in the account", async () => {
+    mockedService.getVehicle.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
+    renderApp(["/vehiculos/42/patente/corregir"]);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "No encontramos lo que buscás." })
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Patente")).not.toBeInTheDocument();
   });
 });

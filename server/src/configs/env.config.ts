@@ -1,5 +1,7 @@
 import type { Env } from "@/types/env";
 
+import { ENV_NAME_PLACEHOLDER, MESSAGES } from "@/constants/messages.constant";
+
 const NODE_ENVS: readonly Env["NODE_ENV"][] = ["development", "production", "test"];
 
 const MIN_SECRET_BYTES = 32;
@@ -9,11 +11,12 @@ const read = (source: NodeJS.ProcessEnv, name: string): string | undefined => {
   return value === undefined || value === "" ? undefined : value;
 };
 
-const invalid = (name: string): Error => new Error(`La variable de entorno ${name} no es válida.`);
+const invalid = (name: string): Error =>
+  new Error(MESSAGES.envInvalid.replace(ENV_NAME_PLACEHOLDER, name));
 
 const readRequired = (source: NodeJS.ProcessEnv, name: string): string => {
   const value = read(source, name);
-  if (value === undefined) throw new Error(`Falta la variable de entorno ${name}.`);
+  if (value === undefined) throw new Error(MESSAGES.envMissing.replace(ENV_NAME_PLACEHOLDER, name));
   return value;
 };
 

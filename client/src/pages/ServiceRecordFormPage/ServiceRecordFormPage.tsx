@@ -8,7 +8,7 @@ import type {
   ServiceRecordFormField,
   ServiceRecordFormValues,
 } from "@/types/app";
-import type { NoticeKey, RouteState } from "@/types/app";
+import type { RouteState } from "@/types/app";
 import type { ServiceRecordFormPageProps } from "@/types/props";
 
 import Action from "@/components/Action/Action";
@@ -44,7 +44,8 @@ const toFormValues = (record: ServiceRecord): ServiceRecordFormValues => ({
 
 const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Element => {
   const { vehicle, addRecord, updateRecord } = useGuanteraContext();
-  const { id } = useParams();
+  const { id, vehicleId } = useParams();
+  const vehiclePath = `/vehiculos/${vehicleId ?? ""}`;
   const { goBack } = useRouter();
   const navigate = useNavigate();
   const [record] = useState(() =>
@@ -106,17 +107,15 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
     pendingRef.current = false;
     setPending(false);
     if (outcome.ok) {
-      goBack();
+      goBack(vehiclePath);
       return;
     }
-    const notices: Partial<Record<typeof outcome.reason, NoticeKey>> = {
-      vehicleNotFound: "vehicleDeletedElsewhere",
-      serviceNotFound: "serviceDeletedElsewhere",
-    };
-    const notice = notices[outcome.reason];
-    if (notice) {
-      const state: RouteState = { notice };
+    if (outcome.reason === "vehicleNotFound") {
+      const state: RouteState = { notice: "vehicleDeletedElsewhere" };
       void navigate("/", { replace: true, state });
+    } else if (outcome.reason === "serviceNotFound") {
+      const state: RouteState = { notice: "serviceDeletedElsewhere" };
+      void navigate(vehiclePath, { replace: true, state });
     } else if (outcome.reason === "network") setSaveError(true);
   };
 
@@ -177,7 +176,12 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
           >
             {texts.save}
           </Action>
-          <Action id="service-record-cancel" onClick={goBack}>
+          <Action
+            id="service-record-cancel"
+            onClick={() => {
+              goBack(vehiclePath);
+            }}
+          >
             {texts.cancel}
           </Action>
         </div>

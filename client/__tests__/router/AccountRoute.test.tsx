@@ -1,6 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes, useLocation } from "react-router";
+import { Route, Routes, useLocation, useNavigate } from "react-router";
 
 import type { JSX } from "react";
 import type { RenderResult } from "@testing-library/react";
@@ -8,6 +8,8 @@ import type { ApiResult } from "@/types/api";
 import type { Me } from "@/types/app";
 
 import { AccountRoute } from "@/router/AccountRoute";
+
+import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 
 import VehicleService from "@/services/vehicleService";
 
@@ -29,14 +31,49 @@ const ShowState = (): JSX.Element => {
   return <p>pública {JSON.stringify(location.state)}</p>;
 };
 
-const renderRoute = (): RenderResult =>
+const ListProbe = (): JSX.Element => {
+  const { enterMyVehicles } = useGuanteraContext();
+  const navigate = useNavigate();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          void enterMyVehicles();
+        }}
+      >
+        entrar
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void navigate("/");
+        }}
+      >
+        ir a la raíz
+      </button>
+    </>
+  );
+};
+
+const renderRoute = (path = "/"): RenderResult =>
   renderWithProvider(
     <Routes>
       <Route path="/iniciar-sesion" element={<ShowState />} />
       <Route element={<AccountRoute />}>
-        <Route path="/" element={<p>privada</p>} />
+        <Route
+          path="/"
+          element={
+            <>
+              <p>privada</p>
+              <ListProbe />
+            </>
+          }
+        />
+        <Route path="/otra" element={<ListProbe />} />
       </Route>
-    </Routes>
+    </Routes>,
+    [path]
   );
 
 describe("AccountRoute", () => {
@@ -76,5 +113,26 @@ describe("AccountRoute", () => {
     mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
     renderRoute();
     expect(await screen.findByText('pública {"notice":"sessionClosed"}')).toBeInTheDocument();
+  });
+
+  describe("list from the start", () => {
+    it("should keep it at / so the first entry does not ask again (RN4)", async () => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      renderRoute("/");
+      await screen.findByText("privada");
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "entrar" }));
+      expect(mockedService.getMe).toHaveBeenCalledTimes(1);
+    });
+
+    it("should discard it with a session on a route that is not /", async () => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      renderRoute("/otra");
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "ir a la raíz" }));
+      await screen.findByText("privada");
+      await user.click(screen.getByRole("button", { name: "entrar" }));
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+    });
   });
 });

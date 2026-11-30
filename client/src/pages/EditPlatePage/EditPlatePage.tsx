@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 
 import type { JSX } from "react";
 import type { RouteState } from "@/types/app";
@@ -20,6 +20,8 @@ const EditPlatePage = (): JSX.Element => {
   const { vehicle, updatePlate } = useGuanteraContext();
   const { goBack } = useRouter();
   const navigate = useNavigate();
+  const { vehicleId } = useParams();
+  const vehiclePath = `/vehiculos/${vehicleId ?? ""}`;
   const [plate, setPlate] = useState(() => vehicle?.plate ?? "");
   const [error, setError] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState(false);
@@ -48,8 +50,11 @@ const EditPlatePage = (): JSX.Element => {
     const outcome = await updatePlate(result.value);
     pendingRef.current = false;
     setPending(false);
-    if (outcome.ok) goBack();
-    else if (outcome.reason === "vehicleNotFound") {
+    if (outcome.ok) goBack(vehiclePath);
+    else if (outcome.reason === "plateTaken") {
+      setError(texts.plateTaken);
+      inputRef.current?.focus();
+    } else if (outcome.reason === "vehicleNotFound") {
       const state: RouteState = { notice: "vehicleDeletedElsewhere" };
       void navigate("/", { replace: true, state });
     } else if (outcome.reason === "network") setSaveError(true);
@@ -83,7 +88,12 @@ const EditPlatePage = (): JSX.Element => {
           <Action id="edit-plate-save" type="submit" pending={pending} pendingLabel={texts.saving}>
             {texts.save}
           </Action>
-          <Action id="edit-plate-cancel" onClick={goBack}>
+          <Action
+            id="edit-plate-cancel"
+            onClick={() => {
+              goBack(vehiclePath);
+            }}
+          >
             {texts.cancel}
           </Action>
         </div>

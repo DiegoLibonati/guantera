@@ -12,6 +12,8 @@ import ServiceRecordService from "@/services/service_record.service";
 import { idHelper } from "@/helpers/id.helper";
 import { replyHelper } from "@/helpers/reply.helper";
 
+import { SUCCESS_STATUS } from "@/constants/codes.constant";
+
 type CreateRequest = FastifyRequest<{
   Params: Static<typeof VehicleParams>;
   Body: Static<typeof NewServiceRecordBody>;
@@ -37,7 +39,9 @@ const ServiceRecordController = {
       await replyHelper.sendFailure(reply, result);
       return;
     }
-    await reply.code(result.value.created ? 201 : 200).send(result.value.record);
+    await reply
+      .code(result.value.created ? SUCCESS_STATUS.created : SUCCESS_STATUS.ok)
+      .send(result.value.record);
   },
 
   update: async (request: UpdateRequest, reply: FastifyReply): Promise<void> => {
@@ -57,7 +61,7 @@ const ServiceRecordController = {
       await replyHelper.sendFailure(reply, result);
       return;
     }
-    await reply.code(200).send(result.value);
+    await reply.code(SUCCESS_STATUS.ok).send(result.value);
   },
 
   delete: async (request: DeleteRequest, reply: FastifyReply): Promise<void> => {
@@ -72,7 +76,7 @@ const ServiceRecordController = {
       await replyHelper.sendFailure(reply, result);
       return;
     }
-    await reply.code(204).send();
+    await reply.code(SUCCESS_STATUS.noContent).send();
   },
 };
 

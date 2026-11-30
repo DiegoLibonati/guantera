@@ -1,7 +1,7 @@
 import type { FastifyReply } from "fastify";
 import type { Failure } from "@/types/app";
 
-import { ERROR_STATUS } from "@/constants/codes.constant";
+import { ERROR_CODES, ERROR_STATUS } from "@/constants/codes.constant";
 
 const sendFailure = (reply: FastifyReply, failure: Failure): FastifyReply =>
   reply.code(ERROR_STATUS[failure.code]).send({
@@ -11,6 +11,6 @@ const sendFailure = (reply: FastifyReply, failure: Failure): FastifyReply =>
   });
 
 const sendInvalidPayload = (reply: FastifyReply): FastifyReply =>
-  sendFailure(reply, { ok: false, code: "invalidPayload" });
+  sendFailure(reply, { ok: false, code: ERROR_CODES.invalidPayload });
 
 export const replyHelper = { sendFailure, sendInvalidPayload };

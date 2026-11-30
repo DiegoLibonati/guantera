@@ -1,23 +1,23 @@
-.plate-page {
+.add-vehicle-page {
   display: grid;
   gap: var(--spacing-lg);
 }
 
-.plate-page__title {
+.add-vehicle-page__title {
   font-size: var(--font-size-xl);
 }
 
-.plate-page__form {
+.add-vehicle-page__form {
   display: grid;
   gap: var(--spacing-md);
 }
 
-.plate-page__actions {
+.add-vehicle-page__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-sm);
 }
 
-.plate-page__alert {
+.add-vehicle-page__alert {
   color: var(--color-error);
 }

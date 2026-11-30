@@ -1,6 +1,6 @@
 # Guantera
 
-App web para que el dueño de un vehículo registre los services por patente en su cuenta, los vea desde cualquier dispositivo y los descargue como libreta en PDF.
+App web para que el dueño de uno o más vehículos registre los services de cada uno en su cuenta, los vea desde cualquier dispositivo y los descargue como libreta en PDF.
 
 ## Stack y decisiones vigentes
 
@@ -8,8 +8,12 @@ App web para que el dueño de un vehículo registre los services por patente en 
 - [001] Client: SPA con React 19, TypeScript 5.9 strict, Vite 7, React Router 7 (`HashRouter`) y Context para el estado. Node 22.
 - [002] Server: Fastify 5 + TypeBox, TypeScript strict con ESM, Node 24. PostgreSQL 18 con `pg` y SQL a mano, sin ORM. Migraciones `.sql` en `server/migrations/` con runner propio, aplicadas al arrancar.
 - [001] Libreta: pdf-lib en el dispositivo con Helvetica estándar, así que solo entran caracteres WinAnsi (RN4 de 001). Portada + una hoja por service; la letra se achica hasta que entra. Desde [002] se carga con `import()` al descargar. Contrato: `specs/001-libreta-services/contracts/libreta-pdf.md`.
-- [002] Sin N+1: cada endpoint hace una cantidad fija de sentencias (1–3), ninguna en un bucle. Lo controlan ESLint (`no-await-in-loop` + regla de DAOs), tests que cuentan consultas y `nplus1`.
-- [002] Cada regla de concurrencia es una sola sentencia SQL atómica. El alta de services es idempotente con `requestId`.
+- [002] Sin N+1: cada endpoint hace una cantidad fija de sentencias (1–3), ninguna en un bucle. Lo controlan ESLint (`no-await-in-loop` + regla de DAOs) y tests que cuentan consultas. [003] `nplus1 scan` todavía no ve las rutas con `prefix: "/api"` (T069 de 003).
+- [002] Cada regla de concurrencia es una sola sentencia SQL atómica. El alta de services y, desde [003], la de vehículos son idempotentes con `requestId`.
+- [003] Una cuenta tiene de 0 a 20 vehículos. El máximo es `accounts.vehicle_count` con `CHECK`: agregar o eliminar un vehículo lo mueve en la misma sentencia, y nunca se inserta en `vehicles` sin subirlo (tampoco en tests ni sembrados).
+- [003] La patente no se repite en la cuenta (`UNIQUE (account_id, plate)`). Los errores de restricción de PostgreSQL se traducen a códigos con `dbErrorHelper`, por código y nombre de la restricción.
+- [003] `GET /api/me` trae la lista resumida (`id`, `plate`, `recordCount`); cada vehículo con sus services se pide con `GET /api/vehicles/:vehicleId`.
+- [003] Cada vehículo tiene su dirección `#/vehiculos/:vehicleId`, por `id` y no por patente, con sus pantallas hijas debajo. Después de entrar siempre se va a "Mis vehículos" (`#/`).
 - [002] API REST JSON en el mismo origen (el nginx del client hace proxy de `/api`). Errores como `{ code }`: el texto lo elige el client. Solo `client/src/services/apiService.ts` usa `fetch`.
 - [002] Sesión: token opaco en la cookie HttpOnly `__Host-guantera`, guardada en la base. Contraseñas con argon2id. Emails de texto plano por SMTP (nodemailer). CSP `connect-src 'self'` + HSTS.
 - [002] Validación repetida en client y server, sin paquete compartido; el server rechaza lo que no esté normalizado.
@@ -28,6 +32,7 @@ App web para que el dueño de un vehículo registre los services por patente en 
 - Textos en español de Argentina con voseo, copiados tal cual de la spec a `client/src/constants/texts.ts` y `server/src/constants/emails.constant.ts`. Formatos con helpers propios, sin `Intl`: `$ 1.234,56`, `45.000 km`, `DD/MM/AAAA`.
 - Client: `pages/` orquesta, `components/` presenta, `helpers/` reglas puras, `services/` E/S, `contexts/` estado. Carpeta PascalCase por página o componente con `.tsx` + `.css`; helpers y services en camelCase.
 - Server: `routes/` → `controllers/` → `services/` → `daos/`, más `helpers/`, `schemas/`, `plugins/` y `configs/`. Archivos en snake_case con sufijo (`account.service.ts`).
+- Server: los códigos (`code` y `fields` de la API, estados HTTP, de PostgreSQL y de Fastify) salen de `constants/codes.constant.ts` y los mensajes de `constants/messages.constant.ts`, nunca literales sueltos en `src/`. Los tests los escriben literales porque prueban el contrato.
 - Services y DAOs: objeto PascalCase con `export default`. Helper con varias funciones: un solo objeto con el nombre del archivo. `constants/` solo datos. Tipos exportados solo en `src/types/`.
 - CSS en `rem` (raíz de 16 px), controles de 2,75 rem o más, WCAG 2.2 AA.
 - Tests con Jest en `__tests__/`, espejo de `src/`. Cada bug lleva un test que falla antes de la corrección.

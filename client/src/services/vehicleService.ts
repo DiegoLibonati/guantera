@@ -1,9 +1,9 @@
 import type { ApiResult } from "@/types/api";
-import type { Me, ServiceRecord, ServiceRecordData } from "@/types/app";
+import type { Me, ServiceRecord, ServiceRecordData, Vehicle } from "@/types/app";
 
 import ApiService from "@/services/apiService";
 
-interface RegisteredVehicle {
+interface SavedVehicle {
   id: number;
   plate: string;
 }
@@ -11,11 +11,14 @@ interface RegisteredVehicle {
 const VehicleService = {
   getMe: (): Promise<ApiResult<Me>> => ApiService.request<Me>("GET", "/me"),
 
-  registerPlate: (plate: string): Promise<ApiResult<RegisteredVehicle>> =>
-    ApiService.request<RegisteredVehicle>("POST", "/vehicles", { plate }),
+  getVehicle: (vehicleId: number): Promise<ApiResult<Vehicle>> =>
+    ApiService.request<Vehicle>("GET", `/vehicles/${vehicleId}`),
 
-  updatePlate: (vehicleId: number, plate: string): Promise<ApiResult<RegisteredVehicle>> =>
-    ApiService.request<RegisteredVehicle>("PATCH", `/vehicles/${vehicleId}`, { plate }),
+  addVehicle: (requestId: string, plate: string): Promise<ApiResult<SavedVehicle>> =>
+    ApiService.request<SavedVehicle>("POST", "/vehicles", { requestId, plate }),
+
+  updatePlate: (vehicleId: number, plate: string): Promise<ApiResult<SavedVehicle>> =>
+    ApiService.request<SavedVehicle>("PATCH", `/vehicles/${vehicleId}`, { plate }),
 
   deleteVehicle: (vehicleId: number): Promise<ApiResult<null>> =>
     ApiService.request<null>("DELETE", `/vehicles/${vehicleId}`),

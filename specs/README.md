@@ -4,10 +4,11 @@ Qué specs hay, qué aporta cada una, en qué estado está y qué cambió de las
 
 ## Specs
 
-| #   | Nombre                                                  | Qué aporta                                                                                                                                                                                                                                                                                                                                                                                   | Estado                                                                                                                                                                                                                                                                                                                                                                        | Rama                                                                                                  |
-| --- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 001 | Guantera v1 — Libreta de services                       | Registrar la patente; cargar, editar y eliminar services (fecha, kilometraje, qué se hizo y costo opcional); verlos ordenados; corregir la patente o eliminar el vehículo; descargar la libreta PDF A5 (portada + una hoja por service). SPA sin backend, con los datos en `localStorage`.                                                                                                    | Cerrada el 2026-11-28 y mergeada en `main` (PR #1). **Modificada por 002** (ver 001 -> 002): sigue vigente salvo la persistencia, el aviso de privacidad y la regla de red. Sus verificaciones manuales pendientes pasaron a 002.                                                                                                                                             | `001-libreta-services`                                                                                |
-| 002 | Guantera v2 — Cuentas y datos en todos los dispositivos | Cuentas con email y contraseña, confirmación por email, inicio y cierre de sesión, recuperación de la contraseña y eliminación de la cuenta. El vehículo y los services quedan en la cuenta y se ven desde cualquier dispositivo, con reglas para cambios desde dos a la vez. Suma copias diarias, registro de actividad, límite de emails y la prueba de 1.000 dueños. El repo pasa a `client/` + `server/` (Fastify + PostgreSQL). | Cerrada el 2026-11-29, reabierta ese día para la Fase 11 de bugs (T178–T180) y cerrada otra vez. Todo mergeado en `main` (PR #2, #3 y #4). **Modifica 001** (ver 001 -> 002). Pendiente para la próxima spec: T159, T167–T177 y las comprobaciones de T178 y T179 (lista en el cierre de la Fase 11 de su `tasks.md`). | `002-cuentas-sincronizacion`, `002-cuentas-sincronizacion-bugfixes`, `002-cuentas-sincronizacion-cierre` |
+| #   | Nombre                                                  | Qué aporta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Estado                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Rama                                                                                                     |
+| --- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 001 | Guantera v1 — Libreta de services                       | Registrar la patente; cargar, editar y eliminar services (fecha, kilometraje, qué se hizo y costo opcional); verlos ordenados; corregir la patente o eliminar el vehículo; descargar la libreta PDF A5 (portada + una hoja por service). SPA sin backend, con los datos en `localStorage`.                                                                                                                                                                                                    | Cerrada el 2026-11-28 y mergeada en `main` (PR #1). **Modificada por 002** (ver 001 -> 002): sigue vigente salvo la persistencia, el aviso de privacidad y la regla de red. Sus verificaciones manuales pendientes pasaron a 002. **La modifica 003**, implementada en su rama y sin cerrar (ver 001 -> 003): de un vehículo a hasta 20 por cuenta.                                                                                                                                                                                                       | `001-libreta-services`                                                                                   |
+| 002 | Guantera v2 — Cuentas y datos en todos los dispositivos | Cuentas con email y contraseña, confirmación por email, inicio y cierre de sesión, recuperación de la contraseña y eliminación de la cuenta. El vehículo y los services quedan en la cuenta y se ven desde cualquier dispositivo, con reglas para cambios desde dos a la vez. Suma copias diarias, registro de actividad, límite de emails y la prueba de 1.000 dueños. El repo pasa a `client/` + `server/` (Fastify + PostgreSQL).                                                          | Cerrada el 2026-11-29, reabierta ese día para la Fase 11 de bugs (T178–T180) y cerrada otra vez. Todo mergeado en `main` (PR #2, #3 y #4). **Modifica 001** (ver 001 -> 002). **La modifica 003**, implementada en su rama y sin cerrar (ver 002 -> 003). Sus verificaciones pendientes pasan a 003: T159, T167–T177 y las comprobaciones de T178 y T179 (lista en el cierre de la Fase 11 de su `tasks.md`).                                                                                                                                             | `002-cuentas-sincronizacion`, `002-cuentas-sincronizacion-bugfixes`, `002-cuentas-sincronizacion-cierre` |
+| 003 | Guantera v3 — Varios vehículos en la misma cuenta       | Hasta 20 vehículos por cuenta, cada uno con sus services y su libreta. Al entrar se ve "Mis vehículos", con la patente y la cantidad de services de cada uno. Se agrega un vehículo, se abre su pantalla, que tiene su propia dirección, y se vuelve a la lista en un toque. La patente no se repite dentro de la cuenta. Suma reglas para agregar y eliminar vehículos desde dos dispositivos a la vez, y la prueba de 1.000 dueños pasa a incluir cuentas con 20 vehículos de 100 services. | Implementada el 2026-11-29, sin cerrar ni mergear: spec, plan y `tasks.md` (T001–T090) del mismo día; T001–T076 y T090 hechas, con los tests de los dos paquetes en verde y cobertura de más de 88 %. Faltan las verificaciones manuales del dueño (T077–T089, que incluyen las pendientes de 002) y decidir el bug que anota T076 (Volver a Mis vehículos necesita dos toques después de "Este service fue eliminado desde otro dispositivo."). `nplus1` sigue sin ver las rutas de `/api` (T069). **Modifica 001 y 002** (ver 001 -> 003 y 002 -> 003). | `003-varios-vehiculos`                                                                                   |
 
 ## Notas de relación entre specs
 
@@ -26,12 +27,45 @@ Qué specs hay, qué aporta cada una, en qué estado está y qué cambió de las
 - **Tareas**: T097 de 001 se reemplaza por la verificación de FR-019. T096, T098, T099 y T100 de 001 pasan a las verificaciones manuales de 002.
 - **Siguen vigentes**: FR-017 de 001 (dos pestañas), CL24 de 001 (sin conexión) y `001-libreta-services/contracts/libreta-pdf.md`.
 
+### 001 -> 003
+
+003 mantiene todo lo de 001 dentro de cada vehículo: los services, su orden, la libreta, RN1–RN7 de 001 y sus textos. El detalle está en "Cambios sobre v1 y v2" de la spec 003. Lo que cambia:
+
+- **Vehículo** (FR-001 y FR-002 de 001): de uno solo a hasta 20 por cuenta (FR-001 a FR-003 y RN1 de 003). Ya no se pide la patente: el vehículo se agrega desde "Mis vehículos".
+- **Corregir la patente** (FR-003 de 001): sigue, pero no se puede corregir a la patente de otro vehículo de la cuenta (RN2 de 003).
+- **Eliminar el vehículo** (FR-004 de 001): sigue, pero al confirmar se vuelve a "Mis vehículos" y los demás vehículos no cambian (FR-008 de 003).
+- **Criterios**: CA1 y CA18 de 001 se reemplazan por CA1 y CA13 de 003. Deja de aplicar el escenario 6 de la User Story 1 de 001 (no hay forma de agregar otro vehículo).
+- **Pantallas**: la pantalla Agregar vehículo reemplaza la de la patente ("Ingresá la patente de tu vehículo"). La pantalla principal pasa a ser la pantalla de cada vehículo.
+- **Siguen vigentes**: la libreta (RN7 de 001 y `001-libreta-services/contracts/libreta-pdf.md`), ahora con los services de un solo vehículo.
+
+### 002 -> 003
+
+003 mantiene las cuentas, las sesiones, los enlaces, las copias, el registro de actividad y RN7 de 002 dentro de cada vehículo. El detalle está en "Cambios sobre v1 y v2" de la spec 003. Lo que cambia:
+
+- **Entrada** (FR-007, FR-015 y RN10 de 002): después de iniciar sesión o de confirmar el email, y al abrir Guantera con la sesión iniciada, siempre se va a "Mis vehículos". CA2 de 002 se reemplaza por CA2 de 003.
+- **Datos de la cuenta** (FR-004, FR-006 y FR-012 de 002): "Entraste como [email]", Cerrar sesión y Eliminar cuenta quedan solo en "Mis vehículos".
+- **No encontrado** (FR-016 y CL7 de 002): vale también para la dirección de un vehículo. El botón Ir al inicio pasa a ser Volver a Mis vehículos.
+- **Dos dispositivos** (RN7 y CL22 de 002): si el vehículo se eliminó desde otro dispositivo, se vuelve a "Mis vehículos" en lugar de pedir la patente. La misma patente se agrega una sola vez, y dos patentes distintas se agregan las dos (RN5 de 003).
+- **Eliminar la cuenta** (RN9 de 002): borra todos los vehículos y cambia el texto de la confirmación.
+- **Rendimiento** (RN8 y SC-003 de 002): se suma "Mis vehículos" (RN4 de 003), y la lista de services se mide desde que se toca el vehículo. En la prueba de 1.000 dueños, la mitad de las cuentas tiene 1 vehículo con 1 service y la otra mitad, 20 vehículos con 100 services. Las cuentas con 1 vehículo, además, agregan y eliminan un vehículo en cada vuelta.
+- **Datos existentes**: el vehículo de cada cuenta de 002 pasa a ser el primero de "Mis vehículos", con todos sus services.
+- **Contratos de 002** (implementados en 003): `GET /api/me` trae la lista de vehículos con su cantidad de services, sin los services; se suma `GET /api/vehicles/:vehicleId`; `POST /api/vehicles` agrega un vehículo en lugar de reemplazar el que había, con `requestId`; y se suman los errores `plateTaken` y `vehicleLimitReached`. Las rutas del client pasan a `#/vehiculos/:vehicleId/…`. El detalle está en `contracts/api.md` y `contracts/ui.md` de 003.
+- **Fuera de alcance de 002 que entra en 003**: más de un vehículo por cuenta.
+- **Tareas**: T159, T167–T177 y las comprobaciones de T178 y T179 de 002 pasan a las verificaciones de 003. La prueba de carga (T171) usa el perfil nuevo.
+
 ## Fuera de alcance acumulado (todavía no)
 
 Lo que todavía no construye ninguna spec. Entre corchetes, las specs que lo dejaron afuera.
 
-- Pagos y planes. [001, 002]
-- Más de un vehículo por cuenta. [001, 002]
+- Pagos y planes. [001, 002, 003]
+- Más de 20 vehículos por cuenta. [003]
+- Ponerle un nombre o apodo a un vehículo. [003]
+- Ordenar, buscar o filtrar vehículos. [003]
+- Un selector para pasar de un vehículo a otro sin volver a "Mis vehículos". [003]
+- Recordar al iniciar sesión cuál fue el último vehículo que se vio. [003]
+- Mover un service de un vehículo a otro. [003]
+- Descargar una libreta con varios vehículos juntos. [003]
+- Compartir un vehículo con otra cuenta. [003]
 - Usar Guantera sin conexión a internet. [001, 002]
 - Usar Guantera sin cuenta. [002]
 - Iniciar sesión con Google, Facebook u otros servicios. [002]
@@ -47,10 +81,10 @@ Lo que todavía no construye ninguna spec. Entre corchetes, las specs que lo dej
 - Avisar por email de un inicio de sesión nuevo o de un cambio de contraseña. [002]
 - Límite de pedidos por IP, pantalla de administración y emails en HTML (los dejó afuera el plan de 002). [002]
 - Importar datos, incluso desde una libreta descargada de Guantera. [001]
-- Datos del vehículo además de la patente: tipo, marca, modelo, año o color. [001]
+- Datos del vehículo además de la patente: tipo, marca, modelo, año o color. [001, 003]
 - Datos del service además de fecha, kilometraje, qué se hizo y costo: taller, mecánico, repuestos, fotos o tickets. [001]
 - Recordatorios o avisos del próximo service. [001]
-- Totales, estadísticas o gráficos. [001]
+- Totales, estadísticas o gráficos, también totales o comparaciones entre vehículos. [001, 003]
 - Buscar o filtrar services. [001]
 - Compartir la libreta desde la app. [001]
 - Verificar la patente en un registro oficial. [001]
@@ -63,3 +97,4 @@ Lo que todavía no construye ninguna spec. Entre corchetes, las specs que lo dej
 - Sincronizar los datos entre dispositivos o navegadores: fuera en 001, entró en 002.
 - Recuperar los datos si se borran: fuera en 001, entró en 002 (los datos viven en la cuenta, con copias diarias).
 - Verificar el email al crear la cuenta: estaba fuera en la descripción de 002 y entró en su clarify (RN10).
+- Más de un vehículo por cuenta: estaba fuera en 001 y 002 y entra en 003, con un máximo de 20.

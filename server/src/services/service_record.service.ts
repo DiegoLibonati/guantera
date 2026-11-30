@@ -3,7 +3,10 @@ import type { Result, ServiceRecord, ServiceRecordData, SessionAccount } from "@
 import ServiceRecordDAO from "@/daos/service_record.dao";
 
 import { dateHelper } from "@/helpers/date.helper";
+import { dbErrorHelper } from "@/helpers/db_error.helper";
 import { workDoneHelper } from "@/helpers/work_done.helper";
+
+import { ERROR_CODES } from "@/constants/codes.constant";
 
 interface CreatedRecord {
   record: ServiceRecord;
@@ -13,9 +16,6 @@ interface CreatedRecord {
 const isNormalizedData = (data: ServiceRecordData): boolean =>
   dateHelper.isValidServiceDate(data.date) && workDoneHelper.isNormalizedWorkDone(data.workDone);
 
-const isForeignKeyViolation = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23503";
-
 const ServiceRecordService = {
   create: async (
     account: SessionAccount,
@@ -23,20 +23,21 @@ const ServiceRecordService = {
     requestId: string,
     data: ServiceRecordData
   ): Promise<Result<CreatedRecord>> => {
-    if (!isNormalizedData(data)) return { ok: false, code: "invalidPayload" };
+    if (!isNormalizedData(data)) return { ok: false, code: ERROR_CODES.invalidPayload };
     let outcome: Awaited<ReturnType<typeof ServiceRecordDAO.create>>;
     try {
       outcome = await ServiceRecordDAO.create(vehicleId, account.id, requestId, data);
     } catch (error) {
-      if (isForeignKeyViolation(error)) return { ok: false, code: "vehicleNotFound" };
+      if (dbErrorHelper.isForeignKeyViolation(error))
+        return { ok: false, code: ERROR_CODES.vehicleNotFound };
       throw error;
     }
-    if (!outcome.vehicleFound) return { ok: false, code: "vehicleNotFound" };
+    if (!outcome.vehicleFound) return { ok: false, code: ERROR_CODES.vehicleNotFound };
     if (outcome.record !== null) {
       return { ok: true, value: { record: outcome.record, created: outcome.created } };
     }
     const existing = await ServiceRecordDAO.findByRequestId(vehicleId, requestId);
-    if (existing === null) return { ok: false, code: "vehicleNotFound" };
+    if (existing === null) return { ok: false, code: ERROR_CODES.vehicleNotFound };
     return { ok: true, value: { record: existing, created: false } };
   },
 
@@ -46,10 +47,10 @@ const ServiceRecordService = {
     serviceId: number,
     data: ServiceRecordData
   ): Promise<Result<ServiceRecord>> => {
-    if (!isNormalizedData(data)) return { ok: false, code: "invalidPayload" };
+    if (!isNormalizedData(data)) return { ok: false, code: ERROR_CODES.invalidPayload };
     const outcome = await ServiceRecordDAO.update(vehicleId, account.id, serviceId, data);
-    if (!outcome.vehicleFound) return { ok: false, code: "vehicleNotFound" };
-    if (outcome.record === null) return { ok: false, code: "serviceNotFound" };
+    if (!outcome.vehicleFound) return { ok: false, code: ERROR_CODES.vehicleNotFound };
+    if (outcome.record === null) return { ok: false, code: ERROR_CODES.serviceNotFound };
     return { ok: true, value: outcome.record };
   },
 
@@ -59,7 +60,7 @@ const ServiceRecordService = {
     serviceId: number
   ): Promise<Result<null>> => {
     const vehicleFound = await ServiceRecordDAO.delete(vehicleId, account.id, serviceId);
-    if (!vehicleFound) return { ok: false, code: "vehicleNotFound" };
+    if (!vehicleFound) return { ok: false, code: ERROR_CODES.vehicleNotFound };
     return { ok: true, value: null };
   },
 };

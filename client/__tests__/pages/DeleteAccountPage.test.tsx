@@ -24,7 +24,7 @@ const mockedVehicles = jest.mocked(VehicleService);
 const mockedAccounts = jest.mocked(AccountService);
 
 const question =
-  "¿Eliminar tu cuenta? Se borran tu email, el vehículo y todos sus services. No se puede deshacer. Si querés una copia, descargá la libreta antes.";
+  "¿Eliminar tu cuenta? Se borran tu email, tus vehículos y todos sus services. No se puede deshacer. Si querés una copia, descargá la libreta de cada vehículo antes.";
 
 const renderPage = async (): Promise<RenderResult> => {
   mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe()));
@@ -53,7 +53,9 @@ describe("DeleteAccountPage", () => {
     await renderPage();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
+    ).toBeInTheDocument();
     expect(mockedAccounts.deleteAccount).not.toHaveBeenCalled();
   });
 

@@ -13,6 +13,7 @@ import { tokenHelper } from "@/helpers/token.helper";
 
 import { env } from "@/configs/env.config";
 
+import { ERROR_CODES } from "@/constants/codes.constant";
 import { MAX_FAILED_ATTEMPTS } from "@/constants/vars.constant";
 
 interface OpenedSession {
@@ -32,11 +33,11 @@ const SessionService = {
       const fields: FieldErrors = {};
       if (!email.ok) fields.email = email.code;
       if (!password.ok) fields.password = password.code;
-      return { ok: false, code: "invalidFields", fields };
+      return { ok: false, code: ERROR_CODES.invalidFields, fields };
     }
     const emailKey = emailKeyHelper.compute(email.value, env.EMAIL_KEY_SECRET);
     const reservation = await LoginGuardDAO.reserveForLogin(emailKey, email.value);
-    if (reservation === null) return { ok: false, code: "tooManyAttempts" };
+    if (reservation === null) return { ok: false, code: ERROR_CODES.tooManyAttempts };
     const correct =
       reservation.passwordHash === null
         ? await PasswordService.verifyAgainstDummy(password.value)
@@ -54,14 +55,14 @@ const SessionService = {
     }
     if (correct) {
       await LoginGuardDAO.clear(emailKey);
-      return { ok: false, code: "emailNotConfirmed", email: email.value };
+      return { ok: false, code: ERROR_CODES.emailNotConfirmed, email: email.value };
     }
     await ActivityLogDAO.insert(
       reservation.attempt === MAX_FAILED_ATTEMPTS ? "login_locked" : "login_failed",
       email.value,
       ip
     );
-    return { ok: false, code: "invalidCredentials" };
+    return { ok: false, code: ERROR_CODES.invalidCredentials };
   },
 
   logout: async (token: string | null): Promise<void> => {

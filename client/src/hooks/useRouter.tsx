@@ -10,9 +10,9 @@ export const useRouter = (): UseRouter => {
     void navigate("/", { replace: true });
   };
 
-  const goBack = (): void => {
+  const goBack = (fallback = "/"): void => {
     if (location.key === "default") {
-      goHome();
+      void navigate(fallback, { replace: true });
       return;
     }
     void navigate(-1);

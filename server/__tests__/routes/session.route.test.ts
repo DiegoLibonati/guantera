@@ -93,7 +93,7 @@ describe("POST /api/sessions", () => {
       url: "/api/me",
       headers: { cookie: cookieOf(response) },
     });
-    expect(me.json()).toEqual({ email: "ana@mail.com", vehicle: null });
+    expect(me.json()).toEqual({ email: "ana@mail.com", vehicles: [] });
   });
 
   it("responde 401 invalidCredentials con otra contraseña en 2 sentencias", async () => {

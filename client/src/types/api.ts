@@ -13,6 +13,8 @@ export type ApiErrorCode =
   | "serviceNotFound"
   | "notFound"
   | "emailTaken"
+  | "plateTaken"
+  | "vehicleLimitReached"
   | "linkExpired"
   | "unsupportedMediaType"
   | "tooManyAttempts"

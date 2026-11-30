@@ -1,4 +1,4 @@
-import type { Me, ServiceRecord } from "@/types/app";
+import type { Me, Vehicle } from "@/types/app";
 import type { Queryable } from "@/types/db";
 
 import Db from "@/configs/db.config";
@@ -8,48 +8,70 @@ interface VehicleRow {
   plate: string;
 }
 
-interface MeRow {
-  email: string;
-  vehicle_id: number | null;
-  plate: string | null;
-  records: ServiceRecord[];
-}
-
 const VehicleDAO = {
   findMe: async (accountId: string, executor: Queryable = Db): Promise<Me | null> => {
-    const result = await executor.query<MeRow>(
-      `SELECT a.email, v.id AS vehicle_id, v.plate,
+    const result = await executor.query<Me>(
+      `SELECT a.email,
+        COALESCE((
+          SELECT json_agg(json_build_object('id', v.id, 'plate', v.plate, 'recordCount', (SELECT count(*) FROM services s WHERE s.vehicle_id = v.id)) ORDER BY v.id)
+          FROM vehicles v WHERE v.account_id = a.id
+        ), '[]'::json) AS vehicles
+      FROM accounts a
+      WHERE a.id = $1`,
+      [accountId]
+    );
+    return result.rows[0] ?? null;
+  },
+
+  findById: async (
+    vehicleId: number,
+    accountId: string,
+    executor: Queryable = Db
+  ): Promise<Vehicle | null> => {
+    const result = await executor.query<Vehicle>(
+      `SELECT v.id, v.plate,
         COALESCE((
           SELECT json_agg(json_build_object('id', s.id, 'date', s.date, 'km', s.km, 'workDone', s.work_done, 'costCents', s.cost_cents) ORDER BY s.id)
           FROM services s WHERE s.vehicle_id = v.id
         ), '[]'::json) AS records
-      FROM accounts a LEFT JOIN vehicles v ON v.account_id = a.id
-      WHERE a.id = $1`,
-      [accountId]
+      FROM vehicles v
+      WHERE v.id = $1 AND v.account_id = $2`,
+      [vehicleId, accountId]
     );
-    const row = result.rows[0];
-    if (!row) return null;
-    return {
-      email: row.email,
-      vehicle:
-        row.vehicle_id === null || row.plate === null
-          ? null
-          : { id: row.vehicle_id, plate: row.plate, records: row.records },
-    };
+    return result.rows[0] ?? null;
   },
 
-  register: async (
+  add: async (
     accountId: string,
     plate: string,
+    requestId: string,
+    maxVehicles: number,
     executor: Queryable = Db
-  ): Promise<VehicleRow> => {
+  ): Promise<VehicleRow | null> => {
     const result = await executor.query<VehicleRow>(
-      `INSERT INTO vehicles (account_id, plate) VALUES ($1, $2)
-      ON CONFLICT (account_id) DO UPDATE SET plate = EXCLUDED.plate
+      `WITH a AS (
+        UPDATE accounts SET vehicle_count = vehicle_count + 1
+        WHERE id = $1 AND vehicle_count < $4
+        RETURNING id
+      )
+      INSERT INTO vehicles (account_id, plate, request_id)
+      SELECT id, $2, $3 FROM a
       RETURNING id, plate`,
-      [accountId, plate]
+      [accountId, plate, requestId, maxVehicles]
     );
-    return result.rows[0]!;
+    return result.rows[0] ?? null;
+  },
+
+  findByRequestId: async (
+    accountId: string,
+    requestId: string,
+    executor: Queryable = Db
+  ): Promise<VehicleRow | null> => {
+    const result = await executor.query<VehicleRow>(
+      "SELECT id, plate FROM vehicles WHERE account_id = $1 AND request_id = $2",
+      [accountId, requestId]
+    );
+    return result.rows[0] ?? null;
   },
 
   updatePlate: async (
@@ -66,10 +88,14 @@ const VehicleDAO = {
   },
 
   delete: async (vehicleId: number, accountId: string, executor: Queryable = Db): Promise<void> => {
-    await executor.query("DELETE FROM vehicles WHERE id = $1 AND account_id = $2", [
-      vehicleId,
-      accountId,
-    ]);
+    await executor.query(
+      `WITH d AS (
+        DELETE FROM vehicles WHERE id = $1 AND account_id = $2 RETURNING account_id
+      )
+      UPDATE accounts SET vehicle_count = vehicle_count - 1
+      WHERE id IN (SELECT account_id FROM d)`,
+      [vehicleId, accountId]
+    );
   },
 };
 

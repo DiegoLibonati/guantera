@@ -11,6 +11,8 @@ import {
 } from "@/schemas/service_record.schema";
 import { VehicleParams } from "@/schemas/vehicle.schema";
 
+import { SUCCESS_STATUS } from "@/constants/codes.constant";
+
 export default function serviceRecordRoutes(
   app: GuanteraApp,
   _options: unknown,
@@ -23,7 +25,10 @@ export default function serviceRecordRoutes(
       schema: {
         params: VehicleParams,
         body: NewServiceRecordBody,
-        response: { 200: ServiceRecordSchema, 201: ServiceRecordSchema },
+        response: {
+          [SUCCESS_STATUS.ok]: ServiceRecordSchema,
+          [SUCCESS_STATUS.created]: ServiceRecordSchema,
+        },
       },
     },
     ServiceRecordController.create
@@ -35,7 +40,7 @@ export default function serviceRecordRoutes(
       schema: {
         params: ServiceParams,
         body: ServiceRecordBody,
-        response: { 200: ServiceRecordSchema },
+        response: { [SUCCESS_STATUS.ok]: ServiceRecordSchema },
       },
     },
     ServiceRecordController.update

@@ -61,9 +61,9 @@ describe("la misma cuenta en dos dispositivos", () => {
       costCents: null,
     });
 
-    const me = (await send(app, "GET", "/api/me", computer.cookie)).json();
-    expect(me.vehicle.records).toHaveLength(1);
-    expect(me.vehicle.records[0].workDone).toBe("Cambio de aceite");
+    const vehicle = (await send(app, "GET", `/api/vehicles/${vehicleId}`, computer.cookie)).json();
+    expect(vehicle.records).toHaveLength(1);
+    expect(vehicle.records[0].workDone).toBe("Cambio de aceite");
   });
 
   it("una sesión nueva en un dispositivo que nunca se usó ve la patente y los services (SC-005)", async () => {
@@ -72,9 +72,11 @@ describe("la misma cuenta en dos dispositivos", () => {
     const fresh = sessionCookie(await seedSession(accountId));
 
     const me = (await send(app, "GET", "/api/me", fresh)).json();
+    const vehicle = (await send(app, "GET", `/api/vehicles/${vehicleId}`, fresh)).json();
 
-    expect(me.vehicle.plate).toBe("AB 123 CD");
-    expect(me.vehicle.records).toHaveLength(3);
+    expect(me.vehicles).toEqual([{ id: vehicleId, plate: "AB 123 CD", recordCount: 3 }]);
+    expect(vehicle.plate).toBe("AB 123 CD");
+    expect(vehicle.records).toHaveLength(3);
   });
 
   it("cerrar una sesión no afecta a la otra", async () => {
@@ -110,6 +112,8 @@ describe("la misma cuenta en dos dispositivos", () => {
     expect(closed.statusCode).toBe(401);
     expect(closed.json()).toEqual({ code: "sessionClosed" });
     const again = sessionCookie(await seedSession(accountId));
-    expect((await send(app, "GET", "/api/me", again)).json().vehicle.records).toHaveLength(2);
+    expect(
+      (await send(app, "GET", `/api/vehicles/${vehicleId}`, again)).json().records
+    ).toHaveLength(2);
   });
 });

@@ -76,7 +76,7 @@ describe("EmailConfirmationLinkPage", () => {
 
   it("should load the account and go to / with 200", async () => {
     mockedAccounts.confirmEmail.mockResolvedValue(apiOk({ email: "ana@mail.com" }));
-    mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe(null)));
+    mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe([])));
     renderPage();
     expect(await screen.findByText("inicio")).toBeInTheDocument();
   });
@@ -116,7 +116,7 @@ describe("EmailConfirmationLinkPage", () => {
     mockedAccounts.confirmEmail.mockResolvedValueOnce(apiOk({ email: "ana@mail.com" }));
     renderPage();
     await screen.findByText("El enlace venció. Pedí uno nuevo.");
-    mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe(null)));
+    mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe([])));
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "abrir otro enlace" }));
     expect(await screen.findByText("inicio")).toBeInTheDocument();

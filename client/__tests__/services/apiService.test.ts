@@ -35,7 +35,7 @@ beforeEach(() => {
 describe("ApiService.request", () => {
   it("should call fetch with the base path, same-origin credentials, no-store and a signal", async () => {
     const timeoutSpy = jest.spyOn(AbortSignal, "timeout");
-    fetchMock.mockResolvedValue(jsonResponse(200, { email: "ana@mail.com", vehicle: null }));
+    fetchMock.mockResolvedValue(jsonResponse(200, { email: "ana@mail.com", vehicles: [] }));
 
     await ApiService.request("GET", "/me");
 

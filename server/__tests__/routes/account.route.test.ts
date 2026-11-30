@@ -354,7 +354,7 @@ describe("POST /api/accounts/confirmations", () => {
       "account_confirmed",
     ]);
     const me = await app.inject({ method: "GET", url: "/api/me", headers: { cookie } });
-    expect(me.json()).toEqual({ email: "ana@mail.com", vehicle: null });
+    expect(me.json()).toEqual({ email: "ana@mail.com", vehicles: [] });
   });
 
   it("responde 410 con el mismo enlace otra vez", async () => {
@@ -405,6 +405,6 @@ describe("POST /api/accounts/confirmations", () => {
     const cookie = String(response.headers["set-cookie"]).split(";")[0]!;
     expect(cookie).not.toBe(other.cookie);
     const me = await app.inject({ method: "GET", url: "/api/me", headers: { cookie } });
-    expect(me.json()).toEqual({ email: "ana@mail.com", vehicle: null });
+    expect(me.json()).toEqual({ email: "ana@mail.com", vehicles: [] });
   });
 });

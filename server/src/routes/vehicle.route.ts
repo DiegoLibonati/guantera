@@ -3,22 +3,48 @@ import type { GuanteraApp } from "@/types/server";
 
 import VehicleController from "@/controllers/vehicle.controller";
 
-import { PlateBody, VehicleParams, VehicleResponse } from "@/schemas/vehicle.schema";
+import {
+  AddVehicleBody,
+  PlateBody,
+  VehicleParams,
+  VehicleResponse,
+  VehicleSchema,
+} from "@/schemas/vehicle.schema";
+
+import { SUCCESS_STATUS } from "@/constants/codes.constant";
 
 export default function vehicleRoutes(app: GuanteraApp, _options: unknown, done: () => void): void {
-  app.post<{ Body: Static<typeof PlateBody> }>(
+  app.get<{ Params: Static<typeof VehicleParams> }>(
+    "/vehicles/:vehicleId",
+    {
+      onRequest: [app.requireSession],
+      schema: { params: VehicleParams, response: { [SUCCESS_STATUS.ok]: VehicleSchema } },
+    },
+    VehicleController.getVehicle
+  );
+  app.post<{ Body: Static<typeof AddVehicleBody> }>(
     "/vehicles",
     {
       onRequest: [app.requireSession],
-      schema: { body: PlateBody, response: { 200: VehicleResponse } },
+      schema: {
+        body: AddVehicleBody,
+        response: {
+          [SUCCESS_STATUS.ok]: VehicleResponse,
+          [SUCCESS_STATUS.created]: VehicleResponse,
+        },
+      },
     },
-    VehicleController.register
+    VehicleController.add
   );
   app.patch<{ Params: Static<typeof VehicleParams>; Body: Static<typeof PlateBody> }>(
     "/vehicles/:vehicleId",
     {
       onRequest: [app.requireSession],
-      schema: { params: VehicleParams, body: PlateBody, response: { 200: VehicleResponse } },
+      schema: {
+        params: VehicleParams,
+        body: PlateBody,
+        response: { [SUCCESS_STATUS.ok]: VehicleResponse },
+      },
     },
     VehicleController.updatePlate
   );

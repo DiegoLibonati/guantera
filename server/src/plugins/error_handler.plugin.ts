@@ -6,7 +6,13 @@ import { replyHelper } from "@/helpers/reply.helper";
 
 import { DbUnavailableError } from "@/configs/db.config";
 
-import { ERROR_STATUS } from "@/constants/codes.constant";
+import {
+  ERROR_CODES,
+  ERROR_STATUS,
+  FASTIFY_INVALID_MEDIA_TYPE_CODE,
+  FASTIFY_INVALID_PAYLOAD_STATUSES,
+} from "@/constants/codes.constant";
+import { MESSAGES } from "@/constants/messages.constant";
 import { RETRY_AFTER_SECONDS } from "@/constants/vars.constant";
 
 interface ClientError {
@@ -23,13 +29,14 @@ export const registerErrorHandler = (app: GuanteraApp): void => {
 
   app.setErrorHandler(async (error, request, reply) => {
     const details = asClientError(error);
-    if (details.code === "FST_ERR_CTP_INVALID_MEDIA_TYPE") {
-      return reply.code(ERROR_STATUS.unsupportedMediaType).send({ code: "unsupportedMediaType" });
+    if (details.code === FASTIFY_INVALID_MEDIA_TYPE_CODE) {
+      return reply
+        .code(ERROR_STATUS.unsupportedMediaType)
+        .send({ code: ERROR_CODES.unsupportedMediaType });
     }
     if (
       details.validation !== undefined ||
-      details.statusCode === 400 ||
-      details.statusCode === 413
+      (details.statusCode !== undefined && FASTIFY_INVALID_PAYLOAD_STATUSES.has(details.statusCode))
     ) {
       return replyHelper.sendInvalidPayload(reply);
     }
@@ -37,7 +44,7 @@ export const registerErrorHandler = (app: GuanteraApp): void => {
       return reply
         .code(ERROR_STATUS.unavailable)
         .header("Retry-After", String(RETRY_AFTER_SECONDS))
-        .send({ code: "unavailable" });
+        .send({ code: ERROR_CODES.unavailable });
     }
     request.log.error({
       err: error,
@@ -49,12 +56,12 @@ export const registerErrorHandler = (app: GuanteraApp): void => {
     try {
       await ActivityLogDAO.insert("error", null, request.ip);
     } catch {
-      request.log.warn({ reqId: request.id }, "No se pudo registrar el error.");
+      request.log.warn({ reqId: request.id }, MESSAGES.errorNotLogged);
     }
-    return reply.code(ERROR_STATUS.internal).send({ code: "internal" });
+    return reply.code(ERROR_STATUS.internal).send({ code: ERROR_CODES.internal });
   });
 
   app.setNotFoundHandler(async (_request, reply) =>
-    reply.code(ERROR_STATUS.notFound).send({ code: "notFound" })
+    reply.code(ERROR_STATUS.notFound).send({ code: ERROR_CODES.notFound })
   );
 };

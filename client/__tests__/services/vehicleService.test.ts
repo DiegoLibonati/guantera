@@ -1,7 +1,7 @@
 import ApiService from "@/services/apiService";
 import VehicleService from "@/services/vehicleService";
 
-import { apiOk, createMockMe } from "@tests/__mocks__/vehicle.mock";
+import { apiOk, createMockMe, createMockVehicle } from "@tests/__mocks__/vehicle.mock";
 
 jest.mock("@/services/apiService");
 
@@ -23,9 +23,20 @@ describe("VehicleService", () => {
     expect(mockRequest).toHaveBeenCalledWith("GET", "/me");
   });
 
-  it("registerPlate should call POST /vehicles", async () => {
-    await VehicleService.registerPlate("AB 123 CD");
-    expect(mockRequest).toHaveBeenCalledWith("POST", "/vehicles", { plate: "AB 123 CD" });
+  it("getVehicle should call GET /vehicles/:id and return the result unchanged", async () => {
+    const result = apiOk(createMockVehicle());
+    mockRequest.mockResolvedValue(result);
+
+    expect(await VehicleService.getVehicle(42)).toBe(result);
+    expect(mockRequest).toHaveBeenCalledWith("GET", "/vehicles/42");
+  });
+
+  it("addVehicle should call POST /vehicles with the requestId and the plate", async () => {
+    await VehicleService.addVehicle(requestId, "AB 123 CD");
+    expect(mockRequest).toHaveBeenCalledWith("POST", "/vehicles", {
+      requestId,
+      plate: "AB 123 CD",
+    });
   });
 
   it("updatePlate should call PATCH /vehicles/:id", async () => {
