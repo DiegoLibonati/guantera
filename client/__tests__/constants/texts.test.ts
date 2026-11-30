@@ -61,10 +61,34 @@ describe("texts", () => {
       ],
       [
         "deleteAccountQuestion",
-        "¿Eliminar tu cuenta? Se borran tu email, el vehículo y todos sus services. No se puede deshacer. Si querés una copia, descargá la libreta antes.",
+        "¿Eliminar tu cuenta? Se borran tu email, tus vehículos y todos sus services. No se puede deshacer. Si querés una copia, descargá la libreta de cada vehículo antes.",
       ],
     ] as const)("should have the exact text for %s", (key, expected) => {
       expect(texts[key]).toBe(expected);
+    });
+  });
+
+  describe("v3 messages", () => {
+    it.each([
+      ["myVehiclesTitle", "Mis vehículos"],
+      ["addVehicle", "Agregar vehículo"],
+      ["noVehicles", "Todavía no agregaste ningún vehículo."],
+      ["vehicleLimitReached", "Llegaste al máximo de 20 vehículos."],
+      ["plateTaken", "Ya tenés un vehículo con esa patente."],
+      ["backToMyVehicles", "Volver a Mis vehículos"],
+      ["vehicleOneRecord", "1 service"],
+      ["vehicleNoRecords", "Sin services"],
+    ] as const)("should have the exact text for %s", (key, expected) => {
+      expect(texts[key]).toBe(expected);
+    });
+
+    it("should build vehicleRecordCount with the number already formatted", () => {
+      expect(texts.vehicleRecordCount("1.000")).toBe("1.000 services");
+    });
+
+    it("should build vehicleItem with a middle dot between two spaces", () => {
+      expect(texts.vehicleItem("AB 123 CD", "5 services")).toBe("AB 123 CD · 5 services");
+      expect(texts.vehicleItem("AB 123 CD", "5 services")).toBe("AB 123 CD · 5 services");
     });
   });
 
@@ -105,7 +129,6 @@ describe("texts", () => {
       ["requestAnotherLink", "Pedir otro enlace"],
       ["signIn", "Iniciar sesión"],
       ["retry", "Reintentar"],
-      ["goHome", "Ir al inicio"],
       ["logout", "Cerrar sesión"],
       ["show", "Mostrar"],
       ["hide", "Ocultar"],
@@ -129,7 +152,6 @@ describe("texts", () => {
     it.each([
       ["appName", "Guantera"],
       ["logbookSubtitle", "Libreta de services"],
-      ["plateTitle", "Ingresá la patente de tu vehículo"],
       ["plateLabel", "Patente"],
       ["save", "Guardar"],
       ["cancel", "Cancelar"],

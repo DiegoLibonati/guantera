@@ -9,6 +9,8 @@ import { sessionCookieHelper } from "@/helpers/session_cookie.helper";
 
 import { env } from "@/configs/env.config";
 
+import { SUCCESS_STATUS } from "@/constants/codes.constant";
+
 const SessionController = {
   login: async (
     request: FastifyRequest<{ Body: Static<typeof CredentialsBody> }>,
@@ -24,13 +26,13 @@ const SessionController = {
       return;
     }
     reply.setSessionCookie(result.value.sessionToken);
-    await reply.code(200).send({ email: result.value.email });
+    await reply.code(SUCCESS_STATUS.ok).send({ email: result.value.email });
   },
 
   logout: async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     await SessionService.logout(sessionCookieHelper.readToken(request.cookies, env.COOKIE_SECURE));
     reply.clearSessionCookie();
-    await reply.code(204).send();
+    await reply.code(SUCCESS_STATUS.noContent).send();
   },
 };
 

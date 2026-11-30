@@ -1,6 +1,16 @@
 import { Type } from "typebox";
 
-export { ServiceRecordSchema } from "@/schemas/me.schema";
+export const RequestIdString = Type.String({
+  pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+});
+
+export const ServiceRecordSchema = Type.Object({
+  id: Type.Integer(),
+  date: Type.String(),
+  km: Type.Integer(),
+  workDone: Type.String(),
+  costCents: Type.Union([Type.Integer(), Type.Null()]),
+});
 
 const recordFields = {
   date: Type.String({ maxLength: 10 }),
@@ -12,12 +22,7 @@ const recordFields = {
 export const ServiceRecordBody = Type.Object(recordFields, { additionalProperties: false });
 
 export const NewServiceRecordBody = Type.Object(
-  {
-    requestId: Type.String({
-      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-    }),
-    ...recordFields,
-  },
+  { requestId: RequestIdString, ...recordFields },
   { additionalProperties: false }
 );
 

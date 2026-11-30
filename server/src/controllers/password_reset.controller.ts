@@ -6,6 +6,8 @@ import PasswordResetService from "@/services/password_reset.service";
 
 import { replyHelper } from "@/helpers/reply.helper";
 
+import { SUCCESS_STATUS } from "@/constants/codes.constant";
+
 const PasswordResetController = {
   requestLink: async (
     request: FastifyRequest<{ Body: Static<typeof EmailBody> }>,
@@ -16,7 +18,7 @@ const PasswordResetController = {
       await replyHelper.sendFailure(reply, result);
       return;
     }
-    await reply.code(202).send();
+    await reply.code(SUCCESS_STATUS.accepted).send();
     void PasswordResetService.deliver(result.value);
   },
 
@@ -29,7 +31,7 @@ const PasswordResetController = {
       await replyHelper.sendFailure(reply, result);
       return;
     }
-    await reply.code(204).send();
+    await reply.code(SUCCESS_STATUS.noContent).send();
   },
 
   resetPassword: async (
@@ -46,7 +48,7 @@ const PasswordResetController = {
       return;
     }
     reply.clearSessionCookie();
-    await reply.code(204).send();
+    await reply.code(SUCCESS_STATUS.noContent).send();
   },
 };
 

@@ -9,6 +9,7 @@ export const EMAIL_MAX_LENGTH = 254;
 export const PASSWORD_MIN_GRAPHEMES = 8;
 export const PASSWORD_MAX_GRAPHEMES = 64;
 export const PDF_PRELOAD_FALLBACK_MS = 1_000;
+export const MAX_VEHICLES = 20;
 
 export const LOGBOOK_PAGE_WIDTH = 419.53;
 export const LOGBOOK_PAGE_HEIGHT = 595.28;

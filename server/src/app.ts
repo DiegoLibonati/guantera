@@ -19,7 +19,7 @@ import { registerSession } from "@/plugins/session.plugin";
 
 import { env } from "@/configs/env.config";
 
-import { ERROR_STATUS } from "@/constants/codes.constant";
+import { ERROR_CODES, ERROR_STATUS } from "@/constants/codes.constant";
 import {
   BODY_LIMIT_BYTES,
   KEEP_ALIVE_TIMEOUT_MS,
@@ -55,7 +55,7 @@ export const buildApp = (): GuanteraApp => {
       void reply
         .code(ERROR_STATUS.unavailable)
         .header("Retry-After", String(RETRY_AFTER_SECONDS))
-        .send({ code: "unavailable" });
+        .send({ code: ERROR_CODES.unavailable });
     },
   });
 

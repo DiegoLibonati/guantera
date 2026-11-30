@@ -5,7 +5,7 @@ import { axe } from "jest-axe";
 import type { RenderResult } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import type { ApiResult } from "@/types/api";
-import type { ServiceRecord, ServiceRecordData } from "@/types/app";
+import type { ServiceRecord, ServiceRecordData, Vehicle } from "@/types/app";
 
 import VehicleService from "@/services/vehicleService";
 
@@ -27,7 +27,7 @@ const mockedService = jest.mocked(VehicleService);
 const saveError = "No se pudo guardar. Revisá tu conexión e intentá de nuevo.";
 
 const renderPage = async (
-  initialEntries: string[] = ["/", "/services/nuevo"],
+  initialEntries: string[] = ["/vehiculos/42", "/vehiculos/42/services/nuevo"],
   heading = "Cargar service"
 ): Promise<RenderResult> => {
   const result = renderApp(initialEntries);
@@ -71,6 +71,11 @@ const validData: ServiceRecordData = {
 
 const findList = (): Promise<HTMLElement> => screen.findByRole("list");
 
+const mockVehicle = (vehicle: Vehicle): void => {
+  mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+  mockedService.getVehicle.mockResolvedValue(apiOk(vehicle));
+};
+
 let nextId = 100;
 
 const echoAdd = (): void => {
@@ -97,7 +102,7 @@ describe("ServiceRecordFormPage", () => {
 
   describe("new record", () => {
     beforeEach(() => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockEmptyVehicle())));
+      mockVehicle(createMockEmptyVehicle());
       echoAdd();
     });
 
@@ -146,16 +151,6 @@ describe("ServiceRecordFormPage", () => {
           ...validData,
           costCents: null,
         });
-      });
-
-      it("should go home when opened directly", async () => {
-        await renderPage(["/services/nuevo"]);
-        const user = setupUser();
-        await fillForm(user, validValues);
-        await save(user);
-        expect(
-          await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-        ).toBeInTheDocument();
       });
 
       it("should use another requestId in another form", async () => {
@@ -292,6 +287,45 @@ describe("ServiceRecordFormPage", () => {
       });
     });
 
+    describe("back to the vehicle (FR-005, R9)", () => {
+      it("should go to the vehicle when saving after opening the form directly", async () => {
+        await renderPage(["/vehiculos/42/services/nuevo"]);
+        const user = setupUser();
+        await fillForm(user, validValues);
+        await save(user);
+        expect(
+          await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { level: 1, name: "Mis vehículos" })).toBeNull();
+      });
+
+      it("should go to the vehicle with Cancelar after opening the form directly", async () => {
+        await renderPage(["/vehiculos/42/services/nuevo"]);
+        const user = setupUser();
+        await user.click(screen.getByRole("button", { name: "Cancelar" }));
+        expect(
+          await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
+        ).toBeInTheDocument();
+        expect(mockedService.addRecord).not.toHaveBeenCalled();
+      });
+
+      it("should go back in the history when it came from Mis vehículos", async () => {
+        await renderPage(["/", "/vehiculos/42/services/nuevo"]);
+        const user = setupUser();
+        await user.click(screen.getByRole("button", { name: "Cancelar" }));
+        expect(
+          await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
+        ).toBeInTheDocument();
+      });
+
+      it("should not have Volver a Mis vehículos", async () => {
+        await renderPage();
+        expect(
+          screen.queryByRole("button", { name: "Volver a Mis vehículos" })
+        ).not.toBeInTheDocument();
+      });
+    });
+
     describe("cancel", () => {
       it("should go back without saving", async () => {
         await renderPage();
@@ -308,11 +342,14 @@ describe("ServiceRecordFormPage", () => {
 
   describe("edit record", () => {
     beforeEach(() => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockVehicle())));
+      mockVehicle(createMockVehicle());
       echoUpdate();
     });
 
-    const editEntries = (id: string): string[] => ["/", `/services/${id}/editar`];
+    const editEntries = (id: string): string[] => [
+      "/vehiculos/42",
+      `/vehiculos/42/services/${id}/editar`,
+    ];
 
     const renderEdit = (id: string): Promise<RenderResult> =>
       renderPage(editEntries(id), "Editar service");
@@ -388,7 +425,7 @@ describe("ServiceRecordFormPage", () => {
     });
 
     it.each(["999999", "abc"])(
-      "should show L8 for /services/%s/editar without data of the vehicle (FR-016, CL7)",
+      "should show L8 for /vehiculos/42/services/%s/editar without data of the vehicle (R11)",
       async (id) => {
         renderApp(editEntries(id));
         expect(
@@ -396,9 +433,28 @@ describe("ServiceRecordFormPage", () => {
         ).toHaveFocus();
         expect(screen.queryByText("AB 123 CD")).not.toBeInTheDocument();
         expect(screen.queryByText("Rotación de cubiertas")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Ir al inicio" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Volver a Mis vehículos" })).toBeInTheDocument();
       }
     );
+
+    it.each(["Guardar", "Cancelar"])(
+      "should go to the vehicle with %s after opening the form directly",
+      async (button) => {
+        await renderPage(["/vehiculos/42/services/3/editar"], "Editar service");
+        const user = setupUser();
+        await user.click(screen.getByRole("button", { name: button }));
+        expect(
+          await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
+        ).toBeInTheDocument();
+      }
+    );
+
+    it("should not have Volver a Mis vehículos", async () => {
+      await renderEdit("3");
+      expect(
+        screen.queryByRole("button", { name: "Volver a Mis vehículos" })
+      ).not.toBeInTheDocument();
+    });
 
     it("should have no accessibility violations", async () => {
       const { container } = await renderEdit("2");
@@ -406,11 +462,11 @@ describe("ServiceRecordFormPage", () => {
     });
   });
 
-  describe("changes from another device (RN7)", () => {
-    it("should go to P2 with serviceDeletedElsewhere and without that service (CL5)", async () => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockVehicle())));
+  describe("changes from another device (RN5)", () => {
+    it("should go to the vehicle with serviceDeletedElsewhere and without that service", async () => {
+      mockVehicle(createMockVehicle());
       mockedService.updateRecord.mockResolvedValue(apiHttpError(404, { code: "serviceNotFound" }));
-      await renderPage(["/", "/services/3/editar"], "Editar service");
+      await renderPage(["/", "/vehiculos/42/services/3/editar"], "Editar service");
       await save(setupUser());
       expect(
         await screen.findByText("Este service fue eliminado desde otro dispositivo.")
@@ -420,12 +476,12 @@ describe("ServiceRecordFormPage", () => {
     });
 
     it.each([
-      ["new", ["/", "/services/nuevo"], "Cargar service"],
-      ["edit", ["/", "/services/3/editar"], "Editar service"],
+      ["new", ["/vehiculos/42", "/vehiculos/42/services/nuevo"], "Cargar service"],
+      ["edit", ["/vehiculos/42", "/vehiculos/42/services/3/editar"], "Editar service"],
     ])(
-      "should go to P1 with vehicleDeletedElsewhere in %s mode",
+      "should go to Mis vehículos with vehicleDeletedElsewhere in %s mode",
       async (_mode, entries, heading) => {
-        mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockVehicle())));
+        mockVehicle(createMockVehicle());
         mockedService.addRecord.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
         mockedService.updateRecord.mockResolvedValue(
           apiHttpError(404, { code: "vehicleNotFound" })
@@ -438,7 +494,7 @@ describe("ServiceRecordFormPage", () => {
           await screen.findByText("Este vehículo fue eliminado desde otro dispositivo.")
         ).toHaveAttribute("role", "alert");
         expect(
-          screen.getByRole("heading", { level: 1, name: "Ingresá la patente de tu vehículo" })
+          screen.getByRole("heading", { level: 1, name: "Mis vehículos" })
         ).toBeInTheDocument();
       }
     );

@@ -9,6 +9,6 @@ export interface UseArrivalNotice {
 }
 
 export interface UseRouter {
-  goBack: () => void;
+  goBack: (fallback?: string) => void;
   goHome: () => void;
 }

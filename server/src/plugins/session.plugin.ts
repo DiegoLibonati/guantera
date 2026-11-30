@@ -8,7 +8,7 @@ import { tokenHelper } from "@/helpers/token.helper";
 
 import { env } from "@/configs/env.config";
 
-import { ERROR_STATUS } from "@/constants/codes.constant";
+import { ERROR_CODES, ERROR_STATUS } from "@/constants/codes.constant";
 
 const cookieName = sessionCookieHelper.cookieName(env.COOKIE_SECURE);
 
@@ -30,11 +30,11 @@ export const registerSession = (app: GuanteraApp): void => {
   app.decorate("requireSession", async (request, reply) => {
     const token = sessionCookieHelper.readToken(request.cookies, env.COOKIE_SECURE);
     if (token === null) {
-      return reply.code(ERROR_STATUS.noSession).send({ code: "noSession" });
+      return reply.code(ERROR_STATUS.noSession).send({ code: ERROR_CODES.noSession });
     }
     const session = await SessionDAO.touch(tokenHelper.hashToken(token));
     if (session === null) {
-      return reply.code(ERROR_STATUS.sessionClosed).send({ code: "sessionClosed" });
+      return reply.code(ERROR_STATUS.sessionClosed).send({ code: ERROR_CODES.sessionClosed });
     }
     request.account = { id: session.accountId, email: session.email };
     request.sessionToken = token;

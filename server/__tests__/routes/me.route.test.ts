@@ -3,8 +3,15 @@ import type { GuanteraApp } from "@/types/server";
 
 import { buildApp } from "@/app";
 
-import { countQueries, resetDatabase, runSql } from "@tests/__mocks__/db.mock";
-import { seedAccountWithSession, seedServices, seedVehicle } from "@tests/__mocks__/session.mock";
+import { countQueries, resetDatabase } from "@tests/__mocks__/db.mock";
+import { send } from "@tests/__mocks__/inject.mock";
+import {
+  seedAccountWithSession,
+  seedServices,
+  seedServicesInAccount,
+  seedVehicle,
+  seedVehicles,
+} from "@tests/__mocks__/session.mock";
 
 let app: GuanteraApp;
 
@@ -22,20 +29,6 @@ beforeEach(resetDatabase);
 const getMe = (cookie?: string): Promise<LightMyRequestResponse> =>
   app.inject({ method: "GET", url: "/api/me", headers: cookie ? { cookie } : {} });
 
-const insertService = async (
-  vehicleId: number,
-  date: string,
-  km: number,
-  workDone: string,
-  costCents: number | null
-): Promise<number> => {
-  const result = await runSql<{ id: number }>(
-    "INSERT INTO services (vehicle_id, request_id, date, km, work_done, cost_cents) VALUES ($1, gen_random_uuid(), $2, $3, $4, $5) RETURNING id",
-    [vehicleId, date, km, workDone, costCents]
-  );
-  return result.rows[0]!.id;
-};
-
 describe("GET /api/me", () => {
   it("sin cookie responde 401 noSession", async () => {
     const response = await getMe();
@@ -44,87 +37,84 @@ describe("GET /api/me", () => {
     expect(response.json()).toEqual({ code: "noSession" });
   });
 
-  it("una cuenta sin vehículo devuelve vehicle null (FR-015)", async () => {
+  it("una cuenta sin vehículos devuelve la lista vacía (CL7)", async () => {
     const { cookie } = await seedAccountWithSession("ana@mail.com");
 
     const response = await getMe(cookie);
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ email: "ana@mail.com", vehicle: null });
+    expect(response.json()).toEqual({ email: "ana@mail.com", vehicles: [] });
   });
 
-  it("devuelve el vehículo con sus services ordenados por id", async () => {
+  it("devuelve los vehículos en el orden en que se agregaron, con su cantidad de services (CA4, RN3)", async () => {
     const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
-    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
-    const first = await insertService(
-      vehicleId,
-      "2026-03-15",
-      45200,
-      "Cambio de aceite y filtro de aceite",
-      8500000
-    );
-    const second = await insertService(
-      vehicleId,
-      "2026-01-10",
-      30000,
-      "Service de los 30.000\nCambio de correa",
-      null
-    );
-    const third = await insertService(
-      vehicleId,
-      "2025-06-01",
-      15000,
-      "Rotación de cubiertas",
-      1200000
-    );
+    const first = await seedVehicle(accountId, "AB 123 CD");
+    const second = await seedVehicle(accountId, "A 123 BCD");
+    const third = await seedVehicle(accountId, "123 ABC");
+    await seedServices(first, 5);
+    await seedServices(third, 1);
 
     const response = await getMe(cookie);
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
       email: "ana@mail.com",
-      vehicle: {
-        id: vehicleId,
-        plate: "AB 123 CD",
-        records: [
-          {
-            id: first,
-            date: "2026-03-15",
-            km: 45200,
-            workDone: "Cambio de aceite y filtro de aceite",
-            costCents: 8500000,
-          },
-          {
-            id: second,
-            date: "2026-01-10",
-            km: 30000,
-            workDone: "Service de los 30.000\nCambio de correa",
-            costCents: null,
-          },
-          {
-            id: third,
-            date: "2025-06-01",
-            km: 15000,
-            workDone: "Rotación de cubiertas",
-            costCents: 1200000,
-          },
-        ],
-      },
+      vehicles: [
+        { id: first, plate: "AB 123 CD", recordCount: 5 },
+        { id: second, plate: "A 123 BCD", recordCount: 0 },
+        { id: third, plate: "123 ABC", recordCount: 1 },
+      ],
     });
   });
 
-  it("no devuelve campos de más (FR-016)", async () => {
+  it("no trae services ni campos de más (FR-016 de v2)", async () => {
     const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
-    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
-    await seedServices(vehicleId, 2);
+    await seedServices(await seedVehicle(accountId, "AB 123 CD"), 2);
 
     const body = (await getMe(cookie)).json();
 
-    expect(Object.keys(body).toSorted()).toEqual(["email", "vehicle"]);
-    expect(Object.keys(body.vehicle).toSorted()).toEqual(["id", "plate", "records"]);
-    for (const record of body.vehicle.records) {
-      expect(Object.keys(record).toSorted()).toEqual(["costCents", "date", "id", "km", "workDone"]);
-    }
+    expect(Object.keys(body).toSorted()).toEqual(["email", "vehicles"]);
+    expect(Object.keys(body.vehicles[0]).toSorted()).toEqual(["id", "plate", "recordCount"]);
+  });
+
+  it("después de corregir la patente, el vehículo sigue primero con el mismo id (FR-007)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const first = await seedVehicle(accountId, "AB 123 CD");
+    await seedVehicle(accountId, "A 123 BCD");
+
+    await send(app, "PATCH", `/api/vehicles/${first}`, cookie, { plate: "AC 456 DE" });
+
+    const { vehicles } = (await getMe(cookie)).json();
+    expect(vehicles.map((item: { id: number; plate: string }) => [item.id, item.plate])).toEqual([
+      [first, "AC 456 DE"],
+      [expect.any(Number), "A 123 BCD"],
+    ]);
+  });
+
+  it.each([0, 1])("hace 2 sentencias con %i vehículos", async (count) => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    await seedVehicles(accountId, count);
+    const queries = countQueries();
+
+    const response = await getMe(cookie);
+
+    expect(response.json().vehicles).toHaveLength(count);
+    expect(queries.count()).toBe(2);
+  });
+
+  it("hace 2 sentencias con 20 vehículos de 100 services (RN4)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    await seedVehicles(accountId, 20);
+    await seedServicesInAccount(accountId, 100);
+    const queries = countQueries();
+
+    const { vehicles } = (await getMe(cookie)).json();
+
+    expect(queries.count()).toBe(2);
+    expect(vehicles).toHaveLength(20);
+    expect(vehicles.map((item: { recordCount: number }) => item.recordCount)).toEqual(
+      Array.from({ length: 20 }, () => 100)
+    );
   });
 
   it("renueva la cookie con el mismo token y Max-Age de 400 días", async () => {
@@ -137,31 +127,24 @@ describe("GET /api/me", () => {
     );
   });
 
-  it.each([1, 100])("hace 2 sentencias con %i services", async (count) => {
-    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
-    await seedServices(await seedVehicle(accountId, "AB 123 CD"), count);
-    const queries = countQueries();
-
-    const response = await getMe(cookie);
-
-    expect(response.json().vehicle.records).toHaveLength(count);
-    expect(queries.count()).toBe(2);
-  });
-
-  it("cada cuenta ve solo lo suyo (CA6)", async () => {
+  it("cada cuenta ve solo su lista y sus cantidades, aunque tengan la misma patente (RN6 de v2)", async () => {
     const ana = await seedAccountWithSession("ana@mail.com");
     const juan = await seedAccountWithSession("juan@mail.com");
-    await seedServices(await seedVehicle(ana.accountId, "AB 123 CD"), 3);
-    await seedServices(await seedVehicle(juan.accountId, "AC 456 DE"), 1);
+    const anaVehicle = await seedVehicle(ana.accountId, "AB 123 CD");
+    const juanVehicle = await seedVehicle(juan.accountId, "AB 123 CD");
+    await seedServices(anaVehicle, 3);
+    await seedServices(juanVehicle, 1);
 
     const anaBody = (await getMe(ana.cookie)).json();
     const juanBody = (await getMe(juan.cookie)).json();
 
-    expect(anaBody.email).toBe("ana@mail.com");
-    expect(anaBody.vehicle.plate).toBe("AB 123 CD");
-    expect(anaBody.vehicle.records).toHaveLength(3);
-    expect(juanBody.email).toBe("juan@mail.com");
-    expect(juanBody.vehicle.plate).toBe("AC 456 DE");
-    expect(juanBody.vehicle.records).toHaveLength(1);
+    expect(anaBody).toEqual({
+      email: "ana@mail.com",
+      vehicles: [{ id: anaVehicle, plate: "AB 123 CD", recordCount: 3 }],
+    });
+    expect(juanBody).toEqual({
+      email: "juan@mail.com",
+      vehicles: [{ id: juanVehicle, plate: "AB 123 CD", recordCount: 1 }],
+    });
   });
 });

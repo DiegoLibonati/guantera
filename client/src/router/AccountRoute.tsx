@@ -1,4 +1,5 @@
-import { Navigate, Outlet } from "react-router";
+import { useEffect } from "react";
+import { Navigate, Outlet, useLocation } from "react-router";
 
 import type { JSX } from "react";
 
@@ -9,7 +10,12 @@ import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 import { texts } from "@/constants/texts";
 
 export const AccountRoute = (): JSX.Element => {
-  const { status, signOutNotice, reload } = useGuanteraContext();
+  const { status, signOutNotice, reload, discardFreshList } = useGuanteraContext();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (status === "signedIn" && pathname !== "/") discardFreshList();
+  }, [status, pathname, discardFreshList]);
 
   if (status === "loading") {
     return (

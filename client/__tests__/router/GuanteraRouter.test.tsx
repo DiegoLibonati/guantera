@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { useNavigate } from "react-router";
 
 import type { JSX } from "react";
+import type { RenderResult } from "@testing-library/react";
+import type { MemoryRouterProps } from "react-router";
+import type { Vehicle } from "@/types/app";
 
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
@@ -10,7 +13,14 @@ import VehicleService from "@/services/vehicleService";
 import { GuanteraRouter } from "@/router/GuanteraRouter";
 
 import { renderApp, renderWithProvider } from "@tests/__mocks__/render.mock";
-import { apiHttpError, apiOk, createMockMe } from "@tests/__mocks__/vehicle.mock";
+import {
+  apiHttpError,
+  apiOk,
+  createMockEmptyVehicle,
+  createMockFullVehicleList,
+  createMockMe,
+  createMockVehicle,
+} from "@tests/__mocks__/vehicle.mock";
 
 jest.mock("@/services/vehicleService");
 jest.mock("@/services/accountService");
@@ -18,82 +28,177 @@ jest.mock("@/services/accountService");
 const mockedService = jest.mocked(VehicleService);
 const mockedAccounts = jest.mocked(AccountService);
 
-const plateTitle = "Ingresá la patente de tu vehículo";
+const myVehicles = "Mis vehículos";
 
-const BackButton = (): JSX.Element => {
+const Navigator = (): JSX.Element => {
   const navigate = useNavigate();
   return (
-    <button
-      type="button"
-      onClick={() => {
-        void navigate(-1);
-      }}
-    >
-      volver
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          void navigate(-1);
+        }}
+      >
+        volver
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void navigate("/");
+        }}
+      >
+        ir a la raíz
+      </button>
+    </>
   );
+};
+
+const renderWithNavigator = (
+  entries: NonNullable<MemoryRouterProps["initialEntries"]>
+): RenderResult =>
+  renderWithProvider(
+    <>
+      <GuanteraRouter />
+      <Navigator />
+    </>,
+    entries
+  );
+
+const findHeading = (name: string): Promise<HTMLElement> =>
+  screen.findByRole("heading", { level: 1, name });
+
+const signedIn = (): void => {
+  mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+  mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
 };
 
 describe("GuanteraRouter", () => {
   describe("with a session", () => {
-    it("should show P1 at the root without a vehicle", async () => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(null)));
-      renderApp();
-      expect(
-        await screen.findByRole("heading", { level: 1, name: plateTitle })
-      ).toBeInTheDocument();
+    beforeEach(signedIn);
+
+    it("should show Mis vehículos at / with a single getMe (CA1, RN4)", async () => {
+      renderApp(["/"]);
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(await screen.findByRole("link", { name: "AB 123 CD · 3 services" })).toBeVisible();
+      expect(mockedService.getMe).toHaveBeenCalledTimes(1);
     });
 
-    it("should show P2 at the root with a vehicle", async () => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-      renderApp();
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-      ).toBeInTheDocument();
+    it("should show Agregar vehículo at /vehiculos/nuevo", async () => {
+      renderApp(["/vehiculos/nuevo"]);
+      expect(await findHeading("Agregar vehículo")).toBeInTheDocument();
     });
 
-    it("should redirect any other route to the root", async () => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(null)));
-      renderApp(["/cualquier-cosa"]);
-      expect(
-        await screen.findByRole("heading", { level: 1, name: plateTitle })
-      ).toBeInTheDocument();
+    it("should show the vehicle at /vehiculos/42, also after mounting the app again (CA8)", async () => {
+      const { unmount } = renderApp(["/vehiculos/42"]);
+      expect(await findHeading("AB 123 CD")).toBeInTheDocument();
+      expect(mockedService.getVehicle).toHaveBeenCalledWith(42);
+      unmount();
+      renderApp(["/vehiculos/42"]);
+      expect(await findHeading("AB 123 CD")).toBeInTheDocument();
+      expect(mockedService.getVehicle).toHaveBeenCalledTimes(2);
     });
 
-    it("should go from P1 to P2 in the same route after registering the plate", async () => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(null)));
-      mockedService.registerPlate.mockResolvedValue(apiOk({ id: 42, plate: "AB 123 CD" }));
-      renderApp();
+    it.each(["/services/nuevo", "/patente/corregir", "/cualquier-cosa"])(
+      "should redirect %s to Mis vehículos",
+      async (path) => {
+        renderApp([path]);
+        expect(await findHeading(myVehicles)).toBeInTheDocument();
+      }
+    );
+  });
+
+  describe("adding a vehicle", () => {
+    it("should open the new vehicle without getVehicle and go back to Mis vehículos, not the form (escenarios 3 y 4)", async () => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe([])));
+      mockedService.addVehicle.mockResolvedValue(apiOk({ id: 42, plate: "AB 123 CD" }, 201));
+      renderWithNavigator(["/"]);
+      await screen.findByText("Todavía no agregaste ningún vehículo.");
       const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Agregar vehículo" }));
       await user.type(await screen.findByLabelText("Patente"), "ab-123-cd");
       await user.click(screen.getByRole("button", { name: "Guardar" }));
-      expect(await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })).toHaveFocus();
-      expect(screen.getByRole("button", { name: "Cargar service" })).toBeInTheDocument();
-    });
-
-    it("should show L8 for a service that is not in the account and go home", async () => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-      renderApp(["/services/999999/editar"]);
+      expect(await findHeading("AB 123 CD")).toBeInTheDocument();
+      expect(screen.getByText("Todavía no cargaste ningún service.")).toBeInTheDocument();
+      expect(mockedService.getVehicle).not.toHaveBeenCalled();
+      mockedService.getMe.mockResolvedValue(
+        apiOk(createMockMe([{ id: 42, plate: "AB 123 CD", recordCount: 0 }]))
+      );
+      await user.click(screen.getByRole("button", { name: "volver" }));
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
       expect(
-        await screen.findByRole("heading", { level: 1, name: "No encontramos lo que buscás." })
+        await screen.findByRole("link", { name: "AB 123 CD · Sin services" })
       ).toBeInTheDocument();
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("opening a vehicle and going back", () => {
+    beforeEach(signedIn);
+
+    it("should open the vehicle from the list and ask for the list again when going back (FR-014)", async () => {
+      renderWithNavigator(["/"]);
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Ir al inicio" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-      ).toBeInTheDocument();
+      await user.click(await screen.findByRole("link", { name: "AB 123 CD · 3 services" }));
+      expect(await findHeading("AB 123 CD")).toBeInTheDocument();
+      expect(mockedService.getVehicle).toHaveBeenCalledWith(42);
+      await user.click(screen.getByRole("button", { name: "volver" }));
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(await screen.findByRole("list")).toBeInTheDocument();
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
     });
 
-    it("should show P1 after deleting the vehicle", async () => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+    it("should ask for the list again after opening Guantera directly in a vehicle", async () => {
+      renderWithNavigator(["/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "ir a la raíz" }));
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(await screen.findByRole("list")).toBeInTheDocument();
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+    });
+
+    it("should ask for the list again after opening /eliminar-cuenta and tapping Cancelar", async () => {
+      renderApp(["/eliminar-cuenta"]);
+      await findHeading("Eliminar cuenta");
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(await screen.findByRole("list")).toBeInTheDocument();
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("not found", () => {
+    beforeEach(signedIn);
+
+    it("should show L8 for a service that is not in the vehicle and go to Mis vehículos", async () => {
+      renderApp(["/vehiculos/42/services/999/editar"]);
+      expect(await findHeading("No encontramos lo que buscás.")).toBeInTheDocument();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+    });
+  });
+
+  describe("deleting the vehicle", () => {
+    it("should go to Mis vehículos, which asks for the list again", async () => {
+      signedIn();
       mockedService.deleteVehicle.mockResolvedValue(apiOk(null, 204));
-      renderApp();
+      renderApp(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockMe().vehicles.slice(1))));
       const user = userEvent.setup();
-      await user.click(await screen.findByRole("button", { name: "Eliminar vehículo" }));
+      await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" })
       );
-      expect(await screen.findByRole("heading", { level: 1, name: plateTitle })).toHaveFocus();
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(
+        await screen.findByRole("link", { name: "A 123 BCD · Sin services" })
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /AB 123 CD/ })).not.toBeInTheDocument();
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -102,18 +207,33 @@ describe("GuanteraRouter", () => {
       mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
     });
 
-    it.each(["/", "/services/nuevo"])(
-      "should show Iniciá sesión at %s and no data (CA1)",
+    it.each(["/", "/vehiculos/42", "/vehiculos/nuevo"])(
+      "should show Iniciá sesión at %s and no data",
       async (path) => {
         renderApp([path]);
-        expect(
-          await screen.findByRole("heading", { level: 1, name: "Iniciá sesión" })
-        ).toBeInTheDocument();
+        expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Crear una cuenta" })).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Me olvidé la contraseña" })).toBeInTheDocument();
         expect(screen.queryByText("AB 123 CD")).not.toBeInTheDocument();
+        expect(mockedService.getVehicle).not.toHaveBeenCalled();
       }
     );
+
+    it("should go to Mis vehículos and not to the vehicle after logging in from /vehiculos/42 (CL20)", async () => {
+      mockedAccounts.login.mockResolvedValue(apiOk({ email: "ana@mail.com" }));
+      mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
+      renderApp(["/vehiculos/42"]);
+      const user = userEvent.setup();
+      await user.type(await screen.findByLabelText("Email"), "ana@mail.com");
+      await user.type(screen.getByLabelText("Contraseña"), "auto1234");
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      await user.click(screen.getByRole("button", { name: "Entrar" }));
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { level: 1, name: "AB 123 CD" })
+      ).not.toBeInTheDocument();
+      expect(mockedService.getVehicle).not.toHaveBeenCalled();
+    });
 
     it("should go from the signup to the confirmation page with confirmSent", async () => {
       mockedAccounts.createAccount.mockResolvedValue(apiOk({ email: "ana@mail.com" }, 201));
@@ -129,15 +249,14 @@ describe("GuanteraRouter", () => {
       ).toBeInTheDocument();
     });
 
-    it("should end in P1 with Entraste como after the confirmation link (CA2)", async () => {
+    it("should end in Mis vehículos with noVehicles and Entraste como after the confirmation link (CA2)", async () => {
       mockedService.getMe.mockReset();
       mockedService.getMe.mockResolvedValueOnce(apiHttpError(401, { code: "noSession" }));
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(null)));
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe([])));
       mockedAccounts.confirmEmail.mockResolvedValue(apiOk({ email: "ana@mail.com" }));
       renderApp(["/confirmar-email/tok"]);
-      expect(
-        await screen.findByRole("heading", { level: 1, name: plateTitle })
-      ).toBeInTheDocument();
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(await screen.findByText("Todavía no agregaste ningún vehículo.")).toBeInTheDocument();
       expect(screen.getByText("Entraste como ana@mail.com")).toBeInTheDocument();
       expect(mockedAccounts.confirmEmail).toHaveBeenCalledWith("tok");
     });
@@ -159,7 +278,7 @@ describe("GuanteraRouter", () => {
     });
   });
 
-  it("should show sessionClosed in the login when the session closed (CL8)", async () => {
+  it("should show sessionClosed in the login when the session closed", async () => {
     mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
     renderApp(["/"]);
     expect(
@@ -167,14 +286,12 @@ describe("GuanteraRouter", () => {
     ).toBeInTheDocument();
   });
 
-  it.each(["/iniciar-sesion", "/crear-cuenta"])(
-    "should go from %s to / with a session",
+  it.each(["/iniciar-sesion", "/crear-cuenta", "/recuperar-contrasena"])(
+    "should go from %s to Mis vehículos with a session",
     async (path) => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      signedIn();
       renderApp([path]);
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-      ).toBeInTheDocument();
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
     }
   );
 
@@ -184,17 +301,7 @@ describe("GuanteraRouter", () => {
       renderApp(["/iniciar-sesion"]);
       const user = userEvent.setup();
       await user.click(await screen.findByRole("link", { name: "Me olvidé la contraseña" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Recuperá tu contraseña" })
-      ).toBeInTheDocument();
-    });
-
-    it("should go from /recuperar-contrasena to / with a session", async () => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-      renderApp(["/recuperar-contrasena"]);
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-      ).toBeInTheDocument();
+      expect(await findHeading("Recuperá tu contraseña")).toBeInTheDocument();
     });
 
     it.each([
@@ -222,39 +329,29 @@ describe("GuanteraRouter", () => {
 
   describe("logout", () => {
     it.each([
-      ["P1", createMockMe(null), plateTitle],
-      ["P2", createMockMe(), "AB 123 CD"],
-    ])("should go from %s to L1 with Cerrar sesión", async (_page, me, heading) => {
+      ["without vehicles", createMockMe([])],
+      ["with vehicles", createMockMe()],
+    ])("should go from Mis vehículos %s to L1 with Cerrar sesión", async (_case, me) => {
       mockedService.getMe.mockResolvedValue(apiOk(me));
       mockedAccounts.logout.mockResolvedValue(apiOk(null, 204));
       renderApp(["/"]);
-      await screen.findByRole("heading", { level: 1, name: heading });
+      await findHeading(myVehicles);
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Iniciá sesión" })
-      ).toBeInTheDocument();
+      expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
     });
 
-    it.each(["/", "/patente/corregir", "/services/nuevo"])(
+    it.each(["/vehiculos/42", "/vehiculos/42/patente/corregir", "/vehiculos/42/services/nuevo"])(
       "should show L1 without data when going back to %s after logging out",
       async (previous) => {
-        mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+        signedIn();
         mockedAccounts.logout.mockResolvedValue(apiOk(null, 204));
-        renderWithProvider(
-          <>
-            <GuanteraRouter />
-            <BackButton />
-          </>,
-          [previous, "/"]
-        );
+        renderWithNavigator([previous, "/"]);
         const user = userEvent.setup();
         await user.click(await screen.findByRole("button", { name: "Cerrar sesión" }));
-        await screen.findByRole("heading", { level: 1, name: "Iniciá sesión" });
+        await findHeading("Iniciá sesión");
         await user.click(screen.getByRole("button", { name: "volver" }));
-        expect(
-          await screen.findByRole("heading", { level: 1, name: "Iniciá sesión" })
-        ).toBeInTheDocument();
+        expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
         expect(screen.queryByText("AB 123 CD")).not.toBeInTheDocument();
         expect(screen.queryByText("45.200 km")).not.toBeInTheDocument();
       }
@@ -263,25 +360,348 @@ describe("GuanteraRouter", () => {
 
   describe("delete account", () => {
     it.each([
-      ["P1", createMockMe(null), plateTitle],
-      ["P2", createMockMe(), "AB 123 CD"],
-    ])("should go from %s to /eliminar-cuenta", async (_page, me, heading) => {
+      ["without vehicles", createMockMe([])],
+      ["with vehicles", createMockMe()],
+    ])("should go from Mis vehículos %s to /eliminar-cuenta", async (_case, me) => {
       mockedService.getMe.mockResolvedValue(apiOk(me));
       renderApp(["/"]);
-      await screen.findByRole("heading", { level: 1, name: heading });
+      await findHeading(myVehicles);
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Eliminar cuenta" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Eliminar cuenta" })
-      ).toBeInTheDocument();
+      expect(await findHeading("Eliminar cuenta")).toBeInTheDocument();
     });
 
     it("should go from /eliminar-cuenta to L1 without a session", async () => {
       mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
       renderApp(["/eliminar-cuenta"]);
+      expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
+    });
+  });
+
+  describe("moving from one vehicle to another (US3)", () => {
+    const aceite = {
+      date: "2026-11-20",
+      km: 50000,
+      workDone: "Cambio de aceite",
+      costCents: null,
+    };
+
+    const otherVehicle: Vehicle = { id: 57, plate: "A 123 BCD", records: [] };
+
+    beforeEach(() => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      mockedService.getVehicle.mockImplementation((id) =>
+        Promise.resolve(apiOk(id === 57 ? otherVehicle : createMockVehicle()))
+      );
+    });
+
+    const fillService = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+      await user.type(await screen.findByLabelText("Fecha"), "20/11/2026");
+      await user.type(screen.getByLabelText("Kilometraje"), "50000");
+      await user.type(screen.getByLabelText("Qué se hizo"), "Cambio de aceite");
+      await user.click(screen.getByRole("button", { name: "Guardar" }));
+    };
+
+    it("should reach another vehicle with two taps from a vehicle (SC-002)", async () => {
+      renderApp(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
+      await user.click(await screen.findByRole("link", { name: "A 123 BCD · Sin services" }));
+      expect(await findHeading("A 123 BCD")).toBeInTheDocument();
+      expect(mockedService.getVehicle).toHaveBeenLastCalledWith(57);
+    });
+
+    it("should load a service only in its vehicle and keep the services of the other (CA6)", async () => {
+      jest.useFakeTimers({ now: new Date(2026, 10, 28, 12, 0, 0), advanceTimers: true });
+      mockedService.addRecord.mockResolvedValue(apiOk({ id: 9, ...aceite }, 201));
+      renderApp(["/", "/vehiculos/57"]);
+      await findHeading("A 123 BCD");
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.click(screen.getByRole("button", { name: "Cargar service" }));
+      await fillService(user);
+      expect(await findHeading("A 123 BCD")).toBeInTheDocument();
+      expect(mockedService.addRecord).toHaveBeenCalledWith(57, expect.any(String), aceite);
+      await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
+      await user.click(await screen.findByRole("link", { name: "AB 123 CD · 3 services" }));
+      expect(await findHeading("AB 123 CD")).toBeInTheDocument();
+      expect(mockedService.getVehicle).toHaveBeenLastCalledWith(42);
+      expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(3);
+      expect(screen.queryByText("Cambio de aceite")).not.toBeInTheDocument();
+      jest.useRealTimers();
+    });
+
+    it("should show the new count in Mis vehículos after loading a service (FR-014, escenario 4)", async () => {
+      jest.useFakeTimers({ now: new Date(2026, 10, 28, 12, 0, 0), advanceTimers: true });
+      mockedService.addRecord.mockResolvedValue(apiOk({ id: 9, ...aceite }, 201));
+      renderApp(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.click(screen.getByRole("button", { name: "Cargar service" }));
+      await fillService(user);
+      await findHeading("AB 123 CD");
+      mockedService.getMe.mockResolvedValue(
+        apiOk(
+          createMockMe([
+            { id: 42, plate: "AB 123 CD", recordCount: 4 },
+            ...createMockMe().vehicles.slice(1),
+          ])
+        )
+      );
+      await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
       expect(
-        await screen.findByRole("heading", { level: 1, name: "Iniciá sesión" })
+        await screen.findByRole("link", { name: "AB 123 CD · 4 services" })
       ).toBeInTheDocument();
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+      jest.useRealTimers();
+    });
+
+    it("should ask for the list once per entry and not again by itself (CL21)", async () => {
+      renderApp(["/"]);
+      await screen.findByRole("link", { name: "AB 123 CD · 3 services" });
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("link", { name: "AB 123 CD · 3 services" }));
+      await findHeading("AB 123 CD");
+      await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
+      await screen.findByRole("link", { name: "AB 123 CD · 3 services" });
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+      await user.click(screen.getByRole("button", { name: "Agregar vehículo" }));
+      await findHeading("Agregar vehículo");
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("a vehicle deleted from another device (US6, R11)", () => {
+    const deletedElsewhere = "Este vehículo fue eliminado desde otro dispositivo.";
+
+    const motorcycle: Vehicle = {
+      id: 57,
+      plate: "A 123 BCD",
+      records: [{ id: 7, date: "2026-03-15", km: 12000, workDone: "Cadena", costCents: null }],
+    };
+
+    const notFound = apiHttpError<never>(404, { code: "vehicleNotFound" });
+
+    const listWithout57 = (): ReturnType<typeof createMockMe> =>
+      createMockMe(createMockMe().vehicles.filter((vehicle) => vehicle.id !== 57));
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date(2026, 10, 28, 12, 0, 0), advanceTimers: true });
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      mockedService.getVehicle.mockResolvedValue(apiOk(motorcycle));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const setupUser = (): ReturnType<typeof userEvent.setup> =>
+      userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    const expectMyVehiclesWithoutMotorcycle = async (notice: boolean): Promise<void> => {
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(
+        await screen.findByRole("link", { name: "AB 123 CD · 3 services" })
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /A 123 BCD/ })).not.toBeInTheDocument();
+      if (notice) expect(screen.getByText(deletedElsewhere)).toHaveAttribute("role", "alert");
+      else expect(screen.queryByText(deletedElsewhere)).not.toBeInTheDocument();
+    };
+
+    it.each([
+      [
+        "saving a service",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          mockedService.addRecord.mockResolvedValue(notFound);
+          await user.click(screen.getByRole("button", { name: "Cargar service" }));
+          await user.type(await screen.findByLabelText("Fecha"), "20/11/2026");
+          await user.type(screen.getByLabelText("Kilometraje"), "13000");
+          await user.type(screen.getByLabelText("Qué se hizo"), "Cubierta");
+          await user.click(screen.getByRole("button", { name: "Guardar" }));
+        },
+      ],
+      [
+        "correcting the plate",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          mockedService.updatePlate.mockResolvedValue(notFound);
+          await user.click(screen.getByRole("button", { name: "Corregir patente" }));
+          const input = await screen.findByLabelText("Patente");
+          await user.clear(input);
+          await user.type(input, "AC 456 DE");
+          await user.click(screen.getByRole("button", { name: "Guardar" }));
+        },
+      ],
+      [
+        "downloading the logbook",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          mockedService.getVehicle.mockResolvedValue(notFound);
+          await user.click(screen.getByRole("button", { name: "Descargar libreta" }));
+        },
+      ],
+      [
+        "deleting a service",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          mockedService.deleteRecord.mockResolvedValue(notFound);
+          await user.click(screen.getByRole("button", { name: "Eliminar" }));
+          await user.click(
+            within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" })
+          );
+        },
+      ],
+    ])(
+      "should go to Mis vehículos with the notice and the new list when %s (CA15, CL6)",
+      async (_action, perform) => {
+        renderApp(["/", "/vehiculos/57"]);
+        await findHeading("A 123 BCD");
+        mockedService.getMe.mockResolvedValue(apiOk(listWithout57()));
+        await perform(setupUser());
+        await expectMyVehiclesWithoutMotorcycle(true);
+      }
+    );
+
+    it("should go to Mis vehículos without a notice when deleting a vehicle already deleted (CL14)", async () => {
+      mockedService.deleteVehicle.mockResolvedValue(apiOk(null, 204));
+      renderApp(["/", "/vehiculos/57"]);
+      await findHeading("A 123 BCD");
+      mockedService.getMe.mockResolvedValue(apiOk(listWithout57()));
+      const user = setupUser();
+      await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" })
+      );
+      await expectMyVehiclesWithoutMotorcycle(false);
+    });
+
+    it("should show L8 when mounting the app again at its address, and go back to the list without a notice (CL13, RN5)", async () => {
+      const { unmount } = renderApp(["/vehiculos/57"]);
+      await findHeading("A 123 BCD");
+      unmount();
+      mockedService.getMe.mockResolvedValue(apiOk(listWithout57()));
+      mockedService.getVehicle.mockResolvedValue(notFound);
+      renderApp(["/vehiculos/57"]);
+      expect(await findHeading("No encontramos lo que buscás.")).toBeInTheDocument();
+      expect(screen.queryByText("A 123 BCD")).not.toBeInTheDocument();
+      const user = setupUser();
+      await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
+      await expectMyVehiclesWithoutMotorcycle(false);
+    });
+  });
+
+  describe("correcting, deleting and adding again (US5)", () => {
+    const motorcycle: Vehicle = { id: 57, plate: "A 123 BCD", records: [] };
+
+    const deleteOpenVehicle = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+      await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" })
+      );
+    };
+
+    beforeEach(() => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      mockedService.deleteVehicle.mockResolvedValue(apiOk(null, 204));
+    });
+
+    it("should keep AB 123 CD and its services after deleting A 123 BCD (CA13, escenario 5)", async () => {
+      mockedService.getVehicle.mockResolvedValue(apiOk(motorcycle));
+      renderApp(["/", "/vehiculos/57"]);
+      await findHeading("A 123 BCD");
+      mockedService.getMe.mockResolvedValue(
+        apiOk(createMockMe(createMockMe().vehicles.filter((vehicle) => vehicle.id !== 57)))
+      );
+      const user = userEvent.setup();
+      await deleteOpenVehicle(user);
+      expect(
+        await screen.findByRole("link", { name: "AB 123 CD · 3 services" })
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /A 123 BCD/ })).not.toBeInTheDocument();
+      expect(mockedService.deleteVehicle).toHaveBeenCalledWith(57);
+    });
+
+    it("should show noVehicles and Agregar vehículo after deleting the only vehicle (CL7, escenario 6)", async () => {
+      mockedService.getMe.mockResolvedValue(
+        apiOk(createMockMe([{ id: 42, plate: "AB 123 CD", recordCount: 3 }]))
+      );
+      mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
+      renderApp(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe([])));
+      const user = userEvent.setup();
+      await deleteOpenVehicle(user);
+      expect(await screen.findByText("Todavía no agregaste ningún vehículo.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Agregar vehículo" })).toBeInTheDocument();
+    });
+
+    it("should add A 123 BCD again last, without services and at another address (CL12, escenario 7)", async () => {
+      const others = createMockMe().vehicles.filter((vehicle) => vehicle.id !== 57);
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(others)));
+      mockedService.addVehicle.mockResolvedValue(apiOk({ id: 80, plate: "A 123 BCD" }, 201));
+      renderApp(["/"]);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Agregar vehículo" }));
+      await user.type(await screen.findByLabelText("Patente"), "A 123 BCD");
+      await user.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(await findHeading("A 123 BCD")).toBeInTheDocument();
+      mockedService.getMe.mockResolvedValue(
+        apiOk(createMockMe([...others, { id: 80, plate: "A 123 BCD", recordCount: 0 }]))
+      );
+      await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
+      const link = await screen.findByRole("link", { name: "A 123 BCD · Sin services" });
+      expect(link).toHaveAttribute("href", "/vehiculos/80");
+      const items = within(screen.getByRole("list")).getAllByRole("listitem");
+      expect(items.at(-1)).toContainElement(link);
+    });
+
+    it("should open Agregar vehículo after deleting one of 20 vehicles (escenario 8)", async () => {
+      const full = createMockFullVehicleList();
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(full)));
+      mockedService.getVehicle.mockResolvedValue(
+        apiOk({ id: 1, plate: full[0]!.plate, records: [] })
+      );
+      renderApp(["/", "/vehiculos/1"]);
+      await findHeading(full[0]!.plate);
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(full.slice(1))));
+      const user = userEvent.setup();
+      await deleteOpenVehicle(user);
+      await findHeading(myVehicles);
+      await user.click(await screen.findByRole("button", { name: "Agregar vehículo" }));
+      expect(await findHeading("Agregar vehículo")).toBeInTheDocument();
+    });
+
+    it("should keep the first vehicle first and at the same address after correcting its plate (escenario 3)", async () => {
+      mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
+      mockedService.updatePlate.mockResolvedValue(apiOk({ id: 42, plate: "AC 456 DE" }));
+      renderApp(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Corregir patente" }));
+      const input = await screen.findByLabelText("Patente");
+      await user.clear(input);
+      await user.type(input, "AC 456 DE");
+      await user.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(await findHeading("AC 456 DE")).toBeInTheDocument();
+      mockedService.getMe.mockResolvedValue(
+        apiOk(
+          createMockMe([
+            { id: 42, plate: "AC 456 DE", recordCount: 3 },
+            ...createMockMe().vehicles.slice(1),
+          ])
+        )
+      );
+      await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
+      const link = await screen.findByRole("link", { name: "AC 456 DE · 3 services" });
+      expect(link).toHaveAttribute("href", "/vehiculos/42");
+      const items = within(screen.getByRole("list")).getAllByRole("listitem");
+      expect(items[0]).toContainElement(link);
+    });
+  });
+
+  describe("an empty vehicle", () => {
+    it("should show the empty message in the vehicle screen", async () => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      mockedService.getVehicle.mockResolvedValue(apiOk(createMockEmptyVehicle()));
+      renderApp(["/vehiculos/42"]);
+      expect(await screen.findByText("Todavía no cargaste ningún service.")).toBeInTheDocument();
     });
   });
 });

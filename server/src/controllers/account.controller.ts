@@ -6,6 +6,8 @@ import AccountService from "@/services/account.service";
 
 import { replyHelper } from "@/helpers/reply.helper";
 
+import { SUCCESS_STATUS } from "@/constants/codes.constant";
+
 const AccountController = {
   createAccount: async (
     request: FastifyRequest<{ Body: Static<typeof CredentialsBody> }>,
@@ -20,7 +22,7 @@ const AccountController = {
       await replyHelper.sendFailure(reply, result);
       return;
     }
-    await reply.code(201).send(result.value);
+    await reply.code(SUCCESS_STATUS.created).send(result.value);
   },
 
   resendConfirmation: async (
@@ -32,7 +34,7 @@ const AccountController = {
       await replyHelper.sendFailure(reply, result);
       return;
     }
-    await reply.code(202).send(result.value);
+    await reply.code(SUCCESS_STATUS.accepted).send(result.value);
   },
 
   confirmEmail: async (
@@ -45,7 +47,7 @@ const AccountController = {
       return;
     }
     reply.setSessionCookie(result.value.sessionToken);
-    await reply.code(200).send({ email: result.value.email });
+    await reply.code(SUCCESS_STATUS.ok).send({ email: result.value.email });
   },
 
   deleteAccount: async (
@@ -62,7 +64,7 @@ const AccountController = {
       return;
     }
     reply.clearSessionCookie();
-    await reply.code(204).send();
+    await reply.code(SUCCESS_STATUS.noContent).send();
   },
 };
 

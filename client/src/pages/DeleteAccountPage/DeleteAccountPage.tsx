@@ -112,7 +112,13 @@ const DeleteAccountPage = (): JSX.Element => {
           >
             {texts.deleteAccount}
           </Action>
-          <Action id="delete-account-cancel" ariaDisabled={pending} onClick={goBack}>
+          <Action
+            id="delete-account-cancel"
+            ariaDisabled={pending}
+            onClick={() => {
+              goBack();
+            }}
+          >
             {texts.cancel}
           </Action>
         </div>

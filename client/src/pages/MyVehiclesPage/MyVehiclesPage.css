@@ -1,0 +1,38 @@
+.my-vehicles-page {
+  display: grid;
+  gap: var(--spacing-lg);
+}
+
+.my-vehicles-page__title {
+  font-size: var(--font-size-xl);
+}
+
+.my-vehicles-page__alert {
+  color: var(--color-error);
+}
+
+.my-vehicles-page__error {
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+.my-vehicles-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.my-vehicles-page__list {
+  display: grid;
+  gap: var(--spacing-sm);
+}
+
+.my-vehicles-page__link {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 0.0625rem solid var(--color-border);
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}

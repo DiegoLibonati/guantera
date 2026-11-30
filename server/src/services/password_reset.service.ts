@@ -15,13 +15,16 @@ import { tokenHelper } from "@/helpers/token.helper";
 import Db from "@/configs/db.config";
 import { env } from "@/configs/env.config";
 
+import { ERROR_CODES } from "@/constants/codes.constant";
+
 const PasswordResetService = {
   requestLink: async (
     rawEmail: string,
     ip: string | null
   ): Promise<Result<PendingReset | null>> => {
     const email = emailHelper.validateEmail(rawEmail);
-    if (!email.ok) return { ok: false, code: "invalidFields", fields: { email: email.code } };
+    if (!email.ok)
+      return { ok: false, code: ERROR_CODES.invalidFields, fields: { email: email.code } };
     const link = tokenHelper.createToken();
     const emailKey = emailKeyHelper.compute(email.value, env.EMAIL_KEY_SECRET);
     const pending = await Db.transaction<PendingReset | null>(async (tx) => {
@@ -62,7 +65,7 @@ const PasswordResetService = {
 
   checkLink: async (token: string): Promise<Result<null>> => {
     const valid = await AccountDAO.isResetLinkValid(tokenHelper.hashToken(token));
-    return valid ? { ok: true, value: null } : { ok: false, code: "linkExpired" };
+    return valid ? { ok: true, value: null } : { ok: false, code: ERROR_CODES.linkExpired };
   },
 
   resetPassword: async (
@@ -72,11 +75,11 @@ const PasswordResetService = {
   ): Promise<Result<null>> => {
     const password = passwordHelper.validateNewPassword(rawPassword);
     if (!password.ok) {
-      return { ok: false, code: "invalidFields", fields: { password: password.code } };
+      return { ok: false, code: ERROR_CODES.invalidFields, fields: { password: password.code } };
     }
     const linkHash = tokenHelper.hashToken(token);
     const email = await AccountDAO.findEmailByResetLink(linkHash);
-    if (email === null) return { ok: false, code: "linkExpired" };
+    if (email === null) return { ok: false, code: ERROR_CODES.linkExpired };
     const passwordHash = await PasswordService.hash(password.value);
     const changed = await AccountDAO.applyPasswordReset({
       linkHash,
@@ -84,7 +87,7 @@ const PasswordResetService = {
       emailKey: emailKeyHelper.compute(email, env.EMAIL_KEY_SECRET),
       ip,
     });
-    return changed ? { ok: true, value: null } : { ok: false, code: "linkExpired" };
+    return changed ? { ok: true, value: null } : { ok: false, code: ERROR_CODES.linkExpired };
   },
 };
 

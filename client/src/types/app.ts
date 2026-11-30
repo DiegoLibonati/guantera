@@ -14,9 +14,15 @@ export interface Vehicle {
   records: ServiceRecord[];
 }
 
+export interface VehicleSummary {
+  id: number;
+  plate: string;
+  recordCount: number;
+}
+
 export interface Me {
   email: string;
-  vehicle: Vehicle | null;
+  vehicles: VehicleSummary[];
 }
 
 export type FieldErrorKey =
@@ -42,7 +48,8 @@ export type NoticeKey =
   | "passwordReset"
   | "accountDeleted"
   | "serviceDeletedElsewhere"
-  | "vehicleDeletedElsewhere";
+  | "vehicleDeletedElsewhere"
+  | "vehicleLimitReached";
 
 export interface RouteState {
   notice?: NoticeKey | undefined;

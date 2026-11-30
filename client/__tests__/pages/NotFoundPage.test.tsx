@@ -1,11 +1,26 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 
+import type { JSX } from "react";
 import type { RenderResult } from "@testing-library/react";
 
 import NotFoundPage from "@/pages/NotFoundPage/NotFoundPage";
+
+const BackButton = (): JSX.Element => {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigate(-1);
+      }}
+    >
+      atrás
+    </button>
+  );
+};
 
 const renderPage = (): RenderResult =>
   render(
@@ -25,11 +40,25 @@ describe("NotFoundPage", () => {
     ).toHaveFocus();
   });
 
-  it("should go to / with Ir al inicio", async () => {
-    renderPage();
+  it("should go to / with replace using Volver a Mis vehículos (CL8)", async () => {
+    render(
+      <MemoryRouter initialEntries={["/anterior", "/x"]} initialIndex={1}>
+        <Routes>
+          <Route path="/" element={<BackButton />} />
+          <Route path="/anterior" element={<p>anterior</p>} />
+          <Route path="/x" element={<NotFoundPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Ir al inicio" }));
-    expect(screen.getByText("inicio")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
+    await user.click(screen.getByRole("button", { name: "atrás" }));
+    expect(screen.getByText("anterior")).toBeInTheDocument();
+  });
+
+  it("should not show Ir al inicio", () => {
+    renderPage();
+    expect(screen.queryByRole("button", { name: "Ir al inicio" })).not.toBeInTheDocument();
   });
 
   it("should have no accessibility violations", async () => {

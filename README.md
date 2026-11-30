@@ -1,6 +1,6 @@
 # Guantera
 
-Guantera es una herramienta web para llevar el registro de los services de tu vehículo y descargarlo como una libreta en PDF. Desde v2, cada dueño tiene una cuenta con email y contraseña, y ve los mismos datos desde cualquier dispositivo.
+Guantera es una herramienta web para llevar el registro de los services de tu vehículo y descargarlo como una libreta en PDF. Desde v2, cada dueño tiene una cuenta con email y contraseña, y ve los mismos datos desde cualquier dispositivo. Desde v3, una cuenta tiene hasta 20 vehículos, cada uno con sus services y su libreta.
 
 ## Estructura
 
@@ -116,13 +116,15 @@ En el entorno de prueba, armado igual que producción:
    LOAD_PASSWORD=<contraseña> npm run load:seed
    ```
 
+   Primero borra las cuentas `carga-*` que hayan quedado de otra corrida, así se puede volver a correr. Después crea las cuentas con el perfil de v3: la mitad tiene 1 vehículo con 1 service, y la otra mitad, 20 vehículos con 100 services cada uno, unos 1.000.500 services en total.
+
 2. Correr k6 desde una máquina de la misma red:
 
    ```bash
    docker run --rm -i -e BASE_URL=https://<dominio> -e LOAD_PASSWORD=<contraseña> grafana/k6 run - < server/load/load-test.js
    ```
 
-   Si algún umbral no se cumple, k6 termina con error. Guardá el resumen como evidencia.
+   Son 1.000 dueños durante 10 minutos, con 30 segundos entre acciones. Los umbrales: p95 menor a 1 segundo para iniciar sesión, ver "Mis vehículos", abrir un vehículo, cargar, editar y eliminar un service, y agregar y eliminar un vehículo; p95 menor a 3 segundos para la libreta; ningún pedido fallido y todos los chequeos bien, incluido que nadie reciba datos de otra cuenta ni services de otro vehículo. Si algún umbral no se cumple, k6 termina con error. Guardá el resumen como evidencia.
 
 3. Borrar las cuentas de prueba:
 

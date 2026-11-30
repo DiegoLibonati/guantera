@@ -5,6 +5,8 @@ import type { Queryable, TxOutcome } from "@/types/db";
 
 import { env } from "@/configs/env.config";
 
+import { DB_UNAVAILABLE_CODES, PG_CONNECTION_EXCEPTION_PREFIX } from "@/constants/codes.constant";
+import { MESSAGES, PG_CONNECT_TIMEOUT_MESSAGE } from "@/constants/messages.constant";
 import {
   IDLE_IN_TRANSACTION_TIMEOUT_MS,
   POOL_CONNECTION_TIMEOUT_MS,
@@ -18,28 +20,20 @@ export class DbUnavailableError extends Error {
   override name = "DbUnavailableError";
 }
 
-const UNAVAILABLE_CODES = new Set([
-  "ECONNREFUSED",
-  "ENOTFOUND",
-  "57P01",
-  "57P03",
-  "57014",
-  "53300",
-]);
-
 const isUnavailable = (error: unknown): boolean => {
   if (typeof error !== "object" || error === null) return false;
   const { message, code } = error as { message?: unknown; code?: unknown };
-  if (typeof message === "string" && message.includes("timeout exceeded when trying to connect")) {
+  if (typeof message === "string" && message.includes(PG_CONNECT_TIMEOUT_MESSAGE)) {
     return true;
   }
-  return typeof code === "string" && (UNAVAILABLE_CODES.has(code) || code.startsWith("08"));
+  return (
+    typeof code === "string" &&
+    (DB_UNAVAILABLE_CODES.has(code) || code.startsWith(PG_CONNECTION_EXCEPTION_PREFIX))
+  );
 };
 
 const toDbError = (error: unknown): unknown =>
-  isUnavailable(error)
-    ? new DbUnavailableError("La base de datos no responde.", { cause: error })
-    : error;
+  isUnavailable(error) ? new DbUnavailableError(MESSAGES.dbUnavailable, { cause: error }) : error;
 
 const pool = new pg.Pool({
   connectionString: env.DATABASE_URL,

@@ -1,4 +1,4 @@
-import type { ERROR_STATUS } from "@/constants/codes.constant";
+import type { ERROR_CODES, FIELD_CODES } from "@/constants/codes.constant";
 
 export interface ServiceRecord {
   id: number;
@@ -16,9 +16,15 @@ export interface Vehicle {
   records: ServiceRecord[];
 }
 
+export interface VehicleSummary {
+  id: number;
+  plate: string;
+  recordCount: number;
+}
+
 export interface Me {
   email: string;
-  vehicle: Vehicle | null;
+  vehicles: VehicleSummary[];
 }
 
 export type EmailKind = "confirm" | "reset";
@@ -49,10 +55,9 @@ export type ActivityEvent =
   | "email_failed"
   | "error";
 
-export type ErrorCode = keyof typeof ERROR_STATUS;
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
-export type FieldCode =
-  "emailRequired" | "emailInvalid" | "passwordRequired" | "passwordTooShort" | "passwordTooLong";
+export type FieldCode = (typeof FIELD_CODES)[keyof typeof FIELD_CODES];
 
 export type FieldErrors = Partial<Record<"email" | "password", FieldCode>>;
 

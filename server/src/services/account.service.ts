@@ -17,6 +17,7 @@ import { tokenHelper } from "@/helpers/token.helper";
 import Db from "@/configs/db.config";
 import { env } from "@/configs/env.config";
 
+import { ERROR_CODES } from "@/constants/codes.constant";
 import { MAX_FAILED_ATTEMPTS } from "@/constants/vars.constant";
 
 interface EmailValue {
@@ -39,7 +40,7 @@ const deliverConfirmation = async (
     await MailService.sendConfirmationEmail(email, token);
   } catch {
     await EmailSendDAO.releaseAfterFailure(emailKey, "confirm", reservedAt, email, ip);
-    return { ok: false, code: "emailUnavailable" };
+    return { ok: false, code: ERROR_CODES.emailUnavailable };
   }
   return { ok: true, value: { email } };
 };
@@ -56,7 +57,7 @@ const AccountService = {
       const fields: FieldErrors = {};
       if (!email.ok) fields.email = email.code;
       if (!password.ok) fields.password = password.code;
-      return { ok: false, code: "invalidFields", fields };
+      return { ok: false, code: ERROR_CODES.invalidFields, fields };
     }
     const passwordHash = await PasswordService.hash(password.value);
     const link = tokenHelper.createToken();
@@ -66,10 +67,11 @@ const AccountService = {
         { email: email.value, passwordHash, linkHash: link.hash },
         tx
       );
-      if (accountId === null) return { commit: false, value: { ok: false, code: "emailTaken" } };
+      if (accountId === null)
+        return { commit: false, value: { ok: false, code: ERROR_CODES.emailTaken } };
       const reservedAt = await EmailSendDAO.reserve(emailKey, "confirm", tx);
       if (reservedAt === null) {
-        return { commit: false, value: { ok: false, code: "emailRateLimited" } };
+        return { commit: false, value: { ok: false, code: ERROR_CODES.emailRateLimited } };
       }
       await ActivityLogDAO.insert("account_created", email.value, ip, tx);
       return { commit: true, value: { ok: true, value: reservedAt } };
@@ -80,7 +82,8 @@ const AccountService = {
 
   resendConfirmation: async (rawEmail: string, ip: string | null): Promise<Result<EmailValue>> => {
     const email = emailHelper.validateEmail(rawEmail);
-    if (!email.ok) return { ok: false, code: "invalidFields", fields: { email: email.code } };
+    if (!email.ok)
+      return { ok: false, code: ERROR_CODES.invalidFields, fields: { email: email.code } };
     const link = tokenHelper.createToken();
     const emailKey = emailKeyHelper.compute(email.value, env.EMAIL_KEY_SECRET);
     const reservation = await Db.transaction<Result<string | null>>(async (tx) => {
@@ -88,7 +91,7 @@ const AccountService = {
       if (accountId === null) return { commit: true, value: { ok: true, value: null } };
       const reservedAt = await EmailSendDAO.reserve(emailKey, "confirm", tx);
       if (reservedAt === null) {
-        return { commit: false, value: { ok: false, code: "emailRateLimited" } };
+        return { commit: false, value: { ok: false, code: ERROR_CODES.emailRateLimited } };
       }
       await ActivityLogDAO.insert("confirmation_link_requested", email.value, ip, tx);
       return { commit: true, value: { ok: true, value: reservedAt } };
@@ -105,7 +108,7 @@ const AccountService = {
       sessionHash: session.hash,
       ip,
     });
-    if (email === null) return { ok: false, code: "linkExpired" };
+    if (email === null) return { ok: false, code: ERROR_CODES.linkExpired };
     return { ok: true, value: { email, sessionToken: session.token } };
   },
 
@@ -116,12 +119,12 @@ const AccountService = {
   ): Promise<Result<null>> => {
     const password = passwordHelper.validateCurrentPassword(rawPassword);
     if (!password.ok) {
-      return { ok: false, code: "invalidFields", fields: { password: password.code } };
+      return { ok: false, code: ERROR_CODES.invalidFields, fields: { password: password.code } };
     }
     const emailKey = emailKeyHelper.compute(account.email, env.EMAIL_KEY_SECRET);
     const reservation = await LoginGuardDAO.reserveForDeletion(emailKey, account.id);
-    if (reservation === null) return { ok: false, code: "tooManyAttempts" };
-    if (reservation.passwordHash === null) return { ok: false, code: "sessionClosed" };
+    if (reservation === null) return { ok: false, code: ERROR_CODES.tooManyAttempts };
+    if (reservation.passwordHash === null) return { ok: false, code: ERROR_CODES.sessionClosed };
     const correct = await PasswordService.verify(reservation.passwordHash, password.value);
     if (!correct) {
       await ActivityLogDAO.insert(
@@ -129,12 +132,12 @@ const AccountService = {
         account.email,
         ip
       );
-      return { ok: false, code: "wrongPassword" };
+      return { ok: false, code: ERROR_CODES.wrongPassword };
     }
     try {
       await TombstoneService.write(account.id);
     } catch {
-      return { ok: false, code: "unavailable" };
+      return { ok: false, code: ERROR_CODES.unavailable };
     }
     await AccountDAO.deleteWithLog({ accountId: account.id, emailKey, ip });
     return { ok: true, value: null };

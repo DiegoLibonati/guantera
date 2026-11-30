@@ -1,16 +1,21 @@
 import { randomUUID } from "node:crypto";
 
+import type { LightMyRequestResponse } from "fastify";
 import type { GuanteraApp } from "@/types/server";
 
 import { buildApp } from "@/app";
 
+import PasswordService from "@/services/password.service";
+
 import { resetDatabase, runSql } from "@tests/__mocks__/db.mock";
 import { send } from "@tests/__mocks__/inject.mock";
 import {
+  readVehicleCount,
   seedAccount,
   seedServices,
   seedSession,
   seedVehicle,
+  seedVehicles,
   sessionCookie,
 } from "@tests/__mocks__/session.mock";
 
@@ -76,9 +81,9 @@ describe("cambios desde dos dispositivos (RN7)", () => {
     expect(fromPhone.statusCode).toBe(201);
     expect(fromComputer.statusCode).toBe(201);
     expect(fromPhone.json().id).not.toBe(fromComputer.json().id);
-    const ids = (await send(app, "GET", "/api/me", computer))
+    const ids = (await send(app, "GET", `/api/vehicles/${vehicleId}`, computer))
       .json()
-      .vehicle.records.map((item: { id: number }) => item.id);
+      .records.map((item: { id: number }) => item.id);
     expect(ids).toEqual([...ids].toSorted((a: number, b: number) => a - b));
     expect(ids).toHaveLength(2);
   });
@@ -93,7 +98,7 @@ describe("cambios desde dos dispositivos (RN7)", () => {
     await send(app, "PUT", url, phone, record(46000, "Celular"));
     await send(app, "PUT", url, computer, record(47000, "Computadora"));
 
-    const records = (await send(app, "GET", "/api/me", phone)).json().vehicle.records;
+    const { records } = (await send(app, "GET", `/api/vehicles/${vehicleId}`, phone)).json();
     expect(records).toEqual([{ id: serviceId, ...record(47000, "Computadora") }]);
   });
 
@@ -109,7 +114,7 @@ describe("cambios desde dos dispositivos (RN7)", () => {
       send(app, "PUT", url, computer, record(47000, "Computadora")),
     ]);
 
-    const [saved] = (await send(app, "GET", "/api/me", phone)).json().vehicle.records;
+    const [saved] = (await send(app, "GET", `/api/vehicles/${vehicleId}`, phone)).json().records;
     expect([
       { id: serviceId, ...record(46000, "Celular") },
       { id: serviceId, ...record(47000, "Computadora") },
@@ -128,7 +133,9 @@ describe("cambios desde dos dispositivos (RN7)", () => {
 
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ code: "serviceNotFound" });
-    expect((await send(app, "GET", "/api/me", computer)).json().vehicle.records).toEqual([]);
+    expect((await send(app, "GET", `/api/vehicles/${vehicleId}`, computer)).json().records).toEqual(
+      []
+    );
   });
 
   it("con el vehículo eliminado en el celular, la computadora recibe vehicleNotFound en todo", async () => {
@@ -180,34 +187,31 @@ describe("cambios desde dos dispositivos (RN7)", () => {
     ]);
   });
 
-  it("dos registros de patente a la vez dejan un solo vehículo con el mismo id (CL22)", async () => {
+  it("un vehículo vuelto a agregar tiene otro id y el viejo responde vehicleNotFound (R7)", async () => {
     const { phone, computer } = await seedDevices();
-
-    const [first, second] = await Promise.all([
-      send(app, "POST", "/api/vehicles", phone, { plate: "AB 123 CD" }),
-      send(app, "POST", "/api/vehicles", computer, { plate: "AC 456 DE" }),
-    ]);
-
-    const vehicles = await runSql<{ plate: string }>("SELECT plate FROM vehicles");
-    expect(vehicles.rows).toHaveLength(1);
-    expect(["AB 123 CD", "AC 456 DE"]).toContain(vehicles.rows[0]!.plate);
-    expect(first.json().id).toBe(second.json().id);
-  });
-
-  it("un vehículo vuelto a registrar tiene otro id y el viejo responde vehicleNotFound (R7)", async () => {
-    const { phone, computer } = await seedDevices();
-    const oldId = (await send(app, "POST", "/api/vehicles", phone, { plate: "AB 123 CD" })).json()
-      .id;
+    const oldId = (
+      await send(app, "POST", "/api/vehicles", phone, {
+        requestId: randomUUID(),
+        plate: "AB 123 CD",
+      })
+    ).json().id;
     await send(app, "DELETE", `/api/vehicles/${oldId}`, phone);
 
-    const newId = (await send(app, "POST", "/api/vehicles", phone, { plate: "AB 123 CD" })).json()
-      .id;
+    const newId = (
+      await send(app, "POST", "/api/vehicles", phone, {
+        requestId: randomUUID(),
+        plate: "AB 123 CD",
+      })
+    ).json().id;
+    const opened = await send(app, "GET", `/api/vehicles/${oldId}`, computer);
     const response = await send(app, "POST", `/api/vehicles/${oldId}/services`, computer, {
       requestId: randomUUID(),
       ...record(45000, "Computadora"),
     });
 
     expect(newId).not.toBe(oldId);
+    expect(opened.statusCode).toBe(404);
+    expect(opened.json()).toEqual({ code: "vehicleNotFound" });
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ code: "vehicleNotFound" });
   });
@@ -221,9 +225,255 @@ describe("cambios desde dos dispositivos (RN7)", () => {
       ...record(45000, "Desde el celular"),
     });
 
-    const records = (await send(app, "GET", "/api/me", computer)).json().vehicle.records;
+    const { records } = (await send(app, "GET", `/api/vehicles/${vehicleId}`, computer)).json();
     expect(records.map((item: { workDone: string }) => item.workDone)).toEqual([
       "Desde el celular",
     ]);
+  });
+});
+
+const addVehicle = (
+  cookie: string,
+  plate: string,
+  requestId: string = randomUUID()
+): Promise<LightMyRequestResponse> =>
+  send(app, "POST", "/api/vehicles", cookie, { requestId, plate });
+
+const expectConsistent = async (accountId: string): Promise<void> => {
+  const { counter, rows } = await readVehicleCount(accountId);
+  expect(counter).toBe(rows);
+  const repeated = await runSql(
+    "SELECT plate FROM vehicles WHERE account_id = $1 GROUP BY plate HAVING count(*) > 1",
+    [accountId]
+  );
+  expect(repeated.rows).toEqual([]);
+};
+
+const statuses = (responses: LightMyRequestResponse[]): number[] =>
+  responses.map((response) => response.statusCode).toSorted((a, b) => a - b);
+
+const workDoneOf = (response: LightMyRequestResponse): string[] =>
+  response.json<{ records: { workDone: string }[] }>().records.map((item) => item.workDone);
+
+describe("varios vehículos desde dos dispositivos (RN5)", () => {
+  it("la misma patente desde los dos agrega una sola y la otra recibe plateTaken (CA14, CL4)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+
+    const responses = await Promise.all([
+      addVehicle(phone, "AB 123 CD"),
+      addVehicle(computer, "AB 123 CD"),
+    ]);
+
+    expect(statuses(responses)).toEqual([201, 409]);
+    expect(responses.find((response) => response.statusCode === 409)!.json()).toEqual({
+      code: "plateTaken",
+    });
+    expect(await readVehicleCount(accountId)).toEqual({ counter: 1, rows: 1 });
+    await expectConsistent(accountId);
+  });
+
+  it("con 19 vehículos, un alta desde cada uno agrega una sola (CL5)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    await seedVehicles(accountId, 19);
+
+    const responses = await Promise.all([
+      addVehicle(phone, "AB 123 CD"),
+      addVehicle(computer, "AC 456 DE"),
+    ]);
+
+    expect(statuses(responses)).toEqual([201, 409]);
+    expect(responses.find((response) => response.statusCode === 409)!.json()).toEqual({
+      code: "vehicleLimitReached",
+    });
+    expect(await readVehicleCount(accountId)).toEqual({ counter: 20, rows: 20 });
+    await expectConsistent(accountId);
+  });
+
+  it("con 5 vehículos, dos patentes distintas se agregan las dos al final, en el orden de sus id (CL15)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    await seedVehicles(accountId, 5);
+
+    const responses = await Promise.all([
+      addVehicle(phone, "AB 123 CD"),
+      addVehicle(computer, "AC 456 DE"),
+    ]);
+
+    expect(statuses(responses)).toEqual([201, 201]);
+    const added = responses
+      .map((response) => response.json<{ id: number; plate: string }>())
+      .toSorted((a, b) => a.id - b.id);
+    const { vehicles } = (await send(app, "GET", "/api/me", phone)).json<{
+      vehicles: { id: number; plate: string }[];
+    }>();
+    expect(vehicles).toHaveLength(7);
+    expect(vehicles.slice(5).map((item) => ({ id: item.id, plate: item.plate }))).toEqual(added);
+    await expectConsistent(accountId);
+  });
+
+  it("el mismo requestId desde los dos agrega uno solo y responde 201 y 200 con el mismo id (R4)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    const requestId = randomUUID();
+
+    const responses = await Promise.all([
+      addVehicle(phone, "AB 123 CD", requestId),
+      addVehicle(computer, "AB 123 CD", requestId),
+    ]);
+
+    expect(statuses(responses)).toEqual([200, 201]);
+    expect(responses[0].json()).toEqual(responses[1].json());
+    expect(await readVehicleCount(accountId)).toEqual({ counter: 1, rows: 1 });
+    await expectConsistent(accountId);
+  });
+
+  it("dos correcciones del mismo vehículo dejan una de las dos patentes completa (CL16)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+
+    const responses = await Promise.all([
+      send(app, "PATCH", `/api/vehicles/${vehicleId}`, phone, { plate: "AC 456 DE" }),
+      send(app, "PATCH", `/api/vehicles/${vehicleId}`, computer, { plate: "A 123 BCD" }),
+    ]);
+
+    expect(statuses(responses)).toEqual([200, 200]);
+    const saved = await runSql<{ plate: string }>("SELECT plate FROM vehicles WHERE id = $1", [
+      vehicleId,
+    ]);
+    expect(["AC 456 DE", "A 123 BCD"]).toContain(saved.rows[0]!.plate);
+    await expectConsistent(accountId);
+  });
+
+  it("una corrección y un alta a la misma patente: una sola lo consigue y la otra recibe plateTaken (CL16)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    const vehicleId = await seedVehicle(accountId, "A 123 BCD");
+
+    const responses = await Promise.all([
+      send(app, "PATCH", `/api/vehicles/${vehicleId}`, phone, { plate: "AB 123 CD" }),
+      addVehicle(computer, "AB 123 CD"),
+    ]);
+
+    const codes = statuses(responses);
+    expect(codes.filter((code) => code === 409)).toHaveLength(1);
+    expect(codes.filter((code) => code === 200 || code === 201)).toHaveLength(1);
+    expect(responses.find((response) => response.statusCode === 409)!.json()).toEqual({
+      code: "plateTaken",
+    });
+    const taken = await runSql("SELECT 1 FROM vehicles WHERE account_id = $1 AND plate = $2", [
+      accountId,
+      "AB 123 CD",
+    ]);
+    expect(taken.rows).toHaveLength(1);
+    await expectConsistent(accountId);
+  });
+
+  it("dos eliminaciones del mismo vehículo responden 204 y bajan el contador una vez (CL14)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    await seedVehicle(accountId, "A 123 BCD");
+
+    const responses = await Promise.all([
+      send(app, "DELETE", `/api/vehicles/${vehicleId}`, phone),
+      send(app, "DELETE", `/api/vehicles/${vehicleId}`, computer),
+    ]);
+
+    expect(statuses(responses)).toEqual([204, 204]);
+    expect(await readVehicleCount(accountId)).toEqual({ counter: 1, rows: 1 });
+    await expectConsistent(accountId);
+  });
+
+  it("un alta y la eliminación de otro vehículo a la vez dejan el contador bien", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+
+    const responses = await Promise.all([
+      addVehicle(phone, "A 123 BCD"),
+      send(app, "DELETE", `/api/vehicles/${vehicleId}`, computer),
+    ]);
+
+    expect(statuses(responses)).toEqual([201, 204]);
+    expect(await readVehicleCount(accountId)).toEqual({ counter: 1, rows: 1 });
+    await expectConsistent(accountId);
+  });
+
+  it("un service en cada vehículo desde cada dispositivo queda en su vehículo (escenario 4 de US6)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    const first = await seedVehicle(accountId, "AB 123 CD");
+    const second = await seedVehicle(accountId, "A 123 BCD");
+
+    const responses = await Promise.all([
+      send(app, "POST", `/api/vehicles/${first}/services`, phone, {
+        requestId: randomUUID(),
+        ...record(45000, "En AB 123 CD"),
+      }),
+      send(app, "POST", `/api/vehicles/${second}/services`, computer, {
+        requestId: randomUUID(),
+        ...record(46000, "En A 123 BCD"),
+      }),
+    ]);
+
+    expect(statuses(responses)).toEqual([201, 201]);
+    const [firstVehicle, secondVehicle] = await Promise.all([
+      send(app, "GET", `/api/vehicles/${first}`, phone),
+      send(app, "GET", `/api/vehicles/${second}`, phone),
+    ]);
+    expect(workDoneOf(firstVehicle)).toEqual(["En AB 123 CD"]);
+    expect(workDoneOf(secondVehicle)).toEqual(["En A 123 BCD"]);
+    await expectConsistent(accountId);
+  });
+
+  it("con A 123 BCD eliminado en el celular, la computadora recibe vehicleNotFound en todo y 204 al eliminarlo otra vez (CA15, CL6, CL14)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    await seedVehicle(accountId, "AB 123 CD");
+    const vehicleId = await seedVehicle(accountId, "A 123 BCD");
+    await seedServices(vehicleId, 1);
+    const serviceId = await firstServiceId(vehicleId);
+    await send(app, "DELETE", `/api/vehicles/${vehicleId}`, phone);
+
+    const responses = await Promise.all([
+      send(app, "POST", `/api/vehicles/${vehicleId}/services`, computer, {
+        requestId: randomUUID(),
+        ...record(47000, "Computadora"),
+      }),
+      send(
+        app,
+        "PUT",
+        `/api/vehicles/${vehicleId}/services/${serviceId}`,
+        computer,
+        record(47000, "x")
+      ),
+      send(app, "DELETE", `/api/vehicles/${vehicleId}/services/${serviceId}`, computer),
+      send(app, "PATCH", `/api/vehicles/${vehicleId}`, computer, { plate: "AC 456 DE" }),
+      send(app, "GET", `/api/vehicles/${vehicleId}`, computer),
+    ]);
+    const again = await send(app, "DELETE", `/api/vehicles/${vehicleId}`, computer);
+
+    expect(responses.map((response) => response.statusCode)).toEqual([404, 404, 404, 404, 404]);
+    expect(responses.map((response) => response.json<{ code: string }>())).toEqual(
+      Array.from({ length: 5 }, () => ({ code: "vehicleNotFound" }))
+    );
+    expect(again.statusCode).toBe(204);
+    expect(await readVehicleCount(accountId)).toEqual({ counter: 1, rows: 1 });
+    await expectConsistent(accountId);
+  });
+
+  it("eliminar la cuenta y uno de sus vehículos a la vez no deja nada a medias (R5)", async () => {
+    const passwordHash = await PasswordService.hash("auto1234");
+    const accountId = await seedAccount({ email: "ana@mail.com", passwordHash });
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    await seedVehicle(accountId, "A 123 BCD");
+    await seedServices(vehicleId, 2);
+    const phone = sessionCookie(await seedSession(accountId));
+    const computer = sessionCookie(await seedSession(accountId));
+
+    await Promise.all([
+      send(app, "POST", "/api/me/deletion", phone, { password: "auto1234" }),
+      send(app, "DELETE", `/api/vehicles/${vehicleId}`, computer),
+    ]);
+
+    const account = await runSql("SELECT 1 FROM accounts WHERE id = $1", [accountId]);
+    if (account.rows.length > 0) await expectConsistent(accountId);
+    else {
+      const left = await runSql("SELECT 1 FROM vehicles WHERE account_id = $1", [accountId]);
+      expect(left.rows).toEqual([]);
+    }
   });
 });

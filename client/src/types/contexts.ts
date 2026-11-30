@@ -1,9 +1,23 @@
-import type { NoticeKey, ServiceRecordData, Vehicle } from "@/types/app";
+import type { NoticeKey, ServiceRecordData, Vehicle, VehicleSummary } from "@/types/app";
 import type { SessionStatus } from "@/types/states";
 
-export type ActionFailure = "network" | "sessionClosed" | "vehicleNotFound" | "serviceNotFound";
+export type ActionFailure =
+  | "network"
+  | "sessionClosed"
+  | "vehicleNotFound"
+  | "serviceNotFound"
+  | "plateTaken"
+  | "vehicleLimitReached";
 
 export type ActionResult = { ok: true } | { ok: false; reason: ActionFailure };
+
+export type ListResult = { ok: true } | { ok: false; reason: "network" | "sessionClosed" };
+
+export type OpenResult =
+  { ok: true } | { ok: false; reason: "network" | "sessionClosed" | "vehicleNotFound" };
+
+export type AddVehicleResult =
+  { ok: true; vehicleId: number } | { ok: false; reason: ActionFailure };
 
 export type LatestResult =
   | { ok: true; vehicle: Vehicle }
@@ -12,11 +26,15 @@ export type LatestResult =
 export interface GuanteraContext {
   status: SessionStatus;
   email: string | null;
+  vehicles: VehicleSummary[];
   vehicle: Vehicle | null;
   signOutNotice: NoticeKey | null;
   reload: () => Promise<void>;
   endSession: (notice: NoticeKey | null) => void;
-  registerPlate: (plate: string) => Promise<ActionResult>;
+  enterMyVehicles: () => Promise<ListResult>;
+  discardFreshList: () => void;
+  openVehicle: (vehicleId: number) => Promise<OpenResult>;
+  addVehicle: (requestId: string, plate: string) => Promise<AddVehicleResult>;
   updatePlate: (plate: string) => Promise<ActionResult>;
   deleteVehicle: () => Promise<ActionResult>;
   addRecord: (requestId: string, record: ServiceRecordData) => Promise<ActionResult>;

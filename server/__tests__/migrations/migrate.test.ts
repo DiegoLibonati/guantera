@@ -1,10 +1,30 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+
+import type { Queryable } from "@/types/db";
+
+import Db from "@/configs/db.config";
 
 import Migrator from "@/migrations/migrate";
 
 import { runSql } from "@tests/__mocks__/db.mock";
+
+const MIGRATIONS = path.resolve(process.cwd(), "migrations");
+
+const readMigration = (name: string): Promise<string> =>
+  readFile(path.join(MIGRATIONS, name), "utf8");
+
+const expectSqlError = async (
+  tx: Queryable,
+  text: string,
+  values: readonly unknown[],
+  code: string
+): Promise<void> => {
+  await tx.query("SAVEPOINT intento");
+  await expect(tx.query(text, values)).rejects.toMatchObject({ code });
+  await tx.query("ROLLBACK TO SAVEPOINT intento");
+};
 
 describe("Migrator.migrate", () => {
   it("no aplica nada si ya está todo aplicado", async () => {
@@ -15,8 +35,126 @@ describe("Migrator.migrate", () => {
     const result = await runSql<{ name: string }>("SELECT name FROM schema_migrations");
 
     expect(result.rows.map((row) => row.name)).toEqual(
-      expect.arrayContaining(["0001_init.sql", "0002_email_sends_kind.sql"])
+      expect.arrayContaining([
+        "0001_init.sql",
+        "0002_email_sends_kind.sql",
+        "0003_varios_vehiculos.sql",
+      ])
     );
+  });
+
+  it("deja vehicles con una patente por cuenta y un requestId por cuenta, sin el máximo de uno (RN1, RN2)", async () => {
+    const result = await runSql<{ conname: string }>(
+      "SELECT conname FROM pg_constraint WHERE conrelid = 'vehicles'::regclass AND contype = 'u' ORDER BY conname"
+    );
+
+    expect(result.rows.map((row) => row.conname)).toEqual([
+      "vehicles_account_id_plate_key",
+      "vehicles_account_id_request_id_key",
+    ]);
+  });
+
+  it("suma vehicles.request_id y accounts.vehicle_count con sus tipos", async () => {
+    const result = await runSql<{
+      table_name: string;
+      column_name: string;
+      data_type: string;
+      is_nullable: string;
+      column_default: string | null;
+    }>(
+      `SELECT table_name, column_name, data_type, is_nullable, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND ((table_name = 'vehicles' AND column_name = 'request_id')
+          OR (table_name = 'accounts' AND column_name = 'vehicle_count'))
+      ORDER BY table_name`
+    );
+
+    expect(result.rows).toEqual([
+      {
+        table_name: "accounts",
+        column_name: "vehicle_count",
+        data_type: "smallint",
+        is_nullable: "NO",
+        column_default: "0",
+      },
+      {
+        table_name: "vehicles",
+        column_name: "request_id",
+        data_type: "uuid",
+        is_nullable: "NO",
+        column_default: null,
+      },
+    ]);
+  });
+
+  it("pasa una base de v2 a 0003 sin perder el vehículo ni sus services (FR-011, SC-007)", async () => {
+    const [init, kind, multiple] = await Promise.all([
+      readMigration("0001_init.sql"),
+      readMigration("0002_email_sends_kind.sql"),
+      readMigration("0003_varios_vehiculos.sql"),
+    ]);
+
+    await Db.transaction(async (tx) => {
+      await tx.query("CREATE SCHEMA migracion_v2");
+      await tx.query("SET LOCAL search_path TO migracion_v2");
+      await tx.query(init);
+      await tx.query(kind);
+      const accounts = await tx.query<{ id: string; email: string }>(
+        "INSERT INTO accounts (email, password_hash, confirmed_at) VALUES ('ana@mail.com', 'x', now()), ('juan@mail.com', 'x', now()) RETURNING id, email"
+      );
+      const ana = accounts.rows.find((row) => row.email === "ana@mail.com")!.id;
+      const juan = accounts.rows.find((row) => row.email === "juan@mail.com")!.id;
+      const vehicle = await tx.query<{ id: number }>(
+        "INSERT INTO vehicles (account_id, plate) VALUES ($1, 'AB 123 CD') RETURNING id",
+        [ana]
+      );
+      const vehicleId = vehicle.rows[0]!.id;
+      const services = await tx.query<{ id: number }>(
+        "INSERT INTO services (vehicle_id, request_id, date, km, work_done) SELECT $1, gen_random_uuid(), DATE '2020-01-01' + i, i * 1000, 'Service ' || i FROM generate_series(1, 3) AS i RETURNING id",
+        [vehicleId]
+      );
+      const serviceIds = services.rows.map((row) => row.id).toSorted((a, b) => a - b);
+
+      await tx.query(multiple);
+
+      const counts = await tx.query<{ id: string; vehicle_count: number }>(
+        "SELECT id, vehicle_count FROM accounts"
+      );
+      expect(counts.rows.find((row) => row.id === ana)!.vehicle_count).toBe(1);
+      expect(counts.rows.find((row) => row.id === juan)!.vehicle_count).toBe(0);
+      const migrated = await tx.query<{ id: number; plate: string; has_request: boolean }>(
+        "SELECT id, plate, request_id IS NOT NULL AS has_request FROM vehicles"
+      );
+      expect(migrated.rows).toEqual([{ id: vehicleId, plate: "AB 123 CD", has_request: true }]);
+      const kept = await tx.query<{ id: number; vehicle_id: number }>(
+        "SELECT id, vehicle_id FROM services ORDER BY id"
+      );
+      expect(kept.rows).toEqual(serviceIds.map((id) => ({ id, vehicle_id: vehicleId })));
+      const second = await tx.query(
+        "INSERT INTO vehicles (account_id, plate, request_id) VALUES ($1, 'AC 456 DE', gen_random_uuid()) RETURNING id",
+        [ana]
+      );
+      expect(second.rows).toHaveLength(1);
+      await expectSqlError(
+        tx,
+        "INSERT INTO vehicles (account_id, plate, request_id) VALUES ($1, 'AB 123 CD', gen_random_uuid())",
+        [ana],
+        "23505"
+      );
+      await expectSqlError(
+        tx,
+        "UPDATE accounts SET vehicle_count = 21 WHERE id = $1",
+        [ana],
+        "23514"
+      );
+      return { commit: false, value: undefined };
+    });
+
+    const leftover = await runSql(
+      "SELECT 1 FROM information_schema.schemata WHERE schema_name = 'migracion_v2'"
+    );
+    expect(leftover.rows).toEqual([]);
   });
 
   it("deja email_sends con una fila por email y tipo de email", async () => {

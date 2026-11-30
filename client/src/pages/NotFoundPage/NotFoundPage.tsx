@@ -24,12 +24,12 @@ const NotFoundPage = (): JSX.Element => {
       </h1>
       <div className="not-found-page__actions">
         <Action
-          id="not-found-home"
+          id="not-found-back"
           onClick={() => {
             void navigate("/", { replace: true });
           }}
         >
-          {texts.goHome}
+          {texts.backToMyVehicles}
         </Action>
       </div>
     </main>

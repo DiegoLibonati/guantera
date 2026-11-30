@@ -1,23 +1,23 @@
-.home-page {
+.vehicle-page {
   display: grid;
   gap: var(--spacing-lg);
 }
 
-.home-page__title {
+.vehicle-page__title {
   font-size: var(--font-size-xl);
 }
 
-.home-page__actions {
+.vehicle-page__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-sm);
 }
 
-.home-page__list {
+.vehicle-page__list {
   display: grid;
   gap: var(--spacing-md);
 }
 
-.home-page__alert {
+.vehicle-page__alert {
   color: var(--color-error);
 }

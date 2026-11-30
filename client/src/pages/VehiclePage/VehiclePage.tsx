@@ -10,10 +10,10 @@ import type { DownloadStatus } from "@/types/states";
 import Action from "@/components/Action/Action";
 import ConfirmDialog from "@/components/ConfirmDialog/ConfirmDialog";
 import ServiceRecordItem from "@/components/ServiceRecordItem/ServiceRecordItem";
-import SessionBar from "@/components/SessionBar/SessionBar";
 
 import { useArrivalNotice } from "@/hooks/useArrivalNotice";
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
+import { useRouter } from "@/hooks/useRouter";
 
 import { buildLogbookContent } from "@/helpers/buildLogbookContent";
 import { formatDate } from "@/helpers/formatDate";
@@ -26,7 +26,7 @@ import DownloadService from "@/services/downloadService";
 import { texts } from "@/constants/texts";
 import { PDF_PRELOAD_FALLBACK_MS } from "@/constants/vars";
 
-import "@/pages/HomePage/HomePage.css";
+import "@/pages/VehiclePage/VehiclePage.css";
 
 const loadLogbookPdfService = (): Promise<typeof LogbookPdfServiceModule> =>
   import("@/services/logbookPdfService").then((module) => module.default);
@@ -38,9 +38,10 @@ const waitForPaint = (): Promise<void> =>
     });
   });
 
-const HomePage = (): JSX.Element | null => {
+const VehiclePage = (): JSX.Element | null => {
   const { vehicle, deleteRecord, deleteVehicle, fetchLatest } = useGuanteraContext();
   const navigate = useNavigate();
+  const { goBack } = useRouter();
   const { notice, clearNotice } = useArrivalNotice();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [status, setStatus] = useState<DownloadStatus>("idle");
@@ -79,7 +80,7 @@ const HomePage = (): JSX.Element | null => {
     pendingFocusRef.current = null;
   }, [recordToDelete, vehicleDialogOpen]);
 
-  const goToPlateWithNotice = (): void => {
+  const goToMyVehiclesWithNotice = (): void => {
     const state: RouteState = { notice: "vehicleDeletedElsewhere" };
     void navigate("/", { replace: true, state });
   };
@@ -100,7 +101,7 @@ const HomePage = (): JSX.Element | null => {
       const latest = await fetchLatest();
       if (!latest.ok) {
         setStatus(latest.reason === "network" ? "error" : "idle");
-        if (latest.reason === "vehicleNotFound") goToPlateWithNotice();
+        if (latest.reason === "vehicleNotFound") goToMyVehiclesWithNotice();
         return;
       }
       if (latest.vehicle.records.length === 0) {
@@ -146,7 +147,7 @@ const HomePage = (): JSX.Element | null => {
       pendingFocusRef.current = headingRef.current;
       setSaveError(false);
     } else if (outcome.reason === "vehicleNotFound") {
-      goToPlateWithNotice();
+      goToMyVehiclesWithNotice();
     } else {
       focusOpenerAfterClose();
       setSaveError(outcome.reason === "network");
@@ -169,7 +170,11 @@ const HomePage = (): JSX.Element | null => {
     clearNotice();
     const outcome = await deleteVehicle();
     stopDeleting();
-    if (!outcome.ok && outcome.reason === "network") {
+    if (outcome.ok) {
+      void navigate("/", { replace: true });
+      return;
+    }
+    if (outcome.reason === "network") {
       focusOpenerAfterClose();
       setSaveError(true);
     }
@@ -186,16 +191,23 @@ const HomePage = (): JSX.Element | null => {
   if (!vehicle) return null;
 
   return (
-    <main className="home-page">
-      <h1 ref={headingRef} tabIndex={-1} className="home-page__title">
+    <main className="vehicle-page">
+      <h1 ref={headingRef} tabIndex={-1} className="vehicle-page__title">
         {vehicle.plate}
       </h1>
-      <SessionBar />
-      <div className="home-page__actions">
+      <div className="vehicle-page__actions">
+        <Action
+          id="back-to-my-vehicles"
+          onClick={() => {
+            goBack();
+          }}
+        >
+          {texts.backToMyVehicles}
+        </Action>
         <Action
           id="add-record"
           onClick={() => {
-            void navigate("/services/nuevo");
+            void navigate(`/vehiculos/${vehicle.id}/services/nuevo`);
           }}
         >
           {texts.addRecord}
@@ -212,7 +224,7 @@ const HomePage = (): JSX.Element | null => {
         <Action
           id="edit-plate"
           onClick={() => {
-            void navigate("/patente/corregir");
+            void navigate(`/vehiculos/${vehicle.id}/patente/corregir`);
           }}
         >
           {texts.editPlate}
@@ -221,17 +233,17 @@ const HomePage = (): JSX.Element | null => {
           {texts.deleteVehicle}
         </Action>
       </div>
-      <p role="status" id="download-status" className="home-page__status">
+      <p role="status" id="download-status" className="vehicle-page__status">
         {statusText}
       </p>
       {vehicle.records.length > 0 ? (
-        <ul className="home-page__list">
+        <ul className="vehicle-page__list">
           {sortServiceRecords.sortServiceRecordsForList(vehicle.records).map((record) => (
             <ServiceRecordItem
               key={record.id}
               record={record}
               onEdit={() => {
-                void navigate(`/services/${record.id}/editar`);
+                void navigate(`/vehiculos/${vehicle.id}/services/${record.id}/editar`);
               }}
               onDelete={(opener) => {
                 openerRef.current = opener;
@@ -241,9 +253,9 @@ const HomePage = (): JSX.Element | null => {
           ))}
         </ul>
       ) : (
-        <p className="home-page__empty">{texts.emptyList}</p>
+        <p className="vehicle-page__empty">{texts.emptyList}</p>
       )}
-      <div role="alert" className="home-page__alert">
+      <div role="alert" className="vehicle-page__alert">
         {saveError
           ? texts.saveError
           : notice === "serviceDeletedElsewhere"
@@ -281,4 +293,4 @@ const HomePage = (): JSX.Element | null => {
   );
 };
 
-export default HomePage;
+export default VehiclePage;

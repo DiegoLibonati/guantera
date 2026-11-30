@@ -17,6 +17,7 @@ import { env } from "@/configs/env.config";
 import { countQueries, resetDatabase, runSql } from "@tests/__mocks__/db.mock";
 import { send } from "@tests/__mocks__/inject.mock";
 import {
+  readVehicleCount,
   seedAccount,
   seedServices,
   seedSession,
@@ -99,6 +100,26 @@ describe("POST /api/me/deletion", () => {
     expect(await events()).toEqual(["account_deleted"]);
   });
 
+  it("con 3 vehículos borra todos sus vehículos y services, y la cuenta de Juan sigue igual (FR-010)", async () => {
+    const { accountId, cookie } = await seedFullAccount();
+    await seedServices(await seedVehicle(accountId, "A 123 BCD"), 2);
+    await seedVehicle(accountId, "123 ABC");
+    const juan = await seedAccount({ email: "juan@mail.com" });
+    const juanVehicle = await seedVehicle(juan, "AB 123 CD");
+    await seedServices(juanVehicle, 4);
+
+    const response = await deleteAccount(cookie, "auto1234");
+
+    expect(response.statusCode).toBe(204);
+    const anaVehicles = await runSql("SELECT 1 FROM vehicles WHERE account_id = $1", [accountId]);
+    expect(anaVehicles.rows).toEqual([]);
+    const services = await runSql<{ vehicle_id: number; count: number }>(
+      "SELECT vehicle_id, count(*)::int AS count FROM services GROUP BY vehicle_id"
+    );
+    expect(services.rows).toEqual([{ vehicle_id: juanVehicle, count: 4 }]);
+    expect(await readVehicleCount(juan)).toEqual({ counter: 1, rows: 1 });
+  });
+
   it("deja libre el email: no entra con la cuenta borrada y se puede crear otra sin datos", async () => {
     const { cookie } = await seedFullAccount();
     await deleteAccount(cookie, "auto1234");
@@ -123,7 +144,7 @@ describe("POST /api/me/deletion", () => {
     expect(created.statusCode).toBe(201);
     expect((await send(app, "GET", "/api/me", newCookie)).json()).toEqual({
       email: "ana@mail.com",
-      vehicle: null,
+      vehicles: [],
     });
   });
 

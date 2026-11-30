@@ -34,6 +34,9 @@ export const texts = {
   accountDeleted: "Tu cuenta fue eliminada.",
   serviceDeletedElsewhere: "Este service fue eliminado desde otro dispositivo.",
   vehicleDeletedElsewhere: "Este vehículo fue eliminado desde otro dispositivo.",
+  noVehicles: "Todavía no agregaste ningún vehículo.",
+  vehicleLimitReached: "Llegaste al máximo de 20 vehículos.",
+  plateTaken: "Ya tenés un vehículo con esa patente.",
   saveError: "No se pudo guardar. Revisá tu conexión e intentá de nuevo.",
   loadError: "No se pudo cargar. Revisá tu conexión e intentá de nuevo.",
   downloadError: "No se pudo descargar la libreta. Revisá tu conexión e intentá de nuevo.",
@@ -42,7 +45,7 @@ export const texts = {
   privacyNotice:
     "Usamos tu email solo para tu cuenta y para mandarte los enlaces de Guantera. Podés eliminar tu cuenta cuando quieras.",
   deleteAccountQuestion:
-    "¿Eliminar tu cuenta? Se borran tu email, el vehículo y todos sus services. No se puede deshacer. Si querés una copia, descargá la libreta antes.",
+    "¿Eliminar tu cuenta? Se borran tu email, tus vehículos y todos sus services. No se puede deshacer. Si querés una copia, descargá la libreta de cada vehículo antes.",
 
   saving: "Guardando…",
   signingIn: "Entrando…",
@@ -53,8 +56,12 @@ export const texts = {
 
   appName: "Guantera",
   logbookSubtitle: "Libreta de services",
-  plateTitle: "Ingresá la patente de tu vehículo",
   plateLabel: "Patente",
+  myVehiclesTitle: "Mis vehículos",
+  addVehicle: "Agregar vehículo",
+  backToMyVehicles: "Volver a Mis vehículos",
+  vehicleOneRecord: "1 service",
+  vehicleNoRecords: "Sin services",
   save: "Guardar",
   cancel: "Cancelar",
   edit: "Editar",
@@ -94,7 +101,6 @@ export const texts = {
   requestAnotherLink: "Pedir otro enlace",
   signIn: "Iniciar sesión",
   retry: "Reintentar",
-  goHome: "Ir al inicio",
   logout: "Cerrar sesión",
   show: "Mostrar",
   hide: "Ocultar",
@@ -118,4 +124,6 @@ export const texts = {
   signedInAs: (email: string): string => `Entraste como ${email}`,
   deleteVehicleQuestion: (plate: string): string =>
     `¿Eliminar el vehículo ${plate} y todos sus services? No se puede deshacer. Si querés una copia, descargá la libreta antes.`,
+  vehicleItem: (plate: string, count: string): string => `${plate} · ${count}`,
+  vehicleRecordCount: (n: string): string => `${n} services`,
 } as const;

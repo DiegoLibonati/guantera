@@ -42,10 +42,35 @@ export const seedAccountWithSession = async (email: string): Promise<AccountWith
 
 export const seedVehicle = async (accountId: string, plate: string): Promise<number> => {
   const result = await runSql<{ id: number }>(
-    "INSERT INTO vehicles (account_id, plate) VALUES ($1, $2) RETURNING id",
+    "WITH a AS (UPDATE accounts SET vehicle_count = vehicle_count + 1 WHERE id = $1 RETURNING id) INSERT INTO vehicles (account_id, plate, request_id) SELECT id, $2, gen_random_uuid() FROM a RETURNING id",
     [accountId, plate]
   );
   return result.rows[0]!.id;
+};
+
+export const seedVehicles = async (accountId: string, count: number): Promise<number[]> => {
+  const result = await runSql<{ id: number }>(
+    "WITH a AS (UPDATE accounts SET vehicle_count = vehicle_count + $2::int WHERE id = $1 RETURNING id) INSERT INTO vehicles (account_id, plate, request_id) SELECT a.id, chr(65 + i) || 'Z ' || lpad(i::text, 3, '0') || ' ZZ', gen_random_uuid() FROM a CROSS JOIN generate_series(0, $2::int - 1) AS i ORDER BY i RETURNING id",
+    [accountId, count]
+  );
+  return result.rows.map((row) => row.id).toSorted((a, b) => a - b);
+};
+
+export const seedServicesInAccount = async (accountId: string, count: number): Promise<void> => {
+  await runSql(
+    "INSERT INTO services (vehicle_id, request_id, date, km, work_done, cost_cents) SELECT v.id, gen_random_uuid(), DATE '2020-01-01' + i, i * 1000, 'Service ' || i, i * 100 FROM vehicles v CROSS JOIN generate_series(1, $2::int) AS i WHERE v.account_id = $1",
+    [accountId, count]
+  );
+};
+
+export const readVehicleCount = async (
+  accountId: string
+): Promise<{ counter: number; rows: number }> => {
+  const result = await runSql<{ counter: number; rows: number }>(
+    "SELECT a.vehicle_count::int AS counter, (SELECT count(*)::int FROM vehicles v WHERE v.account_id = a.id) AS rows FROM accounts a WHERE a.id = $1",
+    [accountId]
+  );
+  return result.rows[0]!;
 };
 
 export const seedServices = async (vehicleId: number, count: number): Promise<void> => {

@@ -1,5 +1,5 @@
 import type { ApiErrorBody, ApiResult } from "@/types/api";
-import type { Me, ServiceRecord, Vehicle } from "@/types/app";
+import type { Me, ServiceRecord, Vehicle, VehicleSummary } from "@/types/app";
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -42,9 +42,33 @@ export const createMockEmptyVehicle = (): Vehicle => ({
   records: [],
 });
 
-export const createMockMe = (vehicle: Vehicle | null = createMockVehicle()): Me => ({
+export const createMockVehicleSummary = (
+  overrides: Partial<VehicleSummary> = {}
+): VehicleSummary => ({
+  id: 42,
+  plate: "AB 123 CD",
+  recordCount: 3,
+  ...overrides,
+});
+
+export const createMockVehicleSummaries = (): VehicleSummary[] => [
+  createMockVehicleSummary(),
+  createMockVehicleSummary({ id: 57, plate: "A 123 BCD", recordCount: 0 }),
+  createMockVehicleSummary({ id: 61, plate: "123 ABC", recordCount: 1 }),
+];
+
+export const createMockFullVehicleList = (): VehicleSummary[] =>
+  Array.from({ length: 20 }, (_, index) =>
+    createMockVehicleSummary({
+      id: index + 1,
+      plate: `${String.fromCharCode(65 + index)}Z ${String(index).padStart(3, "0")} ZZ`,
+      recordCount: 0,
+    })
+  );
+
+export const createMockMe = (vehicles: VehicleSummary[] = createMockVehicleSummaries()): Me => ({
   email: "ana@mail.com",
-  vehicle,
+  vehicles,
 });
 
 export const apiOk = <T>(data: T, status = 200): ApiResult<T> => ({ ok: true, status, data });

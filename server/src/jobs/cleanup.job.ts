@@ -2,6 +2,7 @@ import type { FastifyBaseLogger } from "fastify";
 
 import CleanupService from "@/services/cleanup.service";
 
+import { MESSAGES } from "@/constants/messages.constant";
 import { CLEANUP_INTERVAL_MS } from "@/constants/vars.constant";
 
 type JobLogger = Pick<FastifyBaseLogger, "warn">;
@@ -14,7 +15,7 @@ const tick = (log: JobLogger): void => {
   running = true;
   CleanupService.run()
     .catch((error: unknown) => {
-      log.warn({ err: error }, "La limpieza periódica falló.");
+      log.warn({ err: error }, MESSAGES.cleanupFailed);
     })
     .finally(() => {
       running = false;
