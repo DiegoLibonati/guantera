@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Especificación: Guantera v3. Una cuenta puede tener varios vehículos y pasar de uno a otro. Cada vehículo sigue teniendo sus propios services y su propia libreta. Incluye objetivo, usuarios, HU1–HU5, RF1–RF7, RN1–RN5, CA1–CA17, CL1–CL8, los cambios sobre v1 y v2 y lo que queda fuera de alcance."
 

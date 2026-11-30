@@ -523,6 +523,58 @@ Siguen todas las [reglas de la lista de v2](../002-cuentas-sincronizacion/tasks.
 
   En ese mismo paso, actualizar `specs/README.md`: la fila de 003 (número, nombre, qué aporta, estado y rama), las filas de 001 y 002 si cambia su estado, las notas `001 -> 003` y `002 -> 003`, y el fuera de alcance acumulado.
 
+**Cierre (2026-11-29)**: el dueño dio por terminada esta spec, después del merge a `main` (PR #6), en la rama `003-varios-vehiculos-cierre`. Antes, un agente probó en Chrome de escritorio todo lo que se puede probar ahí. T077–T089 quedan sin marcar: lo que necesita al dueño, dispositivos reales o producción pasa a la próxima spec (lista de abajo), junto con el bug que anota T076.
+
+- **Ya verificado por un agente en Chrome de escritorio**, además de T071, T075 y T076. Se usó `dev.docker-compose.yml`, Mailpit, dos cuentas de prueba nuevas y, como "otro dispositivo", una segunda pestaña con la misma sesión o `curl` con su propia sesión:
+  - **V2**:
+    - CL11: "AD 789 EF · 1.000 services", y la lista abre con los 1.000 en orden;
+    - CL20: con la sesión de hace 31 días y un vehículo abierto, Guardar un service lleva a Iniciá sesión con "Tu sesión se cerró. Iniciá sesión de nuevo.", el service no se guarda y después de entrar se ve "Mis vehículos";
+    - CL17: sin conexión al entrar a "Mis vehículos" (ver V7).
+  - **V4**, escenarios 1 a 3, con las libretas leídas con pdf-lib sin guardar el archivo:
+    - `guantera-AB123CD.pdf`: 4 hojas A5;
+    - `guantera-A123BCD.pdf`: 3 hojas;
+    - cada una con su patente, "3 services registrados" o "2 services registrados" y solo sus services, y "—" donde no hay costo;
+    - sin services, "Todavía no cargaste ningún service." y no se descarga nada.
+  - **V5**:
+    - escenario 3: corregido el primero, sigue primero, y al actualizar su pantalla sigue en la misma dirección con sus services;
+    - escenario 4: el texto exacto de la confirmación, con el foco en Cancelar; Cancelar no cambia nada y devuelve el foco al botón;
+    - escenarios 5 y 6 (CL7);
+    - escenario 7: la dirección del vehículo eliminado da "No encontramos lo que buscás."; agregado otra vez, queda al final con otra dirección, y Atrás desde él vuelve a la lista;
+    - escenario 9: el texto de Eliminar cuenta; con la contraseña incorrecta, "La contraseña es incorrecta." con `aria-invalid` y el foco en el campo; con la correcta, "Tu cuenta fue eliminada.";
+    - escenario 10: la cuenta creada y confirmada otra vez con el mismo email empieza sin vehículos.
+  - **V6**:
+    - escenario 5 con Corregir patente y con Descargar libreta: "Este vehículo fue eliminado desde otro dispositivo.", nada guardado ni descargado, y la lista ya sin el vehículo;
+    - escenarios 6, 7 y 8 (CL21), CL16 (la patente que agregó la otra pestaña da "Ya tenés un vehículo con esa patente." al corregir) y CL22;
+    - escenarios 1 y 3, con dos pedidos a la vez desde el navegador: la misma patente da `201` y `409 plateTaken`, y dos patentes distintas dan `201` las dos. El 2 y el 4 los cubre T058.
+  - **V7**, con la red lenta simulada con `docker pause` del server y sin conexión con `docker stop`, como en 002:
+    - "Cargando…" en "Mis vehículos";
+    - "Guardando…" con `aria-disabled`: tres toques agregan un solo vehículo;
+    - "No se pudo guardar…" con la patente escrita;
+    - "No se pudo cargar…" con Reintentar en "Mis vehículos" y en la pantalla del vehículo, y Reintentar anda cuando vuelve el server.
+  - **V9, la parte de desarrollo**:
+    - los 117 pedidos van al origen de Guantera;
+    - pdf-lib queda en su chunk, que la pantalla del vehículo precarga cuando el navegador está libre (como decidió 002);
+    - la consola no tiene errores.
+  - **V11 (a) parcial**, solo con el teclado: Agregar vehículo, la patente con Enter, Volver a Mis vehículos, abrir el vehículo y Eliminar vehículo. Enter abre la confirmación, Esc la cierra y devuelve el foco, y Shift+Tab y Enter eliminan. Cada control alcanzado con Tab muestra el contorno de 3 px.
+  - **V13 en desarrollo**, con los cambios de la tabla de quickstart.md:
+    - crear la cuenta con `" V3-Cierre-A@guantera.test "`, confirmarla por Mailpit (asunto, remitente y texto) y llegar a "Mis vehículos";
+    - cargar un service desde la pantalla, editarlo y eliminarlo;
+    - CL7 con `#/vehiculos/<id>/services/999999/editar`, con el service de otra cuenta y con el vehículo de otra cuenta. Una ruta desconocida debajo de un vehículo lleva a `#/`, como dice contracts/ui.md;
+    - recuperar la contraseña: el mensaje de RN4, el email, la contraseña nueva y la sesión del otro dispositivo cerrada (`sessionClosed`); la contraseña anterior se rechaza;
+    - Cerrar sesión desde "Mis vehículos" sin confirmación, y Atrás no muestra datos;
+    - el bloqueo al sexto intento con un email sin cuenta.
+- **Bug sin corregir, pasa a la próxima spec**: el de T076, que se volvió a reproducir en este recorrido. Después de "Este service fue eliminado desde otro dispositivo.", Volver a Mis vehículos necesita dos toques (FR-005 pide uno). Corregirlo cambia contracts/ui.md y R9 de research.md, así que lo decide el dueño.
+- **Pasa a la próxima spec**:
+  - T069: `nplus1 scan` no ve las rutas con `prefix: "/api"`;
+  - V1–V8 en el celular de referencia y en la computadora, con dos dispositivos reales y toques a la vez, y V7 con el throttling real de DevTools ("Slow 4G" y "Offline"), que corta en el navegador y no en el server (T077);
+  - V13 en el celular y en la computadora, con el contenido completo de las libretas de 0, 1, 3 y 100 services (T078, incluye T096 de v1);
+  - las verificaciones en el entorno de producción: V9 de v2 (T079), V10 de v2 con el SMTP real en Gmail y Outlook (T080), V9 en el celular de referencia con 4G (T081), la prueba de carga (T082), la restauración de copias con V12 (T083), Uptime Kuma (T084) y el registro de actividad con las IPs reales (T085);
+  - el resto de V11: el teclado con el máximo de 20 y la patente repetida, TalkBack, VoiceOver, el zoom del navegador al 200 %, los gestores de contraseñas, Lighthouse y la comprobación de T178 de v2 en el celular, Safari y Firefox (T086);
+  - las libretas en otros dispositivos y navegadores (T087);
+  - la revisión legal de FR-011 de v2 (T088);
+  - la comprobación de T004 de v2 al commitear (T089).
+- **Para mirar en la próxima spec** (sigue de 002): las pantallas Cargando… y "No se pudo cargar…" de `AccountRoute` y `VehicleRoute` no tienen `<h1>`. La spec no lo pide, pero Lighthouse puede marcarlo.
+
 ---
 
 ## Dependencies & Execution Order
