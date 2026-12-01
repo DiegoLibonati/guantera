@@ -28,6 +28,9 @@ Todas las medidas en px de esta spec corresponden al tamaño de letra normal del
 - Q: En el celular, un toque en el campo Fecha no puede abrir a la vez el teclado numérico y el calendario. ¿Cómo se abre el calendario? → A: En el celular, el campo muestra la fecha como DD/MM/AAAA y al tocarlo se abre el calendario del dispositivo, sin teclado. En la computadora se escribe como hoy. Se quitan el teclado numérico y las barras automáticas, que solo hacían falta para escribir en el celular. Queda en RN6 y CL19.
 - Q: (durante `/speckit-clarify`) En el celular, ¿las confirmaciones para eliminar un service o un vehículo se abren a pantalla completa, como las ventanas, o como una tarjeta centrada sobre el fondo oscurecido? → A: Como una tarjeta centrada sobre el fondo oscurecido, a 16 px de los bordes, con los botones apilados a todo el ancho de la tarjeta: la acción arriba y "Cancelar" abajo. Es corta, y deja ver sobre qué service o vehículo se pregunta. Las ventanas de FR-005, incluida "Eliminar tu cuenta", siguen a pantalla completa. Queda en RN8.
 - Q: (durante `/speckit-clarify`) Con una confirmación para eliminar abierta, ¿qué pasa al tocar Atrás en el navegador o en el celular? → A: Atrás cierra la confirmación sin eliminar nada, y se sigue en la misma pantalla, igual que con las ventanas. La confirmación no tiene dirección propia: al actualizar la pantalla, desaparece. Queda en RN8 y CL28.
+- Q: (durante `/speckit-plan`) RN1 dice que los enlaces siempre van subrayados, pero "Guantera" del encabezado es un enlace con estilo propio. ¿Va subrayado? → A: No. Es el nombre de la aplicación: se subraya solo al pasar el mouse y tiene el anillo de foco con Tab. Queda en RN1.
+- Q: (durante `/speckit-plan`) Dentro del filtro por año cerrado y de la búsqueda, el navegador dibuja una flecha y una cruz para borrar. ¿Se dejan? → A: La flecha del filtro sí, dibujada por el navegador en el color del texto, porque avisa que es una lista. La cruz de la búsqueda no: es un gris fuera de RN1, y "Limpiar filtros" ya vacía la búsqueda. Queda en RN6.
+- Q: (durante `/speckit-plan`) En v1 la letra raíz quedó fija en 16 px, y así la opción de tamaño de letra del navegador no cambia nada. ¿Se cambia para cumplir RN2 y CA9? → A: Sí. Con la letra normal sigue siendo de 16 px, y crece con la del navegador. Queda en RN2.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -373,11 +376,11 @@ Solo modo claro, aunque el dispositivo esté en modo oscuro (CL26). Estos son to
 
 - Todas las combinaciones de texto y fondo tienen un contraste de al menos 4,5 a 1, y los bordes de los campos de al menos 3 a 1, como pide WCAG 2.2 nivel AA (FR-020 de v1). Por ejemplo, el texto secundario sobre papel da 5,4 a 1; el borde de los campos sobre papel, 3,55 a 1; y el blanco sobre #8C1D18, 9,1 a 1.
 - Ningún otro color aparece en lo que dibuja Guantera. El calendario del dispositivo y la lista abierta de años se ven como los dibuja el dispositivo.
-- Los enlaces siempre van subrayados, porque el verde inglés se distingue poco del texto principal.
+- Los enlaces siempre van subrayados, porque el verde inglés se distingue poco del texto principal. La excepción es "Guantera" en el encabezado, que se subraya solo al pasar el mouse.
 
 #### RN2. Tipografía
 
-- Si se agranda el tamaño de letra del navegador, el texto, los botones y los espacios crecen en la misma proporción.
+- Si se agranda el tamaño de letra del navegador, el texto, los botones y los espacios crecen en la misma proporción. Con la letra normal, la raíz es de 16 px.
 - Dos tipografías:
   - Newsreader, con serifa, para "Guantera" y los títulos. Da el aire de libreta.
   - Inter para todo lo demás: textos, campos, botones, números y patentes.
@@ -494,6 +497,7 @@ Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque
 - "Qué se hizo" arranca con 3 líneas de alto y crece solo hasta 8 líneas. Con más renglones, se desplaza adentro del campo. No muestra la esquina para agrandarlo.
 - Los campos de contraseña ("Contraseña", "Contraseña nueva" y el de la ventana "Eliminar tu cuenta") tienen adentro, a la derecha, el botón de texto "Mostrar", que cambia a "Ocultar".
 - La búsqueda y el filtro por año no tienen etiqueta visible ni línea de pista. La búsqueda muestra su texto de ejemplo y la lupa; el filtro, el año elegido o "Todos los años". El lector de pantalla los anuncia como "Buscar en los services" y "Año".
+- El filtro cerrado muestra la flecha que dibuja el navegador, en el color del texto. La búsqueda no muestra la cruz para borrar que dibujan algunos navegadores.
 
 #### RN7. Tarjetas
 
