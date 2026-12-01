@@ -87,7 +87,7 @@ Viven solo en la pantalla del vehículo (`VehiclePage`) y no se guardan en la cu
 | `years`     | Los años (`date.slice(0, 4)`) de los services del vehículo, sin repetir, del más reciente al más antiguo (RN14)                                    |
 | `sorted`    | `sortServiceRecordsForList(vehicle.records)` (RN6 de v1)                                                                                           |
 | `shown`     | Los de `sorted` cuyo texto normalizado contiene todos los `terms` y, si `year` no está vacío, cuya fecha empieza con `year` (RN15)                 |
-| `filtering` | `terms.length > 0                                                                                                                                  |     | year !== ""` |
+| `filtering` | `terms.length > 0` o `year !== ""`                                                                                                                 |
 | Contador    | Si `filtering` y `shown.length > 0`: `formatFilterCount(shown.length, vehicle.records.length)`                                                     |
 
 **Estados de la lista de services**:
@@ -121,7 +121,7 @@ Agregar, editar o eliminar un service recalcula todo con los filtros que estén:
 | `alert` | `{ key: AlertKey; path: string } \| null` | `vehicleDeletedElsewhere`, `vehicleLimitReached`, `serviceDeletedElsewhere` (FR-016)                       |
 
 - **Aviso**: `showToast(key)` lo reemplaza y suma 1 al `id`. Se borra solo a los `TOAST_DURATION_MS` (3.000) del último `id` (RN10, CL10).
-- **Mensaje fijo**: `showAlert(key, path)` lo deja para la pantalla `path`. Se borra con `clearAlert()` al empezar la próxima acción, o al cambiar de pantalla.
+- **Mensaje fijo**: `showAlert(key, path)` lo deja para la pantalla `path`. Se borra con `clearAlert()` al empezar la próxima acción, o cuando la dirección pasa a ser otra que `path`. Así un mensaje que se deja para la pantalla de abajo sobrevive al cierre de la ventana.
 - `NoticeKey` de v3 queda solo con los mensajes de las pantallas sin sesión: `sessionClosed`, `passwordReset` y `accountDeleted`.
 
 ## Ventanas y confirmaciones

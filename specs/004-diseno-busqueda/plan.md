@@ -67,7 +67,7 @@ Al planificar se le preguntaron al dueño tres puntos que la spec no resolvía (
 
 **Scale/Scope**:
 
-- **Client**: 11 componentes nuevos y 6 que cambian, 1 que se borra (`SessionBar`); 1 contexto nuevo (`NoticeContext`); 2 hooks y 5 helpers nuevos, 1 helper que se borra (`formatVehicleItem`); las 13 pantallas cambian de aspecto, y 4 pasan a ser ventanas; 9 archivos de tipografías y 2 licencias.
+- **Client**: 12 componentes nuevos y 6 que cambian, 1 que se borra (`SessionBar`); 1 contexto nuevo (`NoticeContext`); 3 hooks y 6 helpers nuevos, 1 hook que se borra (`useArrivalNotice`) y 1 helper que se borra (`formatVehicleItem`); las 13 pantallas cambian de aspecto, y 4 pasan a ser ventanas; 9 archivos de tipografías y 2 licencias.
 - **Server**: 1 sentencia (`VehicleDAO.findMe`), 1 esquema, 1 tipo y el script de carga.
 - **nginx**: la CSP de los tres bloques.
 
@@ -123,7 +123,7 @@ Solo lo que cambia. El resto queda como en el [plan de v3](../003-varios-vehicul
 │   ├── jest.config.js                          # Transform de las .ttf?inline
 │   ├── src/
 │   │   ├── assets/fonts/                       # 5 .woff2, 4 .ttf y las 2 licencias OFL (data-model.md)
-│   │   ├── styles/global.css  fonts.css        # Variables de RN1–RN4 y RN11, raíz 100 %, foco; @font-face
+│   │   ├── styles/global.css  fonts.css        # Variables de RN1–RN4 y RN11, raíz 100 %, foco, .screen; @font-face
 │   │   ├── App.tsx                             # NoticeProvider
 │   │   ├── router/
 │   │   │   ├── GuanteraRouter.tsx              # Ventanas como rutas hijas de su pantalla
@@ -135,7 +135,7 @@ Solo lo que cambia. El resto queda como en el [plan de v3](../003-varios-vehicul
 │   │   │   └── GuanteraContext/GuanteraProvider.tsx  # lastRecord; vehículo sin services al descargar
 │   │   ├── components/
 │   │   │   ├── AppHeader/  AuthCard/  DateField/  Plate/  ScreenAlert/  ServiceRecordFilters/
-│   │   │   │   SkeletonList/  StateCard/  Toast/  VehicleCard/  Window/          # Nuevos
+│   │   │   │   SkeletonList/  StateCard/  Toast/  VehicleCard/  VehicleScreenSkeleton/  Window/          # Nuevos
 │   │   │   ├── Action/  ConfirmDialog/  PasswordField/  ServiceRecordItem/  TextField/  WorkDoneField/  # Cambian
 │   │   │   └── SessionBar/                     # Se borra
 │   │   ├── pages/
@@ -143,8 +143,9 @@ Solo lo que cambia. El resto queda como en el [plan de v3](../003-varios-vehicul
 │   │   │   ├── AddVehiclePage/  EditPlatePage/  ServiceRecordFormPage/  DeleteAccountPage/  # Dentro de Window
 │   │   │   ├── NotFoundPage/                   # StateCard
 │   │   │   └── LoginPage/  SignupPage/  ConfirmEmailPage/  RecoverPasswordPage/  NewPasswordPage/  EmailConfirmationLinkPage/  # AuthCard, FR-007
-│   │   ├── hooks/useCoarsePointer.tsx  useConfirmHistory.tsx  # Nuevos
-│   │   ├── helpers/filterServiceRecords.ts  formatRecordCount.ts  formatLastRecord.ts  formatFilterCount.ts  formatDeleteVehicleText.ts  # Nuevos
+│   │   ├── hooks/useCoarsePointer.tsx  useConfirmHistory.tsx  useNoticeContext.tsx  # Nuevos
+│   │   ├── hooks/useArrivalNotice.tsx          # Se borra
+│   │   ├── helpers/filterServiceRecords.ts  formatRecordCount.ts  formatLastRecord.ts  formatFilterCount.ts  formatDeleteVehicleText.ts  toIsoDate.ts  # Nuevos
 │   │   ├── helpers/formatVehicleItem.ts        # Se borra
 │   │   ├── services/logbookPdfService.ts       # fontkit, TTF, colores y chapa
 │   │   ├── constants/texts.ts  vars.ts         # Textos de contracts/ui.md; TOAST_DURATION_MS y valores de la libreta
@@ -167,11 +168,11 @@ El detalle va en `tasks.md` (`/speckit-tasks`). Cada fase termina con los tests 
 1. **Base**: variables de RN1–RN4 y RN11, raíz `100%` y modo claro (research R1); las tipografías recortadas, `fonts.css` y la CSP (R2); `lucide-react`; los textos de [contracts/ui.md](./contracts/ui.md#textos); los tipos; `NoticeContext`; `matchMedia` y el transform de las TTF en los tests.
 2. **API**: `lastRecord` en `GET /api/me`, su esquema y sus tests, con la misma cantidad de consultas; el chequeo en `load-test.js` ([contracts/api.md](./contracts/api.md)).
 3. **Componentes**: `Action` con sus tipos, `TextField`, `PasswordField`, `WorkDoneField`, `DateField`, `Plate`, `StateCard`, `SkeletonList`, `Toast`, `ScreenAlert`, `Window`, `ConfirmDialog` con `useConfirmHistory`, `AppHeader`, `AuthCard`, `VehicleCard` y `ServiceRecordItem`, cada uno con sus tests y jest-axe.
-4. **User Stories 1 y 2 (P1)**: el marco con sesión, las ventanas anidadas y sus rutas (con el test del bug de T076 primero, research R9), "Mis vehículos" y la pantalla del vehículo en el orden de FR-003 y FR-004, el formulario de service con la fecha de hoy y el calendario, las confirmaciones de RN8 y los botones de peligro. Es el producto mínimo de v4.
+4. **User Stories 1 y 2 (P1)**: el marco con sesión, las ventanas anidadas y sus rutas (con el test del bug de T076 primero, research R9), "Mis vehículos" y la pantalla del vehículo en el orden de FR-003 y FR-004, el formulario de service con la fecha de hoy y el calendario, las confirmaciones de RN8 y los botones de peligro, con los avisos y los mensajes fijos de sus ventanas y confirmaciones (cerrarlas con `goBack` obliga a sacarlos del estado de la dirección). Es el producto mínimo de v4.
 5. **User Story 3 (P1)**: `filterServiceRecords`, `ServiceRecordFilters`, el estado "Sin resultados" y el contador.
-6. **User Stories 4 y 5 (P2)**: el filtro por año con CL3 y el último service en las tarjetas y en la pantalla del vehículo.
+6. **User Stories 4 y 5 (P2)**, una fase cada una en `tasks.md`: el filtro por año con CL3 y el último service en las tarjetas y en la pantalla del vehículo.
 7. **User Story 6 (P2)**: la disposición de tablet y computadora, el email en el encabezado, `AuthCard` en las seis pantallas sin sesión, las ventanas centradas y la letra "Grande".
-8. **User Story 7 (P3)**: los seis avisos, los tres mensajes fijos, las tarjetas grises en todas las cargas, los estados de RN9, las pantallas "Este enlace ya no sirve" (FR-007) y "reducir el movimiento".
+8. **User Story 7 (P3)**: los mensajes fijos hasta la próxima acción, el reemplazo de avisos entre pantallas (CL10), las tarjetas grises en todas las cargas, los estados de RN9, las pantallas "Este enlace ya no sirve" (FR-007) y "reducir el movimiento".
 9. **User Story 8 (P3)**: la libreta con `@pdf-lib/fontkit`, colores y chapa; la cobertura de glifos y el peor caso de "Qué se hizo" con Inter; "Preparando libreta…" ([contrato de la libreta](../001-libreta-services/contracts/libreta-pdf.md)).
 10. **Polish y cierre**:
     1. Lint, type-check, cobertura de 70 % o más y build en los dos paquetes (con el peso de los chunks), la imagen de producción con la CSP nueva, y un recorrido de un agente en Chrome de escritorio con lo que se pueda probar ahí.

@@ -197,7 +197,7 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
   - **Atrás la cierra** (CL28) con un hook nuevo, `useConfirmHistory`:
     - Al abrirse agrega una entrada al historial con la misma dirección y `{ confirm: true }` en el estado. Atrás del navegador o el gesto de iPhone la saca, y la confirmación se cierra sin eliminar nada.
     - Cancelar y Escape la cierran con `navigate(-1)`, así tampoco queda una entrada de más. En Android, Atrás con la confirmación abierta llega como `cancel`, igual que Escape.
-    - Al confirmar, primero se saca la entrada y después sigue lo de cada caso: el aviso "Service eliminado.", o ir a `#/` con `replace` y el aviso "Vehículo eliminado.". Si mientras se eliminaba se tocó Atrás y la entrada ya no está, no se vuelve a navegar hacia atrás.
+    - Al confirmar, primero se saca la entrada y después sigue lo de cada caso: el aviso "Service eliminado.", o ir a `#/` con `replace` y el aviso "Vehículo eliminado.". Si mientras se eliminaba se tocó Atrás y la entrada ya no está, no se vuelve a navegar hacia atrás. Para eso, `onConfirm` recibe `release()` del hook, que saca la entrada y se resuelve cuando ya salió; la pantalla lo espera antes de seguir.
     - Si se actualiza la pantalla, el navegador conserva la entrada, pero la confirmación no vuelve a abrirse: el service o el vehículo elegido vivían en la pantalla (CL28).
   - **Textos** de RN8: el del service con `formatDate` y `formatKm`; el del vehículo con un helper nuevo, `formatDeleteVehicleText(count)`, para 0, 1 y más, con `groupThousands` desde 1.000 (CL18).
 - **Motivo**: sin la entrada propia, Atrás en la computadora o en el iPhone sacaría de la pantalla del vehículo con la confirmación abierta, contra el escenario 9 de la User Story 2. La confirmación no puede tener dirección propia porque al actualizar tiene que desaparecer.
@@ -221,13 +221,13 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
 
 - **Decisión**: un contexto nuevo, `NoticeContext` (`client/src/contexts/NoticeContext/`), aparte de `GuanteraContext`, que guarda los datos de la cuenta:
   - **Aviso**: `toast: { key, id } | null` y `showToast(key)`. Cada aviso nuevo reemplaza al anterior y cambia el `id`, que reinicia los 3 s (CL10). Las claves son las seis de FR-014.
-  - **Mensaje fijo**: `alert: { key, path } | null`, `showAlert(key, path)` y `clearAlert()`. Se muestra arriba de las tarjetas de la pantalla de `path`, en rojo y con `role="alert"`. Se borra con la próxima acción (las pantallas llaman a `clearAlert()` al empezar cada una, como `clearNotice` en v3) o al cambiar de pantalla. Las claves son las tres de FR-016: `vehicleDeletedElsewhere` y `vehicleLimitReached` en `#/`, y `serviceDeletedElsewhere` en la pantalla del vehículo.
+  - **Mensaje fijo**: `alert: { key, path } | null`, `showAlert(key, path)` y `clearAlert()`. Se muestra arriba de las tarjetas de la pantalla de `path`, en rojo y con `role="alert"`. Se borra con la próxima acción (las pantallas llaman a `clearAlert()` al empezar cada una, como `clearNotice` en v3) o cuando la dirección pasa a ser otra que `path`, así un mensaje que se deja para la pantalla de abajo sobrevive al cierre de la ventana. Las claves son las tres de FR-016: `vehicleDeletedElsewhere` y `vehicleLimitReached` en `#/`, y `serviceDeletedElsewhere` en la pantalla del vehículo.
   - **Componente `Toast`**, uno solo, en el marco de las pantallas con sesión (`AccountRoute`):
     - región `role="status"` que está siempre, así el lector de pantalla anuncia cada aviso;
     - abajo al centro en el celular y abajo a la derecha desde 640 px, con fondo tinta y texto blanco;
     - aparece con una animación de 150 ms y se va solo a los 3.000 ms (`TOAST_DURATION_MS`);
     - si llega el mismo aviso dos veces seguidas, el texto se vacía y se vuelve a poner, para que se anuncie otra vez.
-  - `useArrivalNotice` queda solo para los mensajes de las pantallas sin sesión ("Tu sesión se cerró…", "Listo. Ya podés entrar…", "Tu cuenta fue eliminada."), que siguen viajando en el estado de la dirección hacia Iniciá sesión.
+  - `useArrivalNotice` se borra: solo lo usaban "Mis vehículos" y la pantalla del vehículo. Los mensajes de las pantallas sin sesión ("Tu sesión se cerró…", "Listo. Ya podés entrar…", "Tu cuenta fue eliminada.") siguen viajando en el estado de la dirección hacia Iniciá sesión, que los lee directo desde v2.
 - **Motivo**: los avisos tienen que sobrevivir a la navegación (agregar un vehículo lleva a su pantalla, eliminarlo lleva a "Mis vehículos"), y R9 necesita mensajes que no dependan del historial.
 - **Alternativas**: guardarlos en `GuanteraProvider` (mezcla la interfaz con los datos, y ya tiene 277 líneas); seguir con el estado de la dirección (es la causa del bug de R9); una biblioteca de avisos (una dependencia para unas 40 líneas).
 
