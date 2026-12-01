@@ -38,6 +38,8 @@ Todas las medidas en px de esta spec corresponden al tamaño de letra normal del
 - Q: (después de implementar, al ver la aplicación) Papel crema con verde inglés es una combinación muy vista en páginas hechas con inteligencia artificial. ¿Qué colores usa? → A: Los de la patente Mercosur: blanco, tinta y el azul de su franja (#0B3A8E, "azul patente"), sobre un fondo gris claro. El encabezado es una franja azul con el texto en blanco, y cada chapa lleva la franja arriba, en la web y en la libreta. El rojo de peligro no cambia. El dueño la eligió entre cuatro paletas compuestas lado a lado: la de papel y verde inglés, esta, la de chapa negra y la de amarillo de señal. Queda en RN1, RN2, RN5 y RN16.
 - Q: (al ver el inicio de sesión) Hay mucho espacio entre "Email" y "Contraseña", y entre "Crear una cuenta" y "Me olvidé la contraseña". → A: Se achica sin perder la línea fija de RN6: la línea de pista, aunque esté vacía, ya separa un campo del siguiente, así que debajo de ella van 8 px y no 16. Los enlaces de abajo van uno debajo del otro sin espacio entre sus áreas táctiles de 44 px. Queda en RN4.
 - Q: (después de achicar los espacios) La línea de pista vacía es la que separa tanto "Email" de "Contraseña". ¿Puede no ocupar lugar cuando no hace falta? → A: Sí. La línea se ve solo si el campo tiene pista o un error. Los campos sin pista (Email, Contraseña al iniciar sesión y en "Eliminar tu cuenta", Kilometraje y Costo) no la reservan: cuando aparece un error, lo de abajo baja un renglón. Entre un campo y lo que sigue vuelven los 16 px. Reemplaza lo de los campos de la respuesta anterior; lo de los enlaces sigue. Queda en RN4 y RN6.
+- Q: (al reabrir la spec, con la auditoría de [auditoria-ui.md](./auditoria-ui.md)) ¿Se ajustan los espaciados, la escala de letra y los botones a Material Design 3, las guías de Apple y WCAG 2.1, por tamaño de pantalla? → A: Sí, todo lo de la auditoría: "Agregar service" y "Descargar libreta" uno debajo del otro en el celular; 48 px de alto con pantalla táctil y 44 con mouse; títulos que crecen con la pantalla; en las pantallas sin sesión, el título más grande que "Guantera"; más relleno a los costados de los botones; el botón principal a todo el ancho en el celular también sin sesión; el contenido del encabezado alineado con la columna en la computadora; más espacio entre tarjetas desde la tablet y entre bloques en la computadora; "Qué se hizo" con hasta unos 70 caracteres por renglón; y la ventana del service más ancha. No se suma un tercer corte de pantalla para los márgenes de 32 px en tablets grandes: siguen los cortes de RN3. Queda en RN2 a RN6.
+- Q: (después de la auditoría, al ver el filtro por año) La flecha del filtro queda pegada al borde derecho, en la computadora y en el celular. ¿Cómo se corrige? → A: Chrome dibuja su flecha a una distancia fija del borde e ignora el relleno del campo, así que la flecha pasa a dibujarla Guantera: una flecha hacia abajo de línea, como la lupa de la búsqueda, en el color del texto y a 16 px del borde derecho. Sigue avisando que es una lista, y la lista abierta la sigue dibujando el dispositivo. Reemplaza la respuesta de la flecha dada durante `/speckit-plan`. Queda en RN5 y RN6.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -393,19 +395,23 @@ Solo modo claro, aunque el dispositivo esté en modo oscuro (CL26). Estos son to
   - Inter para todo: títulos, textos, campos, botones y números.
   - Barlow Semi Condensed Bold solo para "Guantera" y la patente como chapa. Es angosta, como la letra de las chapas y los carteles de ruta, y le da a Guantera el aire de auto.
 
-| Uso                                                                                                        | Tipografía            | Tamaño | Peso     |
-| ---------------------------------------------------------------------------------------------------------- | --------------------- | ------ | -------- |
-| Título de pantalla ("Mis vehículos")                                                                       | Inter                 | 24 px  | Semibold |
-| "Guantera" en el encabezado                                                                                | Barlow Semi Condensed | 18 px  | Bold     |
-| "Guantera" en las pantallas sin sesión                                                                     | Barlow Semi Condensed | 24 px  | Bold     |
-| Título de ventana, de confirmación, de estado vacío o de error y de la tarjeta de las pantallas sin sesión | Inter                 | 18 px  | Semibold |
-| Patente en la pantalla del vehículo                                                                        | Barlow Semi Condensed | 24 px  | Bold     |
-| Patente en las tarjetas                                                                                    | Barlow Semi Condensed | 18 px  | Bold     |
-| Fecha y costo en la tarjeta del service                                                                    | Inter                 | 16 px  | Semibold |
-| Texto, campos y "Qué se hizo"                                                                              | Inter                 | 16 px  | Regular  |
-| Texto de botones                                                                                           | Inter                 | 16 px  | Semibold |
-| Etiquetas de campos                                                                                        | Inter                 | 14 px  | Semibold |
-| Texto secundario, pistas, errores, contadores y email del encabezado                                       | Inter                 | 14 px  | Regular  |
+| Uso                                                                  | Tipografía            | Celular / tablet / computadora | Peso     |
+| -------------------------------------------------------------------- | --------------------- | ------------------------------ | -------- |
+| Título de pantalla ("Mis vehículos")                                 | Inter                 | 28 / 28 / 32 px                | Semibold |
+| Patente en la pantalla del vehículo, que es su título                | Barlow Semi Condensed | 28 / 32 / 36 px                | Bold     |
+| "Guantera" en el encabezado                                          | Barlow Semi Condensed | 18 px                          | Bold     |
+| "Guantera" en las pantallas sin sesión                               | Barlow Semi Condensed | 20 px                          | Bold     |
+| Título de la tarjeta de las pantallas sin sesión                     | Inter                 | 22 / 24 / 24 px                | Semibold |
+| Título de ventana, de confirmación y de estado vacío o de error      | Inter                 | 20 / 22 / 22 px                | Semibold |
+| Patente en las tarjetas                                              | Barlow Semi Condensed | 18 / 18 / 20 px                | Bold     |
+| Fecha y costo en la tarjeta del service                              | Inter                 | 16 / 16 / 18 px                | Semibold |
+| Texto, campos y "Qué se hizo"                                        | Inter                 | 16 px                          | Regular  |
+| Texto de botones                                                     | Inter                 | 16 px                          | Semibold |
+| Etiquetas de campos                                                  | Inter                 | 14 px                          | Semibold |
+| Texto secundario, pistas, errores, contadores y email del encabezado | Inter                 | 14 px                          | Regular  |
+
+- Los títulos van con interlineado de 1,25 y el texto, de 1,5. La patente de la pantalla del vehículo es siempre lo más grande de esa pantalla (CA7). Los tamaños siguen las escalas de Material Design 3 y de Apple para aplicaciones (aclaración del 2026-12-01).
+- En la computadora, "Qué se hizo" ocupa como máximo unos 70 caracteres por renglón dentro de su tarjeta (WCAG 1.4.8).
 
 - Los números usan dígitos de ancho fijo, así los kilómetros y los montos quedan alineados. Ejemplo: "$ 85.000,00" y "$ 9.500,00" terminan en la misma columna.
 - La patente siempre se muestra como una chapa: en mayúsculas, en Barlow Semi Condensed Bold y dentro de un recuadro blanco con borde de 2 px en tinta y una franja azul patente de 4 px arriba, por dentro, como la patente Mercosur. En los títulos y los textos, como "¿Eliminar AB 123 CD?", la patente va en la letra del resto del texto.
@@ -415,29 +421,32 @@ Solo modo claro, aunque el dispositivo esté en modo oscuro (CL26). Estos son to
 - Celular (menos de 640 px de ancho): una columna, con márgenes laterales de 16 px.
 - Tablet (de 640 a 1.023 px): "Mis vehículos" muestra 2 tarjetas por fila.
 - Computadora (desde 1.024 px): "Mis vehículos" muestra 3 tarjetas por fila. El contenido ocupa como máximo 960 px de ancho, centrado, con márgenes de 24 px.
-- Lo que esta spec dice de "la computadora" vale desde 640 px, salvo las 3 tarjetas por fila y el ancho máximo de 960 px, que valen desde 1.024 px. La tablet tiene márgenes de 24 px.
+- Lo que esta spec dice de "la computadora" vale desde 640 px, salvo las 3 tarjetas por fila, el ancho máximo de 960 px, la alineación del encabezado y los tamaños y distancias que RN2 y RN4 dan aparte para la tablet y la computadora, que valen desde 1.024 px. La tablet tiene márgenes de 24 px.
 - Los services se ven en una sola columna en cualquier ancho, porque son una lista por fecha.
-- Encabezado: 64 px de alto, fondo blanco y una línea abajo. Se desplaza con la pantalla, no queda fijo arriba.
+- Encabezado: 64 px de alto, fondo azul patente (RN1) y sin línea abajo. Se desplaza con la pantalla, no queda fijo arriba. En la computadora, el fondo ocupa todo el ancho y su contenido se alinea con la columna de 960 px: "Guantera" sobre el borde izquierdo del título y "Cerrar sesión" sobre el borde derecho del contenido. Los avisos de abajo se alinean con ese mismo borde derecho.
 - En la computadora, "Agregar vehículo" va a la derecha del título. En el celular va debajo, a todo el ancho.
-- En el celular, "Agregar service" y "Descargar libreta" ocupan una fila, la mitad del ancho cada uno.
+- En el celular, "Agregar service" y "Descargar libreta" van uno debajo del otro, a todo el ancho y con el principal arriba, cada uno en una sola línea. En la computadora, uno al lado del otro con el ancho de su texto.
+- En el celular, los botones de las ventanas, de las confirmaciones y de las pantallas sin sesión ocupan todo el ancho, con la acción arriba. En la computadora, el ancho de su texto.
 - En la computadora, la búsqueda y el filtro por año van en una fila. En el celular, el filtro va debajo de la búsqueda.
-- Tarjeta de las pantallas sin sesión: como máximo 400 px de ancho. Ventanas: como máximo 480 px de ancho.
+- Tarjeta de las pantallas sin sesión: como máximo 400 px de ancho. Ventanas: como máximo 480 px de ancho, y la del service, 560 px.
 - En el formulario de service en la computadora, "Fecha" y "Kilometraje" van en la misma fila.
 - Desde 320 px de ancho no hay desplazamiento de costado.
 
 #### RN4. Espaciado
 
-- Solo se usan estas distancias: 4, 8, 16, 24, 32 y 48 px.
+- Solo se usan estas distancias: 4, 8, 16, 20, 24, 32, 40 y 48 px.
 - Entre la etiqueta y su campo: 8 px. Entre el campo y su línea de pista: 4 px.
 - Entre un campo y lo que sigue (el campo siguiente o los botones): 16 px, contados desde su línea de pista cuando se ve (RN6).
-- Entre tarjetas: 16 px.
-- Dentro de las tarjetas y ventanas: 16 px en el celular y 24 px en la computadora.
-- Entre el título y el contenido de una pantalla: 24 px. Entre secciones de una pantalla: 32 px. Entre el encabezado y el título: 32 px.
-- Los enlaces debajo de un formulario ("Crear una cuenta", "Me olvidé la contraseña") van a 16 px del botón, uno debajo del otro y sin espacio entre sus áreas táctiles de 44 px (RN5): entre sus textos se ven 24 px.
+- Entre tarjetas: 16 px en el celular y 24 px desde la tablet, así la separación nunca es menor que el relleno de las tarjetas.
+- Dentro de las tarjetas y ventanas: 16 px en el celular y 24 px desde la tablet.
+- Entre el encabezado y el título: 24 px en el celular, 32 en la tablet y 40 en la computadora.
+- Entre el título y el contenido, y entre los bloques de una pantalla (botones, búsqueda, lista): 24 px en el celular y la tablet, y 32 en la computadora.
+- Antes y después de la línea del final de una pantalla ("Eliminar cuenta", "Corregir patente"): 32 px, y 48 en la computadora.
+- Los enlaces debajo de un formulario ("Crear una cuenta", "Me olvidé la contraseña") van a 16 px del botón, uno debajo del otro y sin espacio entre sus áreas táctiles (RN5): entre sus textos se ven 24 px con mouse y 28 con pantalla táctil.
 
 #### RN5. Botones
 
-Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque se vean como texto.
+Hay cinco tipos. Todos miden 48 px de alto en los dispositivos con pantalla táctil y 44 px con mouse (Material Design 3 pide 48 dp y las guías de Apple, 44 pt). Los de texto se ven como texto, pero su área táctil mide al menos 48 × 48 px con pantalla táctil y 44 × 44 con mouse.
 
 | Tipo             | Aspecto                                   | Se usa en                                                                                                                                                                                                |
 | ---------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -449,6 +458,7 @@ Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque
 
 - Como máximo hay un botón principal por pantalla o ventana.
 - Esquinas redondeadas de 8 px.
+- Los botones con fondo llevan 20 px a los costados en el celular y 24 px desde la tablet; del lado del ícono, 16 px. Con la letra del navegador en su tamaño normal, su texto va en una sola línea desde 320 px de ancho; con la letra agrandada puede pasar a dos renglones, pero nunca se corta (WCAG 1.4.4 y 1.4.10).
 - Al pasar el mouse o presionar:
   - El principal pasa a #082C6E.
   - El secundario toma fondo #EDEEF1.
@@ -473,6 +483,7 @@ Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque
   - "+" en "Agregar vehículo" y "Agregar service".
   - Flecha hacia abajo en "Descargar libreta".
   - Lupa dentro de la búsqueda.
+  - Flecha hacia abajo dentro del filtro por año, a 16 px del borde derecho.
   - Flecha "›" a la derecha de cada tarjeta de vehículo.
   - Un ícono arriba de cada estado vacío o de error (RN9).
 - Ningún botón es solo un ícono.
@@ -480,7 +491,7 @@ Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque
 #### RN6. Campos
 
 - Etiqueta arriba. Costo se etiqueta "Costo (opcional)".
-- Campos de 44 px de alto, fondo blanco, borde gris de 1 px y esquinas de 8 px.
+- Campos de 48 px de alto con pantalla táctil y 44 con mouse, como los botones (RN5), fondo blanco, borde gris de 1 px y esquinas de 8 px.
 - Debajo de cada campo con pista hay una línea fija para la pista o el error, así nada se corre cuando aparece un error. Los campos sin pista no reservan esa línea: aparece solo con un error, y lo de abajo baja un renglón (aclaración del 2026-12-01):
   - Muestra la pista, si la hay:
 
@@ -505,7 +516,7 @@ Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque
 - "Qué se hizo" arranca con 3 líneas de alto y crece solo hasta 8 líneas. Con más renglones, se desplaza adentro del campo. No muestra la esquina para agrandarlo.
 - Los campos de contraseña ("Contraseña", "Contraseña nueva" y el de la ventana "Eliminar tu cuenta") tienen adentro, a la derecha, el botón de texto "Mostrar", que cambia a "Ocultar".
 - La búsqueda y el filtro por año no tienen etiqueta visible ni línea de pista. La búsqueda muestra su texto de ejemplo y la lupa; el filtro, el año elegido o "Todos los años". El lector de pantalla los anuncia como "Buscar en los services" y "Año".
-- El filtro cerrado muestra la flecha que dibuja el navegador, en el color del texto. La búsqueda no muestra la cruz para borrar que dibujan algunos navegadores.
+- El filtro cerrado muestra una flecha hacia abajo, en el color del texto y a 16 px del borde derecho, que dibuja Guantera y no el navegador (aclaración del 2026-12-01). La búsqueda no muestra la cruz para borrar que dibujan algunos navegadores.
 
 #### RN7. Tarjetas
 

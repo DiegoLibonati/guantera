@@ -1,5 +1,6 @@
 .text-field {
   display: grid;
+  align-content: start;
 }
 
 .text-field__label {

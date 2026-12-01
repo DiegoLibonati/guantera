@@ -28,6 +28,13 @@
 
 @media (min-width: 40em) {
   .toast {
+    right: var(--space-4);
     justify-content: flex-end;
+  }
+}
+
+@media (min-width: 64em) {
+  .toast {
+    right: calc((100% - 60rem) / 2);
   }
 }

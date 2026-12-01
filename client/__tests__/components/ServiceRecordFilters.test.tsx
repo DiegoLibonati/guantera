@@ -41,6 +41,13 @@ describe("ServiceRecordFilters", () => {
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("should draw its own arrow after the year filter, hidden from screen readers (RN6)", () => {
+    renderComponent();
+    const arrow = screen.getByRole("combobox", { name: "Año" }).nextElementSibling;
+    expect(arrow?.tagName.toLowerCase()).toBe("svg");
+    expect(arrow).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("should call onQueryChange while typing", async () => {
     renderComponent();
     const user = userEvent.setup();

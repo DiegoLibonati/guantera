@@ -19,7 +19,7 @@
 
 .window__title {
   margin-bottom: var(--space-4);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-heading);
   font-weight: 600;
 }
 

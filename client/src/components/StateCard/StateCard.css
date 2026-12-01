@@ -16,7 +16,7 @@
 }
 
 .state-card__title {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-heading);
   font-weight: 600;
 }
 

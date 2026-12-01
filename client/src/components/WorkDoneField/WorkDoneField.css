@@ -1,5 +1,6 @@
 .work-done-field {
   display: grid;
+  align-content: start;
 }
 
 .work-done-field__label {

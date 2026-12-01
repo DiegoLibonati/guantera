@@ -8,8 +8,10 @@ import "@/components/AuthCard/AuthCard.css";
 const AuthCard = ({ title, loading, headingRef, children }: AuthCardProps): JSX.Element => (
   <main className="auth-card-screen">
     <div className="auth-card">
-      <p className="auth-card__brand">{texts.appName}</p>
-      <p className="auth-card__tagline">{texts.tagline}</p>
+      <div className="auth-card__identity">
+        <p className="auth-card__brand">{texts.appName}</p>
+        <p className="auth-card__tagline">{texts.tagline}</p>
+      </div>
       {loading ? (
         <>
           <div className="auth-card__skeleton" aria-hidden="true" />

@@ -27,13 +27,55 @@
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
   --font-size-lg: 1.125rem;
-  --font-size-xl: 1.5rem;
+  --font-size-title: 1.75rem;
+  --font-size-plate-title: 1.75rem;
+  --font-size-heading: 1.25rem;
+  --font-size-auth-title: 1.375rem;
+  --font-size-brand: 1.25rem;
+  --font-size-card-plate: var(--font-size-lg);
+  --font-size-card-data: var(--font-size-md);
+  --measure: 32em;
+
+  --screen-top: var(--space-4);
+  --section-gap: var(--space-4);
+  --footer-gap: var(--space-5);
+  --card-gap: var(--space-3);
+  --action-padding-inline: calc(var(--space-3) + var(--space-1));
 
   --radius-control: 0.5rem;
   --radius-card: 0.75rem;
   --control-height: 2.75rem;
 
   --duration: 150ms;
+}
+
+@media (any-pointer: coarse) {
+  :root {
+    --control-height: 3rem;
+  }
+}
+
+@media (min-width: 40em) {
+  :root {
+    --font-size-plate-title: 2rem;
+    --font-size-heading: 1.375rem;
+    --font-size-auth-title: 1.5rem;
+    --screen-top: var(--space-5);
+    --card-gap: var(--space-4);
+    --action-padding-inline: var(--space-4);
+  }
+}
+
+@media (min-width: 64em) {
+  :root {
+    --font-size-title: 2rem;
+    --font-size-plate-title: 2.25rem;
+    --font-size-card-plate: 1.25rem;
+    --font-size-card-data: var(--font-size-lg);
+    --screen-top: calc(var(--space-5) + var(--space-2));
+    --section-gap: var(--space-5);
+    --footer-gap: var(--space-6);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -76,11 +118,11 @@ h2 {
 }
 
 h1 {
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-title);
 }
 
 h2 {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-heading);
 }
 
 img,
@@ -132,8 +174,8 @@ a {
 .screen {
   display: grid;
   align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-3);
+  gap: var(--section-gap);
+  padding: var(--screen-top) var(--space-3);
 }
 
 .live-region:empty {
@@ -154,7 +196,7 @@ a {
 
 @media (min-width: 40em) {
   .screen {
-    padding: var(--space-5) var(--space-4);
+    padding: var(--screen-top) var(--space-4);
   }
 }
 

@@ -1170,6 +1170,40 @@ Cada una según su fila en [quickstart.md](./quickstart.md#verificaciones-que-vi
 - **Para decidir en la próxima spec**: axe marca `autocomplete-valid` en el Email de iniciar sesión, crear cuenta y recuperar la contraseña, porque es `type="email"` con `autocomplete="username"` (decisión de v2, para que los gestores de contraseñas completen el email y la contraseña juntos). El propósito del campo está declarado, así que no es una falla de WCAG 1.3.5, pero HTML asocia `username` a los campos de texto. Cambiarlo a `autocomplete="email"` o a `type="text"` con `inputmode="email"` puede cambiar cómo completan los gestores (V10 (d)).
 - **Datos de prueba**: la base de desarrollo queda con la cuenta `v4-agente@guantera.test` y sus vehículos AB 123 CD, AC 456 EF, A 123 BCD, AD 100 AA, AE 500 AB y AF 999 AA, que sirven para las verificaciones de la próxima spec. La sesión de desarrollo del dueño en este Chrome se reemplazó por la de prueba y quedó cerrada: hay que volver a entrar.
 
+**Reapertura (2026-12-01)**: el mismo día del cierre, el dueño reabrió esta spec para auditar los espaciados, la escala tipográfica y la proporción de los botones en celular, tablet y computadora, contra Material Design 3, las Human Interface Guidelines de Apple y WCAG 2.1. El análisis, medido en Chrome, está en [auditoria-ui.md](./auditoria-ui.md). Los cambios se hacen cuando el dueño los autorice, primero en la spec. Lo que pasa a la próxima spec sigue igual.
+
+---
+
+## Fase 17: Espaciados, escala tipográfica y botones (auditoría del 2026-12-01)
+
+**Goal**: aplicar los doce hallazgos de [auditoria-ui.md](./auditoria-ui.md), que el dueño autorizó completos (Clarifications del 2026-12-01; RN2 a RN6). Solo cambian valores visuales: ni textos ni comportamiento.
+
+- [x] T138 Spec y documentos: Clarifications, RN2 (tabla por tamaño de pantalla e interlineados), RN3 (encabezado azul alineado con la columna, botones del vehículo y de los formularios en el celular, ventana del service de 560 px), RN4 (distancias por tamaño), RN5 (48 px con pantalla táctil, relleno de los botones) y RN6 (alto de los campos); contracts/ui.md y research R1. RN3 todavía decía que el encabezado era blanco con una línea abajo, de antes de la Fase 13.
+- [x] T139 `client/src/styles/global.css`: tamaños por uso (`--font-size-title`, `--font-size-plate-title`, `--font-size-heading`, `--font-size-auth-title`, `--font-size-brand`, `--font-size-card-plate`, `--font-size-card-data`), `--measure`, distancias por uso (`--screen-top`, `--section-gap`, `--footer-gap`, `--card-gap`, `--action-padding-inline`) que cambian en 40em y 64em, y `--control-height` de 3 rem con `any-pointer: coarse`. `h1`, `h2` y `.screen` los usan.
+- [x] T140 Componentes y pantallas: `Action` (relleno lateral y 16 px del lado del ícono; los de texto con ancho mínimo igual al alto), `Plate`, `AppHeader` y `Toast` alineados con la columna desde 64em, `AuthCard` (marca y lema agrupados, título más grande, botones a todo el ancho en el celular), `Window`, `ConfirmDialog` y `StateCard` (títulos), `ServiceRecordItem` (fecha, costo y medida de "Qué se hizo"), listas de tarjetas y esqueletos, `VehiclePage` (botones apilados en el celular) y la ventana del service de 35 rem.
+- [x] T141 Controles: lint, type-check, tests, cobertura y build en `client/`.
+- [x] T142 Comprobación en Chrome de escritorio a 320, 375, 820, 1.280 y 1.440 px, con las mismas medidas de la auditoría, más axe y los colores de RN1.
+- [x] T143 CLAUDE.md (la línea `[004]` del sistema visual), `specs/README.md` y el estado de auditoria-ui.md.
+
+**Implementación de la Fase 17 y nuevo cierre (2026-12-01)**: T138–T143 hechas por un agente, sin commitear. Con eso la spec se cierra otra vez; lo que pasa a la próxima spec sigue igual, más la comprobación de los 48 px en el celular real (en Chrome de escritorio el puntero es un mouse, así que se comprobó que la regla `any-pointer: coarse` está aplicada).
+
+- **Controles**: lint, type-check y build del client; 1.128 tests, con cobertura 97,69 / 89,29 / 99,11 / 98,74 %. Con gzip: CSS 4,09 kB (antes 3,79), chunk inicial 103,28 kB y libreta 573,01 kB.
+- **Medido en Chrome de escritorio**, con las mismas medidas de la auditoría:
+  - **320 y 375 px**: "Agregar service" y "Descargar libreta" uno debajo del otro a todo el ancho, en una línea, con 16 px del lado del ícono y 20 del otro; ningún botón más alto que el control; título de 28 px y chapa de 28; 24 px del encabezado al título y entre bloques; 32 alrededor del pie. En las pantallas sin sesión, "Guantera" de 20 px, título de 22, 8 px entre marca y lema, 24 hasta el título y el botón principal a todo el ancho.
+  - **820 px**: 32 px del encabezado al título; título de 28, chapa de 32 y títulos de ventana de 22; 24 px entre tarjetas y entre columnas; botones con 24 px (16 del lado del ícono); ventana del service de 560 px; título sin sesión de 24 y botones con el ancho de su texto.
+  - **1.280 y 1.440 px**: "Guantera" empieza en la misma x que el título (160 px a 1.280) y "Cerrar sesión" termina en el borde derecho del contenido (1.120 px); 40 px del encabezado al título, 32 entre bloques y 48 alrededor del pie; título de 32 y chapa de 36; un texto largo de "Qué se hizo" ocupa 512 px, 67 caracteres en su primer renglón.
+  - **320 px con la letra al 200 %**: sin desplazamiento de costado, nada cortado y todos los controles de 44 px o más; algunos botones pasan a dos renglones, como permite RN5.
+  - **axe y colores**: ninguna falla en "Mis vehículos", el vehículo con y sin services, la ventana del service, "Eliminar tu cuenta", la confirmación y las dos pantallas de "Este enlace ya no sirve"; todos los colores de RN1. Sigue solo `autocomplete-valid` en los Email (pasa a la próxima spec).
+- **Encontrado al comprobar**: `70ch` daba unos 96 caracteres por renglón, porque el "0" de Inter mide 10,1 px contra 7,4 de una letra promedio; `--measure` pasó a `32em`. RN5 aclara que los botones van en una sola línea con la letra normal, y que con la letra agrandada pueden pasar a dos renglones sin cortarse.
+- **Decisión**: no se suma un tercer corte para los márgenes de 32 px desde 840 px que la auditoría dejaba como opcional; siguen los cortes de RN3.
+
+---
+
+## Fase 18: Bug encontrado por el dueño (2026-12-01)
+
+- [x] T144 En la ventana del service en la computadora, el campo Kilometraje quedaba 12 px más abajo que Fecha. Lo causó la Fase 15: Kilometraje no tiene pista, así que su celda es más baja que la de Fecha; la fila estira las dos celdas a la misma altura, y como cada campo es una grilla, repartía ese alto extra entre la etiqueta y el campo. `.text-field`, `.password-field` y `.work-done-field` pasan a `align-content: start`, así el campo nunca reparte el alto que le sobra. Es un bug de disposición, que jsdom no calcula, así que no tiene un test de Jest: se midió en Chrome de escritorio antes (etiquetas a la misma altura y Kilometraje 12 px más abajo, con su etiqueta estirada de 21 a 33 px) y después (los dos campos a la misma altura), en "Agregar service" y en "Editar service". La spec sigue cerrada: el arreglo va en el mismo commit pendiente.
+- [x] T145 La flecha del filtro por año quedaba pegada al borde derecho, en la computadora y en el celular: Chrome dibuja la suya a una distancia fija del borde e ignora el relleno del campo. Primero cambió la spec (Clarifications, RN5 y RN6) y research R5; después un test en `client/__tests__/components/ServiceRecordFilters.test.tsx`, que falló; y por último el `<select>` pasa a `appearance: none`, con `ChevronDown` de `lucide-react` (`aria-hidden`) a 16 px del borde derecho y 44 px de relleno para que el texto no la tape. En Chrome de escritorio, a 1.280 px y en un marco de 375 px: la flecha a 16 px del borde, centrada a lo alto, en tinta, y axe sin fallas.
+
 ---
 
 ## Dependencies & Execution Order
@@ -1206,6 +1240,8 @@ Cada una según su fila en [quickstart.md](./quickstart.md#verificaciones-que-vi
 - **Espacios (Fase 14)**: después de la Fase 13, en orden: T131, T132 y T133.
 - **Línea de pista (Fase 15)**: después de la Fase 14, en orden: T134, T135 y T136.
 - **Cierre (Fase 16)**: después de todo lo anterior. T137 va con su test primero.
+- **Auditoría (Fase 17)**: después de la reapertura, en orden: T138 a T143.
+- **Bug del dueño (Fase 18)**: T144, después de la Fase 17.
 
 ### Dependencias entre historias
 

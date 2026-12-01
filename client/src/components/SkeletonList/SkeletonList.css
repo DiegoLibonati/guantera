@@ -1,6 +1,6 @@
 .skeleton-list__cards {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--card-gap);
 }
 
 .skeleton-list__card {

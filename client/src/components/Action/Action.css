@@ -4,7 +4,7 @@
   justify-content: center;
   gap: var(--space-2);
   min-height: var(--control-height);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--action-padding-inline);
   font-family: var(--font-sans);
   font-size: var(--font-size-md);
   font-weight: 600;
@@ -24,6 +24,12 @@
 
 .action[aria-disabled="true"] {
   cursor: progress;
+}
+
+.action--primary:has(> .action__icon),
+.action--secondary:has(> .action__icon),
+.action--danger:has(> .action__icon) {
+  padding-left: var(--space-3);
 }
 
 .action__icon {
@@ -55,6 +61,7 @@
 
 .action--text,
 .action--dangerText {
+  min-width: var(--control-height);
   padding-inline: 0;
 }
 

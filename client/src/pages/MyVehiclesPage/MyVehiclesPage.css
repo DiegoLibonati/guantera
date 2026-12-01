@@ -1,6 +1,6 @@
 .my-vehicles-page {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--section-gap);
 }
 
 .my-vehicles-page__header {
@@ -14,12 +14,12 @@
 
 .my-vehicles-page__list {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--card-gap);
 }
 
 .my-vehicles-page__footer {
-  margin-top: var(--space-2);
-  padding-top: var(--space-5);
+  margin-top: calc(var(--footer-gap) - var(--section-gap));
+  padding-top: var(--footer-gap);
   border-top: 0.0625rem solid var(--color-line);
 }
 

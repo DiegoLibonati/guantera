@@ -84,3 +84,11 @@
     padding: var(--space-2) var(--space-4);
   }
 }
+
+@media (min-width: 64em) {
+  .app-header__bar,
+  .app-header__alert {
+    max-width: calc(60rem + 2 * var(--space-4));
+    margin: 0 auto;
+  }
+}

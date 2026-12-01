@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 
 import type { JSX } from "react";
 import type { ServiceRecordFiltersProps } from "@/types/props";
@@ -42,22 +42,29 @@ const ServiceRecordFilters = ({
           }}
         />
       </div>
-      <select
-        id="service-record-year"
-        className="service-record-filters__year"
-        aria-label={texts.yearLabel}
-        value={year}
-        onChange={(event) => {
-          onYearChange(event.target.value);
-        }}
-      >
-        <option value="">{texts.allYears}</option>
-        {years.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <div className="service-record-filters__year-control">
+        <select
+          id="service-record-year"
+          className="service-record-filters__year"
+          aria-label={texts.yearLabel}
+          value={year}
+          onChange={(event) => {
+            onYearChange(event.target.value);
+          }}
+        >
+          <option value="">{texts.allYears}</option>
+          {years.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          strokeWidth={1.75}
+          className="service-record-filters__year-icon"
+        />
+      </div>
     </div>
     {filtering && shown > 0 ? (
       <div className="service-record-filters__summary">

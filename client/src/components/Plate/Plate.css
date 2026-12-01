@@ -15,9 +15,9 @@
 }
 
 .plate--md {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-card-plate);
 }
 
 .plate--lg {
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-plate-title);
 }

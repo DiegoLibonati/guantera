@@ -12,14 +12,14 @@ Siguen vigentes los contratos de v1–v3 salvo lo que este documento cambia. Las
 - **Contenido con sesión**: la clase `.screen` de `global.css` pone los márgenes de RN3 (16 px en el celular, 24 px desde 40em), el ancho máximo de 960 px desde 64em y los 32 px desde el encabezado.
 - **Lo que la spec no fija** y decide el plan:
 
-  | Elemento                            | Valor                                                                                                                                                                                                |
-  | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Chapa (RN2)                         | Esquinas de 0,25 rem (4 px), franja azul patente de 0,25 rem arriba (`box-shadow` hacia adentro), relleno de 0,5 rem arriba, 0,25 rem abajo y 0,5 rem a los costados                                 |
-  | Ancho máximo del contenido          | 60 rem (960 px), desde 64em                                                                                                                                                                          |
-  | Botones de la pantalla del vehículo | Desde 40em, "Agregar service" y "Descargar libreta" con el ancho de su texto, uno al lado del otro y alineados a la izquierda (decisión del dueño). En el celular, la mitad del ancho cada uno (RN3) |
-  | Separador al final de pantalla      | Línea de 1 px `--color-line`, a 32 px del contenido de arriba (RN4: entre secciones)                                                                                                                 |
-  | Aviso                               | A 16 px del borde de abajo (y de la derecha desde 40em), relleno de 16 px, esquinas de 8 px, ancho máximo 30 rem                                                                                     |
-  | Íconos                              | 20 px en botones, campos y tarjetas; 32 px en los estados (RN9); trazo de 1,75                                                                                                                       |
+  | Elemento                            | Valor                                                                                                                                                                                                                                                                                                  |
+  | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | Chapa (RN2)                         | Esquinas de 0,25 rem (4 px), franja azul patente de 0,25 rem arriba (`box-shadow` hacia adentro), relleno de 0,5 rem arriba, 0,25 rem abajo y 0,5 rem a los costados                                                                                                                                   |
+  | Ancho máximo del contenido          | 60 rem (960 px), desde 64em                                                                                                                                                                                                                                                                            |
+  | Botones de la pantalla del vehículo | En el celular, uno debajo del otro a todo el ancho, con "Agregar service" arriba. Desde 40em, con el ancho de su texto, uno al lado del otro y alineados a la izquierda (decisión del dueño; la mitad del ancho de cada uno en el celular partía el texto en dos renglones, aclaración del 2026-12-01) |
+  | Separador al final de pantalla      | Línea de 1 px `--color-line`, a 32 px del contenido de arriba (RN4: entre secciones)                                                                                                                                                                                                                   |
+  | Aviso                               | A 16 px del borde de abajo (y de la derecha desde 40em), relleno de 16 px, esquinas de 8 px, ancho máximo 30 rem                                                                                                                                                                                       |
+  | Íconos                              | 20 px en botones, campos y tarjetas; 32 px en los estados (RN9); trazo de 1,75                                                                                                                                                                                                                         |
 
 ## Componentes
 
@@ -99,7 +99,7 @@ Como en v1–v3, cada pantalla tiene un `<h1>` con `tabIndex={-1}` que recibe el
 
 ### Marco con sesión
 
-- **`AppHeader`** (FR-002): fondo azul patente, con todo en blanco, también el anillo de foco (RN1). "Guantera" a la izquierda, enlace a `#/`, sin subrayar salvo al pasar el mouse. A la derecha, desde 40em, el email solo, cortado con "…" (CL9), y "Cerrar sesión" (texto), que al pasar el mouse engrosa su subrayado. En el celular, solo "Cerrar sesión". Si cerrar sesión falla, `saveError` en un `role="alert"` debajo de la barra, sobre una franja blanca.
+- **`AppHeader`** (FR-002): fondo azul patente, con todo en blanco, también el anillo de foco (RN1). Desde 64em, el fondo sigue a todo el ancho y el contenido se alinea con la columna de 960 px, como `.screen` (RN3). "Guantera" a la izquierda, enlace a `#/`, sin subrayar salvo al pasar el mouse. A la derecha, desde 40em, el email solo, cortado con "…" (CL9), y "Cerrar sesión" (texto), que al pasar el mouse engrosa su subrayado. En el celular, solo "Cerrar sesión". Si cerrar sesión falla, `saveError` en un `role="alert"` debajo de la barra, sobre una franja blanca.
 - **Contenido**: márgenes de 16 px en el celular y 24 px desde 40em; desde 64em, como máximo 960 px, centrado. Del encabezado al título, 32 px.
 - **`Toast`**: abajo al centro en el celular, abajo a la derecha desde 40em.
 
@@ -122,11 +122,11 @@ Con 20 vehículos, "Agregar vehículo" no navega: llama a `showAlert("vehicleLim
 De arriba abajo:
 
 1. "← Mis vehículos": `<Link to="/">` con aspecto de botón de texto; la flecha va con `aria-hidden` (research R9, R17).
-2. `<h1>` con la `Plate` de 24 px; debajo, `formatRecordCount` y `formatLastRecord` (si hay services), en texto secundario.
-3. "Agregar service" (principal, `Plus`) y "Descargar libreta" (secundario, `ArrowDown`, "Preparando libreta…" mientras arma). En el celular, una fila con la mitad del ancho para cada uno; desde 40em, con el ancho de su texto y alineados a la izquierda (ver "Lo que la spec no fija"). `downloadError` al lado de "Descargar libreta", en `role="alert"`. No aparecen con "Sin services".
+2. `<h1>` con la `Plate` de 28, 32 o 36 px según el ancho (RN2); debajo, `formatRecordCount` y `formatLastRecord` (si hay services), en texto secundario.
+3. "Agregar service" (principal, `Plus`) y "Descargar libreta" (secundario, `ArrowDown`, "Preparando libreta…" mientras arma). En el celular, uno debajo del otro a todo el ancho; desde 40em, con el ancho de su texto y alineados a la izquierda (ver "Lo que la spec no fija"). `downloadError` al lado de "Descargar libreta", en `role="alert"`. No aparecen con "Sin services".
 4. `ServiceRecordFilters`: la búsqueda y el filtro en una fila desde 40em, el filtro debajo en el celular; debajo, el contador y "Limpiar filtros" cuando corresponde. No aparecen con "Sin services".
 5. `ScreenAlert` (`serviceDeletedElsewhere`) y, en el mismo lugar, `saveError` si eliminar un service falló sin conexión.
-6. La lista de `ServiceRecordItem` (`<ul>`, a 16 px entre sí) en el orden de RN6 de v1, filtrada; o "Sin services" con "Agregar service"; o "Sin resultados" con "Limpiar filtros".
+6. La lista de `ServiceRecordItem` (`<ul>`, a 16 px entre sí en el celular y 24 desde 40em) en el orden de RN6 de v1, filtrada; o "Sin services" con "Agregar service"; o "Sin resultados" con "Limpiar filtros".
 7. Separador, "Corregir patente" (texto) y "Eliminar vehículo" (peligro en texto).
 8. `<Outlet />` para las ventanas, y las dos `ConfirmDialog`.
 
@@ -146,7 +146,7 @@ Todas usan `Window`: título en `<h2>`, foco en el primer campo, Escape y Atrás
 | Editar service     | Los mismos, con los datos del service                                                                                                                                              | Se cierra con `recordUpdated`                            | `serviceNotFound` → se cierra con `serviceDeletedElsewhere` (CL24). `vehicleNotFound` → como en Agregar service         |
 | Eliminar tu cuenta | `deleteAccountText`, `cannotUndo` en negrita y `deleteAccountCopyAdvice`; Contraseña (`PasswordField`, con el foco). Botones Cancelar y "Eliminar cuenta" (peligro, "Eliminando…") | Como en v2: Iniciá sesión con "Tu cuenta fue eliminada." | Los errores de v2 (`wrongPassword`, `saveError`)                                                                        |
 
-- **Desde 40em**: centrada, hasta 480 px, esquinas de 12 px, relleno de 24 px, botones abajo a la derecha con Cancelar a la izquierda.
+- **Desde 40em**: centrada, hasta 480 px (560 px la del service), esquinas de 12 px, relleno de 24 px, botones abajo a la derecha con Cancelar a la izquierda.
 - **En el celular**: pantalla completa, relleno de 16 px, botones apilados a todo el ancho con la acción arriba.
 
 ### Confirmaciones (RN8)
@@ -270,7 +270,7 @@ Siguen las tablas de [v1](../../001-libreta-services/contracts/ui.md#accesibilid
 | 2.4.7, 2.4.13 | Anillo azul de 2 px separado 2 px del borde en todos los elementos, también sobre el botón principal, y blanco en el encabezado                                                                                                                                           |
 | 2.4.11        | El aviso aparece abajo, ocupa a lo sumo 30 rem y se va a los 3 s: no tapa por completo el elemento con foco                                                                                                                                                               |
 | 2.5.3         | El nombre accesible contiene el texto visible: "Mis vehículos" en "← Mis vehículos" (la flecha con `aria-hidden`)                                                                                                                                                         |
-| 2.5.8         | Todos los botones, enlaces, campos y tarjetas miden 2,75 rem (44 px) o más de alto (RN5)                                                                                                                                                                                  |
+| 2.5.8         | Todos los botones, enlaces, campos y tarjetas miden 48 px o más de alto con pantalla táctil (`any-pointer: coarse`) y 44 px con mouse; los botones de texto, también de ancho (RN5)                                                                                       |
 | 3.3.1, 3.3.2  | Cada campo tiene su etiqueta visible y su línea de pista o error en `aria-describedby`, con `aria-invalid`. La búsqueda y el filtro tienen `aria-label` (RN6)                                                                                                             |
 | 4.1.2         | Ventanas y confirmaciones son `<dialog>` modales con `aria-labelledby`. Cada tarjeta de vehículo es un enlace con su texto como nombre                                                                                                                                    |
 | 4.1.3         | `role="status"`: avisos, contador, "Cargando…" de las tarjetas grises y textos de espera de los botones. `role="alert"`: mensajes fijos de FR-016, `saveError` y `downloadError`                                                                                          |

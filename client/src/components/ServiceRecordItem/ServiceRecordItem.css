@@ -20,6 +20,7 @@
 
 .service-record-item__date,
 .service-record-item__cost {
+  font-size: var(--font-size-card-data);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -39,6 +40,7 @@
 }
 
 .service-record-item__work-done {
+  max-width: var(--measure);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
