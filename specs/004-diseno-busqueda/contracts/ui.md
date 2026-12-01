@@ -100,7 +100,7 @@ Como en v1–v3, cada pantalla tiene un `<h1>` con `tabIndex={-1}` que recibe el
 
 ### Marco con sesión
 
-- **`AppHeader`** (FR-002): fondo azul patente, con todo en blanco, también el anillo de foco (RN1). Desde 64em, el fondo sigue a todo el ancho y el contenido se alinea con la columna de 960 px, como `.screen` (RN3). "Guantera" a la izquierda, enlace a `#/`, sin subrayar salvo al pasar el mouse. A la derecha, desde 40em, el email solo, cortado con "…" (CL9), y "Cerrar sesión" (texto), que al pasar el mouse engrosa su subrayado. En el celular, solo "Cerrar sesión". Si cerrar sesión falla, `saveError` en un `role="alert"` debajo de la barra, sobre una franja blanca.
+- **`AppHeader`** (FR-002): fondo azul patente, con todo en blanco, también el anillo de foco (RN1). Desde 64em, el fondo sigue a todo el ancho y el contenido se alinea con la columna de 960 px, como `.screen` (RN3). "Guantera" a la izquierda, enlace a `#/`, sin subrayar salvo al pasar el mouse. A la derecha, desde 40em, el email solo, cortado con "…" (CL9), y "Cerrar sesión" (texto), sin subrayar salvo al pasar el mouse, como "Guantera". En el celular, solo "Cerrar sesión". Si cerrar sesión falla, `saveError` en un `role="alert"` debajo de la barra, sobre una franja blanca.
 - **Contenido**: márgenes de 16 px en el celular y 24 px desde 40em; desde 64em, como máximo 960 px, centrado. Del encabezado al título, 32 px.
 - **`Toast`**: abajo al centro en el celular, abajo a la derecha desde 40em.
 

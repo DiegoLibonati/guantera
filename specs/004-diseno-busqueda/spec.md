@@ -42,6 +42,7 @@ Todas las medidas en px de esta spec corresponden al tamaño de letra normal del
 - Q: (después de la auditoría, al ver el filtro por año) La flecha del filtro queda pegada al borde derecho, en la computadora y en el celular. ¿Cómo se corrige? → A: Chrome dibuja su flecha a una distancia fija del borde e ignora el relleno del campo, así que la flecha pasa a dibujarla Guantera: una flecha hacia abajo de línea, como la lupa de la búsqueda, en el color del texto y a 16 px del borde derecho. Sigue avisando que es una lista, y la lista abierta la sigue dibujando el dispositivo. Reemplaza la respuesta de la flecha dada durante `/speckit-plan`. Queda en RN5 y RN6.
 - Q: (al ver la pantalla del vehículo) ¿La flecha de "← Mis vehículos" va subrayada? → A: No. Solo va subrayado el texto "Mis vehículos": la flecha es decorativa y el lector de pantalla no la lee. Queda en RN1.
 - Q: (después de sacarle el subrayado a la flecha) ¿"← Mis vehículos" va subrayado siempre o solo al pasar el mouse? → A: Solo al pasar el mouse, como "Guantera" del encabezado: es navegación y la flecha ya avisa que es un enlace. Al pasar el mouse se subraya solo el texto, nunca la flecha. En el celular no se subraya, porque no hay mouse; con el teclado se ve el anillo de foco. Los demás enlaces y botones de texto siguen siempre subrayados. Queda en RN1 y RN5.
+- Q: (al ver el encabezado) "Cerrar sesión" sigue subrayado. ¿No debería comportarse como "Guantera" y "← Mis vehículos"? → A: Sí. En la franja azul del encabezado, "Cerrar sesión" va sin subrayar y se subraya solo al pasar el mouse; con el teclado se ve el anillo de foco blanco. Reemplaza el subrayado que se engrosaba al pasar el mouse. Queda en RN1 y RN5.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -388,7 +389,7 @@ Solo modo claro, aunque el dispositivo esté en modo oscuro (CL26). Estos son to
 
 - Todas las combinaciones de texto y fondo tienen un contraste de al menos 4,5 a 1, y los bordes de los campos de al menos 3 a 1, como pide WCAG 2.2 nivel AA (FR-020 de v1). Por ejemplo, el texto secundario sobre el fondo da 5,4 a 1; el borde de los campos sobre el fondo, 3,43 a 1; el blanco sobre el azul patente, 10,4 a 1; y el blanco sobre #8C1D18, 9,1 a 1.
 - Ningún otro color aparece en lo que dibuja Guantera. El calendario del dispositivo y la lista abierta de años se ven como los dibuja el dispositivo.
-- Los enlaces siempre van subrayados, porque el azul patente se distingue poco del texto principal. Las excepciones son "Guantera" en el encabezado y "← Mis vehículos", que son navegación y se subrayan solo al pasar el mouse; en "← Mis vehículos" se subraya solo el texto, nunca la flecha.
+- Los enlaces siempre van subrayados, porque el azul patente se distingue poco del texto principal. Las excepciones son "Guantera" y "Cerrar sesión" en el encabezado, y "← Mis vehículos": se subrayan solo al pasar el mouse; en "← Mis vehículos" se subraya solo el texto, nunca la flecha.
 
 #### RN2. Tipografía
 
@@ -450,13 +451,13 @@ Solo modo claro, aunque el dispositivo esté en modo oscuro (CL26). Estos son to
 
 Hay cinco tipos. Todos miden 48 px de alto en los dispositivos con pantalla táctil y 44 px con mouse (Material Design 3 pide 48 dp y las guías de Apple, 44 pt). Los de texto se ven como texto, pero su área táctil mide al menos 48 × 48 px con pantalla táctil y 44 × 44 con mouse.
 
-| Tipo             | Aspecto                                                                                  | Se usa en                                                                                                                                                                                                |
-| ---------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Principal        | Fondo azul patente, texto blanco                                                         | "Entrar", "Crear cuenta", "Enviar enlace", "Reenviar el enlace", "Guardar contraseña", "Pedir un enlace nuevo", "Iniciar sesión", "Agregar vehículo", "Agregar service", "Guardar", "Ir a Mis vehículos" |
-| Secundario       | Fondo blanco, borde gris, texto principal                                                | "Descargar libreta", "Cancelar", "Limpiar filtros", "Reintentar"                                                                                                                                         |
-| Texto            | Texto azul patente subrayado, sin fondo ("← Mis vehículos", solo al pasar el mouse, RN1) | "← Mis vehículos", "Cerrar sesión", "Crear una cuenta", "Ya tengo cuenta", "Me olvidé la contraseña", "Volver a iniciar sesión", "Corregir patente", "Editar", "Mostrar" y "Ocultar"                     |
-| Peligro en texto | Texto rojo, sin fondo                                                                    | "Eliminar" en la tarjeta del service, "Eliminar vehículo" en la pantalla del vehículo, "Eliminar cuenta" en "Mis vehículos"                                                                              |
-| Peligro          | Fondo rojo, texto blanco                                                                 | Solo el botón que confirma una eliminación: "Eliminar" y "Eliminar vehículo" en sus confirmaciones, y "Eliminar cuenta" en la ventana "Eliminar tu cuenta"                                               |
+| Tipo             | Aspecto                                                                                                                   | Se usa en                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Principal        | Fondo azul patente, texto blanco                                                                                          | "Entrar", "Crear cuenta", "Enviar enlace", "Reenviar el enlace", "Guardar contraseña", "Pedir un enlace nuevo", "Iniciar sesión", "Agregar vehículo", "Agregar service", "Guardar", "Ir a Mis vehículos" |
+| Secundario       | Fondo blanco, borde gris, texto principal                                                                                 | "Descargar libreta", "Cancelar", "Limpiar filtros", "Reintentar"                                                                                                                                         |
+| Texto            | Texto azul patente subrayado, sin fondo ("← Mis vehículos" y "Cerrar sesión" del encabezado, solo al pasar el mouse, RN1) | "← Mis vehículos", "Cerrar sesión", "Crear una cuenta", "Ya tengo cuenta", "Me olvidé la contraseña", "Volver a iniciar sesión", "Corregir patente", "Editar", "Mostrar" y "Ocultar"                     |
+| Peligro en texto | Texto rojo, sin fondo                                                                                                     | "Eliminar" en la tarjeta del service, "Eliminar vehículo" en la pantalla del vehículo, "Eliminar cuenta" en "Mis vehículos"                                                                              |
+| Peligro          | Fondo rojo, texto blanco                                                                                                  | Solo el botón que confirma una eliminación: "Eliminar" y "Eliminar vehículo" en sus confirmaciones, y "Eliminar cuenta" en la ventana "Eliminar tu cuenta"                                               |
 
 - Como máximo hay un botón principal por pantalla o ventana.
 - Esquinas redondeadas de 8 px.
@@ -464,7 +465,7 @@ Hay cinco tipos. Todos miden 48 px de alto en los dispositivos con pantalla tác
 - Al pasar el mouse o presionar:
   - El principal pasa a #082C6E.
   - El secundario toma fondo #EDEEF1.
-  - El de texto pasa a #082C6E. En el encabezado, "Cerrar sesión" va en blanco y al pasar el mouse su subrayado se hace más grueso.
+  - El de texto pasa a #082C6E. En el encabezado, "Cerrar sesión" va en blanco, sin subrayar, y se subraya al pasar el mouse, como "Guantera" (RN1).
   - El de peligro pasa a fondo #8C1D18, y el de peligro en texto, a texto #8C1D18.
 - Mientras se procesa una acción, el botón no se puede volver a tocar, mantiene sus colores y cambia su texto:
 

@@ -45,11 +45,11 @@
 .app-header__session > .action--text:hover,
 .app-header__session > .action--text:active {
   color: var(--color-surface);
+  text-decoration: none;
 }
 
-.app-header__session > .action--text:hover,
-.app-header__session > .action--text:active {
-  text-decoration-thickness: 0.125rem;
+.app-header__session > .action--text:hover {
+  text-decoration: underline;
 }
 
 .app-header__email {
