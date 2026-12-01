@@ -1207,6 +1207,15 @@ Cada una según su fila en [quickstart.md](./quickstart.md#verificaciones-que-vi
 - [x] T147 Decisión del dueño después de T146: "← Mis vehículos" se subraya solo al pasar el mouse, como "Guantera", y nunca la flecha. Primero la spec (Clarifications, RN1 y la fila "Texto" de RN5) y contracts/ui.md; después `BackLink.css`: el enlace sin subrayado y el texto subrayado con `:hover`. Es solo CSS, que jsdom no aplica, así que el test de `BackLink` sigue cubriendo la estructura (la flecha fuera del texto). En Chrome de escritorio, con el mouse real: sin pasar el mouse, nada subrayado; con el mouse encima, el texto subrayado, la flecha sin subrayar y el color en #082C6E, como los demás botones de texto.
 - [x] T148 Decisión del dueño: "Cerrar sesión" del encabezado se comporta como "Guantera" y "← Mis vehículos": sin subrayar y subrayado solo al pasar el mouse (antes iba subrayado y el subrayado se engrosaba). Primero la spec (Clarifications, RN1 y RN5) y contracts/ui.md; después `AppHeader.css`. Es solo CSS, que jsdom no aplica. En Chrome, con el mouse real y sin tocar el botón: sin el mouse, sin subrayado; con el mouse encima, subrayado y en blanco.
 
+**Cierre final (2026-12-01)**: el dueño dio por terminada esta spec después de T144–T148. T001–T089, T117 y T118–T148 están hechas; T090–T116 quedan sin marcar porque pasan a la próxima spec. El commit lo hace el dueño. La próxima spec recibe, en un solo lugar:
+
+- T090–T116: las verificaciones manuales de V1–V14 y las que vienen de 003 (con las de 002), según la lista del cierre de la Fase 16;
+- la comprobación de los 48 px de alto con pantalla táctil en el celular real (Fase 17);
+- T069 de 003: `nplus1 scan` no ve las rutas con `prefix: "/api"`;
+- la decisión sobre `autocomplete="username"` en los campos de email (ver "Para decidir en la próxima spec").
+
+La base de desarrollo conserva la cuenta `v4-agente@guantera.test` con AB 123 CD, AC 456 EF, A 123 BCD, AD 100 AA (100 services), AE 500 AB y AF 999 AA (1.000), útil para esas verificaciones.
+
 ---
 
 ## Dependencies & Execution Order
