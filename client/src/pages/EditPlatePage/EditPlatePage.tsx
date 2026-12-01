@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import type { JSX } from "react";
-import type { RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
 import TextField from "@/components/TextField/TextField";
+import Window from "@/components/Window/Window";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
+import { useNoticeContext } from "@/hooks/useNoticeContext";
 import { useRouter } from "@/hooks/useRouter";
 
 import { parsePlate } from "@/helpers/parsePlate";
@@ -16,8 +17,11 @@ import { texts } from "@/constants/texts";
 
 import "@/pages/EditPlatePage/EditPlatePage.css";
 
+const EDIT_PLATE_OPENERS = ["edit-plate"] as const;
+
 const EditPlatePage = (): JSX.Element => {
   const { vehicle, updatePlate } = useGuanteraContext();
+  const { showToast, showAlert, clearAlert } = useNoticeContext();
   const { goBack } = useRouter();
   const navigate = useNavigate();
   const { vehicleId } = useParams();
@@ -27,16 +31,16 @@ const EditPlatePage = (): JSX.Element => {
   const [saveError, setSaveError] = useState(false);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+  const close = (): void => {
+    goBack(vehiclePath);
+  };
 
   const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (pendingRef.current) return;
+    clearAlert();
     setSaveError(false);
     const result = parsePlate(plate);
     if (!result.ok) {
@@ -50,31 +54,36 @@ const EditPlatePage = (): JSX.Element => {
     const outcome = await updatePlate(result.value);
     pendingRef.current = false;
     setPending(false);
-    if (outcome.ok) goBack(vehiclePath);
-    else if (outcome.reason === "plateTaken") {
+    if (outcome.ok) {
+      close();
+      showToast("plateUpdated");
+    } else if (outcome.reason === "plateTaken") {
       setError(texts.plateTaken);
       inputRef.current?.focus();
     } else if (outcome.reason === "vehicleNotFound") {
-      const state: RouteState = { notice: "vehicleDeletedElsewhere" };
-      void navigate("/", { replace: true, state });
+      showAlert("vehicleDeletedElsewhere", "/");
+      void navigate("/", { replace: true });
     } else if (outcome.reason === "network") setSaveError(true);
   };
 
   return (
-    <main className="edit-plate-page">
-      <h1 ref={headingRef} tabIndex={-1} className="edit-plate-page__title">
-        {texts.editPlate}
-      </h1>
+    <Window
+      title={texts.editPlate}
+      initialFocusRef={inputRef}
+      returnFocusIds={EDIT_PLATE_OPENERS}
+      onClose={close}
+    >
       <form
         noValidate
-        className="edit-plate-page__form"
+        className="window__form"
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
       >
         <TextField
-          id="edit-plate"
+          id="edit-plate-plate"
           label={texts.plateLabel}
+          hint={texts.plateHint}
           value={plate}
           onChange={setPlate}
           error={error}
@@ -84,24 +93,27 @@ const EditPlatePage = (): JSX.Element => {
           autoComplete="off"
           inputRef={inputRef}
         />
-        <div className="edit-plate-page__actions">
-          <Action id="edit-plate-save" type="submit" pending={pending} pendingLabel={texts.saving}>
+        {saveError ? (
+          <p role="alert" className="window__alert">
+            {texts.saveError}
+          </p>
+        ) : null}
+        <div className="window__actions">
+          <Action
+            id="edit-plate-save"
+            variant="primary"
+            type="submit"
+            pending={pending}
+            pendingLabel={texts.saving}
+          >
             {texts.save}
           </Action>
-          <Action
-            id="edit-plate-cancel"
-            onClick={() => {
-              goBack(vehiclePath);
-            }}
-          >
+          <Action id="edit-plate-cancel" variant="secondary" onClick={close}>
             {texts.cancel}
           </Action>
         </div>
-        <div role="alert" className="edit-plate-page__alert">
-          {saveError ? texts.saveError : null}
-        </div>
       </form>
-    </main>
+    </Window>
   );
 };
 

@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { axe } from "jest-axe";
 import { Route, Routes, useLocation, useNavigate } from "react-router";
 
 import type { JSX } from "react";
@@ -39,15 +40,14 @@ const Home = (): JSX.Element => {
   return <p>inicio</p>;
 };
 
+const Navigation = (): null => {
+  navigateTo = useNavigate();
+  return null;
+};
+
 const ShowState = (): JSX.Element => {
   const location = useLocation();
   return <p>pública {JSON.stringify(location.state)}</p>;
-};
-
-const VehicleChild = (): JSX.Element => {
-  const { vehicle } = useGuanteraContext();
-  navigateTo = useNavigate();
-  return <p>vehículo {vehicle?.plate}</p>;
 };
 
 const OtherChild = (): JSX.Element => {
@@ -62,7 +62,6 @@ const renderRoute = (path: string): RenderResult =>
       <Route element={<AccountRoute />}>
         <Route path="/" element={<Home />} />
         <Route path="/vehiculos/:vehicleId" element={<VehicleRoute />}>
-          <Route index element={<VehicleChild />} />
           <Route path="hija" element={<OtherChild />} />
         </Route>
       </Route>
@@ -70,13 +69,31 @@ const renderRoute = (path: string): RenderResult =>
     [path]
   );
 
+const renderWithNavigation = (path: string): RenderResult =>
+  renderWithProvider(
+    <>
+      <Routes>
+        <Route element={<AccountRoute />}>
+          <Route path="/vehiculos/:vehicleId" element={<VehicleRoute />}>
+            <Route path="hija" element={<OtherChild />} />
+          </Route>
+        </Route>
+      </Routes>
+      <Navigation />
+    </>,
+    [path]
+  );
+
+const findVehicle = (plate = "AB 123 CD"): Promise<HTMLElement> =>
+  screen.findByRole("heading", { level: 1, name: plate });
+
 const expectNotFound = async (): Promise<void> => {
   expect(
     await screen.findByRole("heading", { level: 1, name: "No encontramos lo que buscás." })
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Volver a Mis vehículos" })).toBeInTheDocument();
+  expect(screen.getByText("Puede que se haya eliminado.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ir a Mis vehículos" })).toHaveAttribute("href", "/");
   expect(screen.queryByText(/AB 123 CD/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/vehículo /)).not.toBeInTheDocument();
 };
 
 beforeEach(() => {
@@ -86,6 +103,33 @@ beforeEach(() => {
 });
 
 describe("VehicleRoute", () => {
+  it("should show the skeleton with the plate known from Mis vehículos while getVehicle has not answered (CL23)", async () => {
+    mockedService.getVehicle.mockReturnValue(deferred<ApiResult<Vehicle>>().promise);
+    const { container } = renderRoute("/vehiculos/42");
+    await waitFor(() => {
+      expect(mockedService.getVehicle).toHaveBeenCalledWith(42);
+    });
+    expect(screen.getByRole("link", { name: "Mis vehículos" })).toBeInTheDocument();
+    expect(screen.getByText("AB 123 CD")).toHaveClass("plate", "plate--lg");
+    expect(container.querySelectorAll(".skeleton-list--service .skeleton-list__card")).toHaveLength(
+      3
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("should show a gray plate for a vehicle that is not in the list (CL23)", async () => {
+    mockedService.getVehicle.mockReturnValue(deferred<ApiResult<Vehicle>>().promise);
+    const { container } = renderRoute("/vehiculos/99");
+    await waitFor(() => {
+      expect(mockedService.getVehicle).toHaveBeenCalledWith(99);
+    });
+    expect(container.querySelector(".vehicle-screen-skeleton__plate")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    expect(screen.queryByText("AB 123 CD")).not.toBeInTheDocument();
+  });
+
   it("should show Cargando… while getVehicle has not answered and then the child", async () => {
     const pending = deferred<ApiResult<Vehicle>>();
     mockedService.getVehicle.mockReturnValue(pending.promise);
@@ -93,12 +137,12 @@ describe("VehicleRoute", () => {
     await waitFor(() => {
       expect(mockedService.getVehicle).toHaveBeenCalledWith(42);
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Cargando…");
+    expect(screen.getByText("Cargando…").closest('[role="status"]')).not.toBeNull();
     await act(async () => {
       pending.resolve(apiOk(createMockVehicle()));
       await pending.promise;
     });
-    expect(screen.getByText("vehículo AB 123 CD")).toBeInTheDocument();
+    expect(await findVehicle()).toBeInTheDocument();
   });
 
   it("should show the not found page without any data on 404 (CL8, CL13)", async () => {
@@ -116,16 +160,19 @@ describe("VehicleRoute", () => {
     }
   );
 
-  it("should show loadError and Reintentar without connection, and retry", async () => {
+  it("should show the state No se pudo cargar. with Reintentar without connection, and retry", async () => {
     mockedService.getVehicle.mockResolvedValueOnce(apiNetworkError());
     mockedService.getVehicle.mockResolvedValueOnce(apiOk(createMockVehicle()));
-    renderRoute("/vehiculos/42");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "No se pudo cargar. Revisá tu conexión e intentá de nuevo."
-    );
+    const { container } = renderRoute("/vehiculos/42");
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "No se pudo cargar." })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Revisá tu conexión.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toHaveClass("action--secondary");
+    expect(await axe(container)).toHaveNoViolations();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByText("vehículo AB 123 CD")).toBeInTheDocument();
+    expect(await findVehicle()).toBeInTheDocument();
     expect(mockedService.getVehicle).toHaveBeenCalledTimes(2);
   });
 
@@ -139,23 +186,40 @@ describe("VehicleRoute", () => {
     await act(async () => {
       await navigateTo?.("/vehiculos/7");
     });
-    expect(await screen.findByText("vehículo AC 456 DE")).toBeInTheDocument();
+    expect(await findVehicle("AC 456 DE")).toBeInTheDocument();
     expect(mockedService.getVehicle).not.toHaveBeenCalled();
   });
 
-  it("should not request again when going to a child route and back", async () => {
+  it("should draw VehiclePage with the windows of the vehicle over it, without asking again", async () => {
     mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
-    renderRoute("/vehiculos/42");
-    await screen.findByText("vehículo AB 123 CD");
+    renderWithNavigation("/vehiculos/42");
+    const heading = await findVehicle();
     await act(async () => {
       await navigateTo?.("/vehiculos/42/hija");
     });
     expect(await screen.findByText("hija")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBe(heading);
     await act(async () => {
       await navigateTo?.("/vehiculos/42");
     });
-    expect(await screen.findByText("vehículo AB 123 CD")).toBeInTheDocument();
+    expect(screen.queryByText("hija")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBe(heading);
     expect(mockedService.getVehicle).toHaveBeenCalledTimes(1);
+  });
+
+  it("should start another vehicle from scratch", async () => {
+    mockedService.getVehicle.mockImplementation((id) =>
+      Promise.resolve(
+        apiOk(id === 57 ? { id: 57, plate: "A 123 BCD", records: [] } : createMockVehicle())
+      )
+    );
+    renderWithNavigation("/vehiculos/42");
+    const first = await findVehicle();
+    await act(async () => {
+      await navigateTo?.("/vehiculos/57");
+    });
+    const second = await findVehicle("A 123 BCD");
+    expect(second).not.toBe(first);
   });
 
   it("should go to Iniciá sesión with the notice on sessionClosed", async () => {

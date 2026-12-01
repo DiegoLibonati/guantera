@@ -7,13 +7,19 @@ App web para que el dueño de uno o más vehículos registre los services de cad
 - [002] Dos paquetes independientes, `client/` y `server/`, cada uno con su `package.json`; los `npm` se corren adentro. En la raíz: compose, `.env.example`, CI y Husky.
 - [001] Client: SPA con React 19, TypeScript 5.9 strict, Vite 7, React Router 7 (`HashRouter`) y Context para el estado. Node 22.
 - [002] Server: Fastify 5 + TypeBox, TypeScript strict con ESM, Node 24. PostgreSQL 18 con `pg` y SQL a mano, sin ORM. Migraciones `.sql` en `server/migrations/` con runner propio, aplicadas al arrancar.
-- [001] Libreta: pdf-lib en el dispositivo con Helvetica estándar, así que solo entran caracteres WinAnsi (RN4 de 001). Portada + una hoja por service; la letra se achica hasta que entra. Desde [002] se carga con `import()` al descargar. Contrato: `specs/001-libreta-services/contracts/libreta-pdf.md`.
+- [001] Libreta: pdf-lib en el dispositivo; desde [004] con Inter y Barlow Semi Condensed incluidas (`@pdf-lib/fontkit`, TTF con `?inline`), y siguen solo los caracteres WinAnsi (RN4 de 001). Portada + una hoja por service; la letra se achica hasta que entra. Desde [002] se carga con `import()` al descargar. Contrato: `specs/001-libreta-services/contracts/libreta-pdf.md`.
 - [002] Sin N+1: cada endpoint hace una cantidad fija de sentencias (1–3), ninguna en un bucle. Lo controlan ESLint (`no-await-in-loop` + regla de DAOs) y tests que cuentan consultas. [003] `nplus1 scan` todavía no ve las rutas con `prefix: "/api"` (T069 de 003).
 - [002] Cada regla de concurrencia es una sola sentencia SQL atómica. El alta de services y, desde [003], la de vehículos son idempotentes con `requestId`.
 - [003] Una cuenta tiene de 0 a 20 vehículos. El máximo es `accounts.vehicle_count` con `CHECK`: agregar o eliminar un vehículo lo mueve en la misma sentencia, y nunca se inserta en `vehicles` sin subirlo (tampoco en tests ni sembrados).
 - [003] La patente no se repite en la cuenta (`UNIQUE (account_id, plate)`). Los errores de restricción de PostgreSQL se traducen a códigos con `dbErrorHelper`, por código y nombre de la restricción.
 - [003] `GET /api/me` trae la lista resumida (`id`, `plate`, `recordCount`); cada vehículo con sus services se pide con `GET /api/vehicles/:vehicleId`.
 - [003] Cada vehículo tiene su dirección `#/vehiculos/:vehicleId`, por `id` y no por patente, con sus pantallas hijas debajo. Después de entrar siempre se va a "Mis vehículos" (`#/`).
+- [004] Sistema visual: los colores de RN1, los espacios de RN4 y la duración de RN11 son variables de `client/src/styles/global.css`; ningún `.css` escribe un valor suelto. Cortes en `40em` y `64em`.
+- [004] Tipografías servidas por Guantera: Inter para todo, recortada a WinAnsi + "←", y Barlow Semi Condensed Bold (`--font-plate`) solo para "Guantera" y la chapa, recortada a mayúsculas, dígitos, espacio y las letras de "Guantera". WOFF2 en la web y TTF en la libreta, en `client/src/assets/fonts/` con sus licencias OFL. CSP `font-src 'self'`: Vite nunca incrusta un `.woff2` como `data:` (`assetsInlineLimit`).
+- [004] Botones con `Action` y su `variant` (los cinco tipos de RN5); lo que navega es un `<Link>` con las clases de `Action`. Íconos solo de `lucide-react`, con `aria-hidden`.
+- [004] Las ventanas tienen dirección propia y son rutas hijas de su pantalla, dentro de `Window` (`<dialog>`); se cierran con `goBack`. La pantalla dibuja `<Outlet key={pathname} />`, así cada dirección monta su ventana de cero. Las confirmaciones agregan una entrada al historial (`useConfirmHistory`).
+- [004] Avisos y mensajes fijos en `NoticeContext`, nunca en el estado de la dirección. "← Mis vehículos" es un enlace a `#/`.
+- [004] `GET /api/me` trae `lastRecord` de cada vehículo en la misma sentencia. La búsqueda y el filtro por año corren en el client (`filterServiceRecords`).
 - [002] API REST JSON en el mismo origen (el nginx del client hace proxy de `/api`). Errores como `{ code }`: el texto lo elige el client. Solo `client/src/services/apiService.ts` usa `fetch`.
 - [002] Sesión: token opaco en la cookie HttpOnly `__Host-guantera`, guardada en la base. Contraseñas con argon2id. Emails de texto plano por SMTP (nodemailer). CSP `connect-src 'self'` + HSTS.
 - [002] Validación repetida en client y server, sin paquete compartido; el server rechaza lo que no esté normalizado.
@@ -34,7 +40,7 @@ App web para que el dueño de uno o más vehículos registre los services de cad
 - Server: `routes/` → `controllers/` → `services/` → `daos/`, más `helpers/`, `schemas/`, `plugins/` y `configs/`. Archivos en snake_case con sufijo (`account.service.ts`).
 - Server: los códigos (`code` y `fields` de la API, estados HTTP, de PostgreSQL y de Fastify) salen de `constants/codes.constant.ts` y los mensajes de `constants/messages.constant.ts`, nunca literales sueltos en `src/`. Los tests los escriben literales porque prueban el contrato.
 - Services y DAOs: objeto PascalCase con `export default`. Helper con varias funciones: un solo objeto con el nombre del archivo. `constants/` solo datos. Tipos exportados solo en `src/types/`.
-- CSS en `rem` (raíz de 16 px), controles de 2,75 rem o más, WCAG 2.2 AA.
+- CSS en `rem` (raíz `100%`, 16 px con la letra normal del navegador), controles de 2,75 rem o más, WCAG 2.2 AA.
 - Tests con Jest en `__tests__/`, espejo de `src/`. Cada bug lleva un test que falla antes de la corrección.
 - Git: el dueño hace todos los commits y pushes. Nunca commitear ni pushear.
 

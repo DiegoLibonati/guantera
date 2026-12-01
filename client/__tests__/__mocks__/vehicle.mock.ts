@@ -1,5 +1,5 @@
 import type { ApiErrorBody, ApiResult } from "@/types/api";
-import type { Me, ServiceRecord, Vehicle, VehicleSummary } from "@/types/app";
+import type { LastRecord, Me, ServiceRecord, Vehicle, VehicleSummary } from "@/types/app";
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -42,14 +42,20 @@ export const createMockEmptyVehicle = (): Vehicle => ({
   records: [],
 });
 
+const MOCK_LAST_RECORD: LastRecord = { date: "2026-03-15", km: 45000 };
+
 export const createMockVehicleSummary = (
   overrides: Partial<VehicleSummary> = {}
-): VehicleSummary => ({
-  id: 42,
-  plate: "AB 123 CD",
-  recordCount: 3,
-  ...overrides,
-});
+): VehicleSummary => {
+  const recordCount = overrides.recordCount ?? 3;
+  return {
+    id: 42,
+    plate: "AB 123 CD",
+    recordCount,
+    lastRecord: recordCount === 0 ? null : MOCK_LAST_RECORD,
+    ...overrides,
+  };
+};
 
 export const createMockVehicleSummaries = (): VehicleSummary[] => [
   createMockVehicleSummary(),

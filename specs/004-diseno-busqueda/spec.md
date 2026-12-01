@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-30
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Especificación: Guantera v4. Le da a toda la aplicación un estilo visual inspirado en una libreta de papel, suma búsqueda y filtro por año en los services y muestra el último service de cada vehículo. Los datos, las reglas y el contenido de la libreta no cambian. Incluye objetivo, usuarios, HU1–HU6, RF1–RF15, RN1–RN17, CA1–CA38, CL1–CL12, los cambios sobre v1, v2 y v3 y lo que queda fuera de alcance."
 
@@ -32,13 +32,20 @@ Todas las medidas en px de esta spec corresponden al tamaño de letra normal del
 - Q: (durante `/speckit-plan`) Dentro del filtro por año cerrado y de la búsqueda, el navegador dibuja una flecha y una cruz para borrar. ¿Se dejan? → A: La flecha del filtro sí, dibujada por el navegador en el color del texto, porque avisa que es una lista. La cruz de la búsqueda no: es un gris fuera de RN1, y "Limpiar filtros" ya vacía la búsqueda. Queda en RN6.
 - Q: (durante `/speckit-plan`) En v1 la letra raíz quedó fija en 16 px, y así la opción de tamaño de letra del navegador no cambia nada. ¿Se cambia para cumplir RN2 y CA9? → A: Sí. Con la letra normal sigue siendo de 16 px, y crece con la del navegador. Queda en RN2.
 
+### Session 2026-12-01
+
+- Q: (después de implementar, al ver la aplicación) Newsreader, con serifa, hace que Guantera parezca un diario. ¿Qué tipografías usa? → A: Inter para todo, títulos incluidos, y Barlow Semi Condensed Bold solo para "Guantera" y la patente como chapa, en la web y en la libreta. Barlow es angosta, como la letra de las chapas y los carteles de ruta. Se saca Newsreader. El dueño lo eligió entre cuatro opciones compuestas lado a lado: solo Inter, títulos en Barlow, todo en Barlow, y esta. Queda en RN2 y RN16.
+- Q: (después de implementar, al ver la aplicación) Papel crema con verde inglés es una combinación muy vista en páginas hechas con inteligencia artificial. ¿Qué colores usa? → A: Los de la patente Mercosur: blanco, tinta y el azul de su franja (#0B3A8E, "azul patente"), sobre un fondo gris claro. El encabezado es una franja azul con el texto en blanco, y cada chapa lleva la franja arriba, en la web y en la libreta. El rojo de peligro no cambia. El dueño la eligió entre cuatro paletas compuestas lado a lado: la de papel y verde inglés, esta, la de chapa negra y la de amarillo de señal. Queda en RN1, RN2, RN5 y RN16.
+- Q: (al ver el inicio de sesión) Hay mucho espacio entre "Email" y "Contraseña", y entre "Crear una cuenta" y "Me olvidé la contraseña". → A: Se achica sin perder la línea fija de RN6: la línea de pista, aunque esté vacía, ya separa un campo del siguiente, así que debajo de ella van 8 px y no 16. Los enlaces de abajo van uno debajo del otro sin espacio entre sus áreas táctiles de 44 px. Queda en RN4.
+- Q: (después de achicar los espacios) La línea de pista vacía es la que separa tanto "Email" de "Contraseña". ¿Puede no ocupar lugar cuando no hace falta? → A: Sí. La línea se ve solo si el campo tiene pista o un error. Los campos sin pista (Email, Contraseña al iniciar sesión y en "Eliminar tu cuenta", Kilometraje y Costo) no la reservan: cuando aparece un error, lo de abajo baja un renglón. Entre un campo y lo que sigue vuelven los 16 px. Reemplaza lo de los campos de la respuesta anterior; lo de los enlaces sigue. Queda en RN4 y RN6.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### Contexto y usuarios
 
 Guantera funciona, pero no tiene diseño. Usa la fuente del sistema, dos tamaños de letra y un solo color para todo, así que "Eliminar cuenta" se ve igual que "Entrar". En la computadora muestra la misma columna angosta que en el celular. No reacciona al pasar el mouse, y mientras carga queda la pantalla en blanco. Además, con 40 services no hay forma de encontrar uno.
 
-Guantera v4 le da a toda la aplicación un estilo visual inspirado en una libreta de papel: sobrio, fácil de leer y con identidad propia. También suma búsqueda y filtro por año en los services, y muestra el último service de cada vehículo. Los datos, las reglas y el contenido de la libreta no cambian.
+Guantera v4 le da a toda la aplicación un estilo visual sobrio, fácil de leer y con identidad propia, tomado de la libreta de services y de la patente del auto (aclaraciones del 2026-12-01). También suma búsqueda y filtro por año en los services, y muestra el último service de cada vehículo. Los datos, las reglas y el contenido de la libreta no cambian.
 
 - **Dueño de vehículos**: el mismo de v3. Usa Guantera desde el celular, muchas veces en la calle, o desde la computadora.
 - **Quien mira la pantalla del dueño**: un comprador o un mecánico. No usa Guantera: ve lo que el dueño le muestra.
@@ -60,7 +67,7 @@ Usos reales:
 
 **Acceptance Scenarios**:
 
-1. **Dado** cualquier pantalla de Guantera, **cuando** se mira, **entonces** el fondo es color papel, las tarjetas son blancas, los títulos usan Newsreader, el resto del texto usa Inter y el botón principal es verde inglés con texto blanco. _(CA1, RN1, RN2)_
+1. **Dado** cualquier pantalla de Guantera, **cuando** se mira, **entonces** el fondo es gris claro, el encabezado es azul patente, las tarjetas son blancas, "Guantera" y las patentes usan Barlow Semi Condensed, el resto del texto, títulos incluidos, usa Inter y el botón principal es azul patente con texto blanco. _(CA1, RN1, RN2)_
 2. **Dado** la pantalla de AB 123 CD, **cuando** se mira, **entonces** la patente se ve como chapa y es lo más grande de la pantalla. En "Mis vehículos", cada patente también se ve como chapa. _(CA7, RN2)_
 3. **Dado** la pantalla de AB 123 CD en el celular, **cuando** se toca "Agregar service", **entonces** se abre la ventana "Agregar service" a pantalla completa, con "Fecha" completo con la fecha de hoy. _(CA15, CA19, FR-009)_
 4. **Dado** esa ventana en el celular, **cuando** se toca "Fecha", **entonces** se abre el calendario del teléfono, sin teclado, y la fecha elegida se ve como DD/MM/AAAA en el campo, aunque el teléfono esté en otro idioma. _(CA19, RN6)_
@@ -82,7 +89,7 @@ Usos reales:
 
 **Acceptance Scenarios**:
 
-1. **Dado** cualquier pantalla o ventana, **cuando** se mira, **entonces** tiene como máximo un botón verde inglés con fondo. _(CA2, RN5)_
+1. **Dado** cualquier pantalla o ventana, **cuando** se mira, **entonces** tiene como máximo un botón azul patente con fondo. _(CA2, RN5)_
 2. **Dado** cualquier pantalla o ventana, **cuando** se buscan los botones y enlaces para eliminar, **entonces** todos son rojos, y ningún otro botón es rojo. _(CA3, RN1, RN5)_
 3. **Dado** "Mis vehículos", **cuando** se mira, **entonces** "Eliminar cuenta" aparece al final, debajo de los vehículos y separado por una línea, y no al lado de "Cerrar sesión". _(CA13, FR-003)_
 4. **Dado** la pantalla de un vehículo, **cuando** se mira, **entonces** "Corregir patente" y "Eliminar vehículo" aparecen al final, debajo de la lista, separados por una línea. _(CA16, FR-004)_
@@ -172,9 +179,9 @@ El dueño usa Guantera en la computadora con una pantalla que aprovecha el ancho
 3. **Dado** la computadora, **cuando** se mira el encabezado, **entonces** muestra el email de la cuenta a la izquierda de "Cerrar sesión". En el celular, solo "Cerrar sesión". _(CA11, FR-002)_
 4. **Dado** un email muy largo, **cuando** se mira el encabezado en la computadora, **entonces** el email se corta con "…" y no tapa "Cerrar sesión". _(CL9)_
 5. **Dado** la computadora, **cuando** se pasa el mouse sobre un botón o una tarjeta de vehículo, **entonces** cambia de color o de borde. _(CA4, RN5, RN7)_
-6. **Dado** cualquier pantalla, **cuando** se recorre con la tecla Tab, **entonces** cada elemento seleccionado se ve marcado con un anillo verde inglés, también el botón principal. _(CA5, RN5)_
+6. **Dado** cualquier pantalla, **cuando** se recorre con la tecla Tab, **entonces** cada elemento seleccionado se ve marcado con un anillo azul patente, también el botón principal, y con uno blanco en el encabezado. _(CA5, RN5)_
 7. **Dado** la lista de services, **cuando** se mira, **entonces** los montos quedan alineados uno debajo del otro: "$ 85.000,00" y "$ 9.500,00" terminan en la misma columna. _(CA6, RN2)_
-8. **Dado** la computadora, **cuando** se abre la pantalla de iniciar sesión, **entonces** se ve una sola tarjeta centrada a lo alto y a lo ancho, con "Guantera" en verde inglés y debajo "Tu libreta de services, siempre a mano." _(CA14, FR-006)_
+8. **Dado** la computadora, **cuando** se abre la pantalla de iniciar sesión, **entonces** se ve una sola tarjeta centrada a lo alto y a lo ancho, con "Guantera" en azul patente y debajo "Tu libreta de services, siempre a mano." _(CA14, FR-006)_
 9. **Dado** la pantalla de iniciar sesión, **cuando** se mira el campo "Contraseña", **entonces** "Mostrar" está adentro del campo, a la derecha, y al tocarlo cambia a "Ocultar". _(CA20, RN6)_
 10. **Dado** la computadora, **cuando** se toca "Agregar vehículo", "Corregir patente", "Agregar service", "Editar" o "Eliminar cuenta", **entonces** se abre una ventana centrada sobre la pantalla oscurecida, con los botones abajo a la derecha y "Cancelar" a la izquierda de la acción. _(CA15, FR-005, RN5)_
 11. **Dado** la computadora con el tamaño de letra del navegador en "Grande", **cuando** se recorren las pantallas, **entonces** el texto y los botones se ven más grandes y nada se superpone. _(CA9, RN2)_
@@ -220,8 +227,8 @@ El dueño descarga la libreta de un vehículo y quien la recibe la ve con el mis
 **Acceptance Scenarios**:
 
 1. **Dado** AB 123 CD con 3 services, **cuando** se toca "Descargar libreta", **entonces** el botón muestra "Preparando libreta…" y no se puede volver a tocar hasta que termina. _(RN5)_
-2. **Dado** esa libreta, **cuando** se abre, **entonces** "Guantera", "Libreta de services" y cada "Service N.º X" están en Newsreader y en verde inglés, los datos en Inter, la patente de la portada como chapa, las hojas son blancas y el contenido es el mismo que en v1. _(CA35, RN16)_
-3. **Dado** esa libreta, **cuando** se abre en un celular y en una computadora que no tienen Inter ni Newsreader instaladas, **entonces** se ve con las mismas tipografías. _(CA36, RN16)_
+2. **Dado** esa libreta, **cuando** se abre, **entonces** "Guantera", "Libreta de services" y cada "Service N.º X" están en azul patente, "Guantera" y la patente de la portada, como chapa con su franja azul, en Barlow Semi Condensed, el resto en Inter, las hojas son blancas y el contenido es el mismo que en v1. _(CA35, RN16)_
+3. **Dado** esa libreta, **cuando** se abre en un celular y en una computadora que no tienen Inter ni Barlow Semi Condensed instaladas, **entonces** se ve con las mismas tipografías. _(CA36, RN16)_
 4. **Dado** un service con "Qué se hizo" de 500 caracteres y 20 renglones, **cuando** se descarga la libreta, **entonces** ese texto entra completo en su hoja. _(RN16, RN7 de v1)_
 
 ---
@@ -271,7 +278,7 @@ Todo lo de v1, v2 y v3 se mantiene igual, salvo lo de esta tabla.
 | RN2 de v1: al cargar un service, la Fecha arranca vacía; se escribe como DD/MM/AAAA                                                                              | Arranca con la fecha de hoy (FR-009). En el celular y en la tablet se elige en el calendario del dispositivo, sin teclado; en la computadora se escribe como hoy. Siempre se ve como DD/MM/AAAA (RN6). La pista "DD/MM/AAAA" y los mensajes de RN2 de v1 siguen. |
 | FR-011 de v1 y FR-025 de v2: "Armando la libreta…" mientras se arma la libreta                                                                                   | El botón "Descargar libreta" dice "Preparando libreta…" (RN5).                                                                                                                                                                                                   |
 | FR-012 de v1 y escenario 3 de la User Story 4 de v3: Descargar libreta sin services muestra "Todavía no cargaste ningún service."                                | Sin services, "Descargar libreta" no aparece (RN9).                                                                                                                                                                                                              |
-| RN7 de v1 y `001-libreta-services/contracts/libreta-pdf.md`: Helvetica sin incrustar, solo texto negro                                                           | Newsreader e Inter incluidas en el PDF, títulos en verde inglés y la patente de la portada como chapa (RN16). El contenido y el tamaño no cambian.                                                                                                               |
+| RN7 de v1 y `001-libreta-services/contracts/libreta-pdf.md`: Helvetica sin incrustar, solo texto negro                                                           | Inter y Barlow Semi Condensed incluidas en el PDF, títulos en azul patente y la patente de la portada como chapa, con su franja azul (RN16). El contenido y el tamaño no cambian.                                                                                |
 | Textos de v1: confirmación para eliminar un service ("¿Eliminar el service del [fecha] a [kilometraje]? No se puede deshacer.")                                  | Título "¿Eliminar este service?" y texto "[fecha] · [kilometraje]. No se puede deshacer." (RN8).                                                                                                                                                                 |
 | Textos de v1 y v3: confirmación para eliminar el vehículo ("¿Eliminar el vehículo [patente] y todos sus services? …") con el botón Eliminar                      | Título "¿Eliminar [patente]?", el texto según la cantidad de services y el botón "Eliminar vehículo" (RN8). El consejo de la copia sigue si el vehículo tiene services.                                                                                          |
 | Textos de v1: botón Cargar service y título del formulario "Cargar service"                                                                                      | "Agregar service", como botón y como título de la ventana. "Editar service" no cambia.                                                                                                                                                                           |
@@ -357,50 +364,51 @@ Todo lo de v1, v2 y v3 se mantiene igual, salvo lo de esta tabla.
 
 Solo modo claro, aunque el dispositivo esté en modo oscuro (CL26). Estos son todos los colores de la aplicación:
 
-| Uso                                                                         | Color                     |
-| --------------------------------------------------------------------------- | ------------------------- |
-| Fondo de pantalla                                                           | #FAF7F2 (papel)           |
-| Tarjetas, ventanas, campos y encabezado                                     | #FFFFFF (blanco)          |
-| Texto principal                                                             | #1C1B19 (tinta)           |
-| Texto secundario                                                            | #6B655C (gris cálido)     |
-| Acento: botón principal, enlaces, "Guantera" y foco                         | #1F4D3A (verde inglés)    |
-| Acento al pasar el mouse o presionar                                        | #163828                   |
-| Peligro: eliminar, errores y borde de campo con error                       | #B3261E (rojo)            |
-| Peligro al pasar el mouse o presionar                                       | #8C1D18                   |
-| Borde de tarjetas, líneas divisorias y encabezado                           | #E4DED3                   |
-| Borde de campos y botones secundarios, y borde de tarjeta al pasar el mouse | #8A8276                   |
-| Botón secundario al pasar el mouse                                          | #F2EEE6                   |
-| Tarjetas grises mientras carga                                              | #ECE7DD                   |
-| Fondo de los avisos                                                         | #1C1B19, con texto blanco |
-| Fondo detrás de una ventana                                                 | #1C1B19 al 40 %           |
+| Uso                                                                         | Color                                                                        |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Fondo de pantalla                                                           | #F3F3F1 (gris claro)                                                         |
+| Tarjetas, ventanas y campos                                                 | #FFFFFF (blanco)                                                             |
+| Encabezado                                                                  | #0B3A8E (azul patente), con "Guantera", el email y "Cerrar sesión" en blanco |
+| Texto principal                                                             | #111418 (tinta)                                                              |
+| Texto secundario                                                            | #5C6370 (gris)                                                               |
+| Acento: botón principal, enlaces, "Guantera", foco y franja de la chapa     | #0B3A8E (azul patente)                                                       |
+| Acento al pasar el mouse o presionar                                        | #082C6E                                                                      |
+| Peligro: eliminar, errores y borde de campo con error                       | #B3261E (rojo)                                                               |
+| Peligro al pasar el mouse o presionar                                       | #8C1D18                                                                      |
+| Borde de tarjetas y líneas divisorias                                       | #DCDDE1                                                                      |
+| Borde de campos y botones secundarios, y borde de tarjeta al pasar el mouse | #7D838E                                                                      |
+| Botón secundario al pasar el mouse                                          | #EDEEF1                                                                      |
+| Tarjetas grises mientras carga                                              | #E4E5E8                                                                      |
+| Fondo de los avisos                                                         | #111418, con texto blanco                                                    |
+| Fondo detrás de una ventana                                                 | #111418 al 40 %                                                              |
 
-- Todas las combinaciones de texto y fondo tienen un contraste de al menos 4,5 a 1, y los bordes de los campos de al menos 3 a 1, como pide WCAG 2.2 nivel AA (FR-020 de v1). Por ejemplo, el texto secundario sobre papel da 5,4 a 1; el borde de los campos sobre papel, 3,55 a 1; y el blanco sobre #8C1D18, 9,1 a 1.
+- Todas las combinaciones de texto y fondo tienen un contraste de al menos 4,5 a 1, y los bordes de los campos de al menos 3 a 1, como pide WCAG 2.2 nivel AA (FR-020 de v1). Por ejemplo, el texto secundario sobre el fondo da 5,4 a 1; el borde de los campos sobre el fondo, 3,43 a 1; el blanco sobre el azul patente, 10,4 a 1; y el blanco sobre #8C1D18, 9,1 a 1.
 - Ningún otro color aparece en lo que dibuja Guantera. El calendario del dispositivo y la lista abierta de años se ven como los dibuja el dispositivo.
-- Los enlaces siempre van subrayados, porque el verde inglés se distingue poco del texto principal. La excepción es "Guantera" en el encabezado, que se subraya solo al pasar el mouse.
+- Los enlaces siempre van subrayados, porque el azul patente se distingue poco del texto principal. La excepción es "Guantera" en el encabezado, que se subraya solo al pasar el mouse.
 
 #### RN2. Tipografía
 
 - Si se agranda el tamaño de letra del navegador, el texto, los botones y los espacios crecen en la misma proporción. Con la letra normal, la raíz es de 16 px.
 - Dos tipografías:
-  - Newsreader, con serifa, para "Guantera" y los títulos. Da el aire de libreta.
-  - Inter para todo lo demás: textos, campos, botones, números y patentes.
+  - Inter para todo: títulos, textos, campos, botones y números.
+  - Barlow Semi Condensed Bold solo para "Guantera" y la patente como chapa. Es angosta, como la letra de las chapas y los carteles de ruta, y le da a Guantera el aire de auto.
 
-| Uso                                                                                                        | Tipografía | Tamaño | Peso     |
-| ---------------------------------------------------------------------------------------------------------- | ---------- | ------ | -------- |
-| Título de pantalla ("Mis vehículos")                                                                       | Newsreader | 24 px  | Semibold |
-| "Guantera" en el encabezado                                                                                | Newsreader | 18 px  | Bold     |
-| "Guantera" en las pantallas sin sesión                                                                     | Newsreader | 24 px  | Bold     |
-| Título de ventana, de confirmación, de estado vacío o de error y de la tarjeta de las pantallas sin sesión | Newsreader | 18 px  | Semibold |
-| Patente en la pantalla del vehículo                                                                        | Inter      | 24 px  | Bold     |
-| Patente en las tarjetas                                                                                    | Inter      | 18 px  | Bold     |
-| Fecha y costo en la tarjeta del service                                                                    | Inter      | 16 px  | Semibold |
-| Texto, campos y "Qué se hizo"                                                                              | Inter      | 16 px  | Regular  |
-| Texto de botones                                                                                           | Inter      | 16 px  | Semibold |
-| Etiquetas de campos                                                                                        | Inter      | 14 px  | Semibold |
-| Texto secundario, pistas, errores, contadores y email del encabezado                                       | Inter      | 14 px  | Regular  |
+| Uso                                                                                                        | Tipografía            | Tamaño | Peso     |
+| ---------------------------------------------------------------------------------------------------------- | --------------------- | ------ | -------- |
+| Título de pantalla ("Mis vehículos")                                                                       | Inter                 | 24 px  | Semibold |
+| "Guantera" en el encabezado                                                                                | Barlow Semi Condensed | 18 px  | Bold     |
+| "Guantera" en las pantallas sin sesión                                                                     | Barlow Semi Condensed | 24 px  | Bold     |
+| Título de ventana, de confirmación, de estado vacío o de error y de la tarjeta de las pantallas sin sesión | Inter                 | 18 px  | Semibold |
+| Patente en la pantalla del vehículo                                                                        | Barlow Semi Condensed | 24 px  | Bold     |
+| Patente en las tarjetas                                                                                    | Barlow Semi Condensed | 18 px  | Bold     |
+| Fecha y costo en la tarjeta del service                                                                    | Inter                 | 16 px  | Semibold |
+| Texto, campos y "Qué se hizo"                                                                              | Inter                 | 16 px  | Regular  |
+| Texto de botones                                                                                           | Inter                 | 16 px  | Semibold |
+| Etiquetas de campos                                                                                        | Inter                 | 14 px  | Semibold |
+| Texto secundario, pistas, errores, contadores y email del encabezado                                       | Inter                 | 14 px  | Regular  |
 
 - Los números usan dígitos de ancho fijo, así los kilómetros y los montos quedan alineados. Ejemplo: "$ 85.000,00" y "$ 9.500,00" terminan en la misma columna.
-- La patente siempre se muestra como una chapa: en mayúsculas, en negrita y dentro de un recuadro blanco con borde de 2 px en tinta.
+- La patente siempre se muestra como una chapa: en mayúsculas, en Barlow Semi Condensed Bold y dentro de un recuadro blanco con borde de 2 px en tinta y una franja azul patente de 4 px arriba, por dentro, como la patente Mercosur. En los títulos y los textos, como "¿Eliminar AB 123 CD?", la patente va en la letra del resto del texto.
 
 #### RN3. Disposición
 
@@ -421,11 +429,11 @@ Solo modo claro, aunque el dispositivo esté en modo oscuro (CL26). Estos son to
 
 - Solo se usan estas distancias: 4, 8, 16, 24, 32 y 48 px.
 - Entre la etiqueta y su campo: 8 px. Entre el campo y su línea de pista: 4 px.
-- Entre un campo y el siguiente: 16 px.
+- Entre un campo y lo que sigue (el campo siguiente o los botones): 16 px, contados desde su línea de pista cuando se ve (RN6).
 - Entre tarjetas: 16 px.
 - Dentro de las tarjetas y ventanas: 16 px en el celular y 24 px en la computadora.
 - Entre el título y el contenido de una pantalla: 24 px. Entre secciones de una pantalla: 32 px. Entre el encabezado y el título: 32 px.
-- Los enlaces debajo de un formulario ("Crear una cuenta", "Me olvidé la contraseña") van a 16 px del botón y a 8 px entre sí.
+- Los enlaces debajo de un formulario ("Crear una cuenta", "Me olvidé la contraseña") van a 16 px del botón, uno debajo del otro y sin espacio entre sus áreas táctiles de 44 px (RN5): entre sus textos se ven 24 px.
 
 #### RN5. Botones
 
@@ -433,18 +441,18 @@ Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque
 
 | Tipo             | Aspecto                                   | Se usa en                                                                                                                                                                                                |
 | ---------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Principal        | Fondo verde inglés, texto blanco          | "Entrar", "Crear cuenta", "Enviar enlace", "Reenviar el enlace", "Guardar contraseña", "Pedir un enlace nuevo", "Iniciar sesión", "Agregar vehículo", "Agregar service", "Guardar", "Ir a Mis vehículos" |
+| Principal        | Fondo azul patente, texto blanco          | "Entrar", "Crear cuenta", "Enviar enlace", "Reenviar el enlace", "Guardar contraseña", "Pedir un enlace nuevo", "Iniciar sesión", "Agregar vehículo", "Agregar service", "Guardar", "Ir a Mis vehículos" |
 | Secundario       | Fondo blanco, borde gris, texto principal | "Descargar libreta", "Cancelar", "Limpiar filtros", "Reintentar"                                                                                                                                         |
-| Texto            | Texto verde inglés subrayado, sin fondo   | "← Mis vehículos", "Cerrar sesión", "Crear una cuenta", "Ya tengo cuenta", "Me olvidé la contraseña", "Volver a iniciar sesión", "Corregir patente", "Editar", "Mostrar" y "Ocultar"                     |
+| Texto            | Texto azul patente subrayado, sin fondo   | "← Mis vehículos", "Cerrar sesión", "Crear una cuenta", "Ya tengo cuenta", "Me olvidé la contraseña", "Volver a iniciar sesión", "Corregir patente", "Editar", "Mostrar" y "Ocultar"                     |
 | Peligro en texto | Texto rojo, sin fondo                     | "Eliminar" en la tarjeta del service, "Eliminar vehículo" en la pantalla del vehículo, "Eliminar cuenta" en "Mis vehículos"                                                                              |
 | Peligro          | Fondo rojo, texto blanco                  | Solo el botón que confirma una eliminación: "Eliminar" y "Eliminar vehículo" en sus confirmaciones, y "Eliminar cuenta" en la ventana "Eliminar tu cuenta"                                               |
 
 - Como máximo hay un botón principal por pantalla o ventana.
 - Esquinas redondeadas de 8 px.
 - Al pasar el mouse o presionar:
-  - El principal pasa a #163828.
-  - El secundario toma fondo #F2EEE6.
-  - El de texto pasa a #163828.
+  - El principal pasa a #082C6E.
+  - El secundario toma fondo #EDEEF1.
+  - El de texto pasa a #082C6E. En el encabezado, "Cerrar sesión" va en blanco y al pasar el mouse su subrayado se hace más grueso.
   - El de peligro pasa a fondo #8C1D18, y el de peligro en texto, a texto #8C1D18.
 - Mientras se procesa una acción, el botón no se puede volver a tocar, mantiene sus colores y cambia su texto:
 
@@ -457,7 +465,7 @@ Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque
 | Eliminar, Eliminar vehículo y Eliminar cuenta (los de peligro) | Eliminando…               |
 | Descargar libreta                                              | Preparando libreta…       |
 
-- Al moverse con la tecla Tab, el elemento seleccionado se marca con un anillo verde inglés de 2 px. El anillo va separado del borde del botón, así se ve también sobre el botón principal, que es verde.
+- Al moverse con la tecla Tab, el elemento seleccionado se marca con un anillo azul patente de 2 px. El anillo va separado del borde del botón, así se ve también sobre el botón principal, que es azul. En el encabezado, que también es azul, el anillo es blanco.
 - En ventanas y confirmaciones:
   - En la computadora, los botones van abajo a la derecha, con "Cancelar" a la izquierda de la acción.
   - En el celular van apilados a todo el ancho, con la acción arriba y "Cancelar" abajo.
@@ -473,7 +481,7 @@ Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque
 
 - Etiqueta arriba. Costo se etiqueta "Costo (opcional)".
 - Campos de 44 px de alto, fondo blanco, borde gris de 1 px y esquinas de 8 px.
-- Debajo de cada campo hay una línea fija para la pista o el error, así nada se corre cuando aparece un error:
+- Debajo de cada campo con pista hay una línea fija para la pista o el error, así nada se corre cuando aparece un error. Los campos sin pista no reservan esa línea: aparece solo con un error, y lo de abajo baja un renglón (aclaración del 2026-12-01):
   - Muestra la pista, si la hay:
 
     | Campo                          | Pista                    |
@@ -603,10 +611,10 @@ Hay cinco tipos. Todos tienen un área táctil de al menos 44 px de alto, aunque
 #### RN16. Estilo de la libreta
 
 - El contenido y el tamaño son los de RN7 de v1.
-- "Guantera", "Libreta de services" y cada "Service N.º X" van en Newsreader y en verde inglés. Los datos y sus títulos van en Inter y en tinta.
+- "Guantera", "Libreta de services" y cada "Service N.º X" van en azul patente: "Guantera" en Barlow Semi Condensed Bold, y los otros dos en Inter Semibold. Los datos y sus títulos van en Inter y en tinta.
 - Las hojas tienen fondo blanco, para que se impriman bien. No hay otros colores, fondos ni imágenes.
 - Las tipografías van incluidas en el PDF, así la libreta se ve igual en cualquier dispositivo.
-- La patente de la portada se muestra como chapa, con borde de 2 px en tinta.
+- La patente de la portada se muestra como chapa, en Barlow Semi Condensed Bold, con borde de 2 px en tinta y la franja azul patente arriba.
 - "Qué se hizo" sigue entrando completo en su hoja, aunque tenga 500 caracteres y 20 renglones (RN7 de v1).
 
 #### RN17. Rendimiento
@@ -671,7 +679,7 @@ Siguen vigentes todos los textos de v1, v2 y v3, salvo los que esta tabla agrega
 
 - Siguen valiendo los supuestos de v1, v2 y v3: navegadores, celular de referencia con datos móviles 4G, conexión a internet necesaria para abrir Guantera, "hoy" como fecha del dispositivo (también para la fecha que trae "Fecha" al agregar un service), quien recibe la libreta, cuentas que no vencen, servicio de envío de emails y perfil de la prueba de 1.000 dueños.
 - v4 no pide ni guarda ningún dato nuevo (principio 5 de la constitución). El último service sale de los services que ya existen, y la búsqueda y el filtro no se guardan.
-- Las tipografías Inter y Newsreader tienen licencias que permiten usarlas en la aplicación e incluirlas en el PDF. Guantera las entrega desde su propio servidor (FR-021).
+- Las tipografías Inter y Barlow Semi Condensed tienen licencias que permiten usarlas en la aplicación e incluirlas en el PDF. Guantera las entrega desde su propio servidor (FR-021).
 - El calendario del dispositivo y la lista abierta del filtro por año son controles del dispositivo: su aspecto no sigue RN1 ni RN2, y cada dispositivo los dibuja a su manera.
 - Se mantiene WCAG 2.2 nivel AA (FR-020 de v1), aunque la descripción nombraba WCAG 2.1: los umbrales de contraste de RN1 son los mismos en las dos.
 - Mientras se procesa una acción, el botón no cambia de color, porque un gris de "deshabilitado" sería un color fuera de RN1.

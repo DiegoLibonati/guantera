@@ -1,23 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { ArrowDown, Plus, SearchX, Wrench } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useNavigate } from "react-router";
+import { Link, Outlet, useLocation, useNavigate, useOutlet } from "react-router";
 
 import type { JSX } from "react";
 import type LogbookPdfServiceModule from "@/services/logbookPdfService";
-import type { RouteState, ServiceRecord } from "@/types/app";
+import type { ServiceRecord } from "@/types/app";
 import type { DownloadStatus } from "@/types/states";
 
 import Action from "@/components/Action/Action";
 import ConfirmDialog from "@/components/ConfirmDialog/ConfirmDialog";
+import Plate from "@/components/Plate/Plate";
+import ScreenAlert from "@/components/ScreenAlert/ScreenAlert";
+import ServiceRecordFilters from "@/components/ServiceRecordFilters/ServiceRecordFilters";
 import ServiceRecordItem from "@/components/ServiceRecordItem/ServiceRecordItem";
+import StateCard from "@/components/StateCard/StateCard";
 
-import { useArrivalNotice } from "@/hooks/useArrivalNotice";
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
-import { useRouter } from "@/hooks/useRouter";
+import { useNoticeContext } from "@/hooks/useNoticeContext";
 
 import { buildLogbookContent } from "@/helpers/buildLogbookContent";
+import { filterServiceRecords } from "@/helpers/filterServiceRecords";
 import { formatDate } from "@/helpers/formatDate";
+import { formatDeleteVehicleText } from "@/helpers/formatDeleteVehicleText";
 import { formatKm } from "@/helpers/formatKm";
+import { formatLastRecord } from "@/helpers/formatLastRecord";
+import { formatRecordCount } from "@/helpers/formatRecordCount";
 import { getToday } from "@/helpers/getToday";
 import { sortServiceRecords } from "@/helpers/sortServiceRecords";
 
@@ -40,9 +48,11 @@ const waitForPaint = (): Promise<void> =>
 
 const VehiclePage = (): JSX.Element | null => {
   const { vehicle, deleteRecord, deleteVehicle, fetchLatest } = useGuanteraContext();
+  const { showToast, showAlert, clearAlert } = useNoticeContext();
   const navigate = useNavigate();
-  const { goBack } = useRouter();
-  const { notice, clearNotice } = useArrivalNotice();
+  const { pathname } = useLocation();
+  const outlet = useOutlet();
+  const [openedWithWindow] = useState(outlet !== null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [status, setStatus] = useState<DownloadStatus>("idle");
   const buildingRef = useRef(false);
@@ -53,10 +63,28 @@ const VehiclePage = (): JSX.Element | null => {
   const deletingRef = useRef(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const pendingFocusRef = useRef<HTMLElement | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const [year, setYear] = useState("");
+  const records = vehicle?.records;
+  const sortedRecords = useMemo(
+    () => sortServiceRecords.sortServiceRecordsForList(records ?? []),
+    [records]
+  );
+  const searchTexts = useMemo(
+    () =>
+      new Map(
+        (records ?? []).map((record) => [
+          record.id,
+          filterServiceRecords.normalizeSearchText(record.workDone),
+        ])
+      ),
+    [records]
+  );
 
   useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+    if (!openedWithWindow) headingRef.current?.focus();
+  }, [openedWithWindow]);
 
   useEffect(() => {
     const preload = (): void => {
@@ -80,9 +108,9 @@ const VehiclePage = (): JSX.Element | null => {
     pendingFocusRef.current = null;
   }, [recordToDelete, vehicleDialogOpen]);
 
-  const goToMyVehiclesWithNotice = (): void => {
-    const state: RouteState = { notice: "vehicleDeletedElsewhere" };
-    void navigate("/", { replace: true, state });
+  const goToMyVehiclesDeletedElsewhere = (): void => {
+    showAlert("vehicleDeletedElsewhere", "/");
+    void navigate("/", { replace: true });
   };
 
   const focusOpenerAfterClose = (): void => {
@@ -92,7 +120,7 @@ const VehiclePage = (): JSX.Element | null => {
 
   const handleDownload = async (): Promise<void> => {
     if (buildingRef.current) return;
-    clearNotice();
+    clearAlert();
     buildingRef.current = true;
     flushSync(() => {
       setStatus("building");
@@ -101,11 +129,11 @@ const VehiclePage = (): JSX.Element | null => {
       const latest = await fetchLatest();
       if (!latest.ok) {
         setStatus(latest.reason === "network" ? "error" : "idle");
-        if (latest.reason === "vehicleNotFound") goToMyVehiclesWithNotice();
+        if (latest.reason === "vehicleNotFound") goToMyVehiclesDeletedElsewhere();
         return;
       }
       if (latest.vehicle.records.length === 0) {
-        setStatus("empty");
+        setStatus("idle");
         return;
       }
       await waitForPaint();
@@ -138,16 +166,18 @@ const VehiclePage = (): JSX.Element | null => {
     setRecordToDelete(null);
   };
 
-  const handleDeleteRecordConfirm = async (): Promise<void> => {
+  const handleDeleteRecordConfirm = async (release: () => Promise<void>): Promise<void> => {
     if (!recordToDelete || !startDeleting()) return;
-    clearNotice();
+    clearAlert();
     const outcome = await deleteRecord(recordToDelete.id);
+    await release();
     stopDeleting();
     if (outcome.ok) {
       pendingFocusRef.current = headingRef.current;
       setSaveError(false);
+      showToast("recordDeleted");
     } else if (outcome.reason === "vehicleNotFound") {
-      goToMyVehiclesWithNotice();
+      goToMyVehiclesDeletedElsewhere();
     } else {
       focusOpenerAfterClose();
       setSaveError(outcome.reason === "network");
@@ -165,13 +195,19 @@ const VehiclePage = (): JSX.Element | null => {
     setVehicleDialogOpen(false);
   };
 
-  const handleDeleteVehicleConfirm = async (): Promise<void> => {
+  const handleDeleteVehicleConfirm = async (release: () => Promise<void>): Promise<void> => {
     if (!startDeleting()) return;
-    clearNotice();
+    clearAlert();
     const outcome = await deleteVehicle();
+    await release();
     stopDeleting();
     if (outcome.ok) {
       void navigate("/", { replace: true });
+      showToast("vehicleDeleted");
+      return;
+    }
+    if (outcome.reason === "vehicleNotFound") {
+      goToMyVehiclesDeletedElsewhere();
       return;
     }
     if (outcome.reason === "network") {
@@ -181,69 +217,102 @@ const VehiclePage = (): JSX.Element | null => {
     setVehicleDialogOpen(false);
   };
 
-  const statusText = {
-    idle: null,
-    building: texts.building,
-    empty: texts.emptyList,
-    error: texts.downloadError,
-  }[status];
-
   if (!vehicle) return null;
 
+  const vehiclePath = `/vehiculos/${vehicle.id}`;
+  const hasRecords = vehicle.records.length > 0;
+  const lastRecord = sortedRecords[0];
+  const years = filterServiceRecords.getRecordYears(vehicle.records);
+  const activeYear = years.includes(year) ? year : "";
+  if (activeYear !== year) setYear(activeYear);
+  const terms = filterServiceRecords.toSearchTerms(query);
+  const filtering = terms.length > 0 || activeYear !== "";
+  const shownRecords = filterServiceRecords.filterRecords(
+    sortedRecords,
+    terms,
+    activeYear,
+    searchTexts
+  );
+
+  const clearFilters = (): void => {
+    setQuery("");
+    setYear("");
+    searchRef.current?.focus();
+  };
+
+  const openAddRecord = (): void => {
+    clearAlert();
+    void navigate(`${vehiclePath}/services/nuevo`);
+  };
+
   return (
-    <main className="vehicle-page">
-      <h1 ref={headingRef} tabIndex={-1} className="vehicle-page__title">
-        {vehicle.plate}
-      </h1>
-      <div className="vehicle-page__actions">
-        <Action
-          id="back-to-my-vehicles"
-          onClick={() => {
-            goBack();
-          }}
-        >
+    <main className="screen vehicle-page">
+      <div className="vehicle-page__top">
+        <Link to="/" className="action action--text vehicle-page__back">
+          <span aria-hidden="true">{texts.backArrow}</span>
           {texts.backToMyVehicles}
-        </Action>
-        <Action
-          id="add-record"
-          onClick={() => {
-            void navigate(`/vehiculos/${vehicle.id}/services/nuevo`);
-          }}
-        >
-          {texts.addRecord}
-        </Action>
-        <Action
-          id="download-logbook"
-          ariaDisabled={status === "building"}
-          onClick={() => {
-            void handleDownload();
-          }}
-        >
-          {texts.downloadLogbook}
-        </Action>
-        <Action
-          id="edit-plate"
-          onClick={() => {
-            void navigate(`/vehiculos/${vehicle.id}/patente/corregir`);
-          }}
-        >
-          {texts.editPlate}
-        </Action>
-        <Action id="delete-vehicle" onClick={openVehicleDialog}>
-          {texts.deleteVehicle}
-        </Action>
+        </Link>
+        <div className="vehicle-page__heading">
+          <h1 ref={headingRef} tabIndex={-1} className="vehicle-page__title">
+            <Plate plate={vehicle.plate} size="lg" />
+          </h1>
+          <p className="vehicle-page__count">{formatRecordCount(vehicle.records.length)}</p>
+          {lastRecord ? <p className="vehicle-page__last">{formatLastRecord(lastRecord)}</p> : null}
+        </div>
       </div>
-      <p role="status" id="download-status" className="vehicle-page__status">
-        {statusText}
-      </p>
-      {vehicle.records.length > 0 ? (
+      {hasRecords ? (
+        <div className="vehicle-page__actions">
+          <Action id="add-record" variant="primary" icon={Plus} onClick={openAddRecord}>
+            {texts.addRecord}
+          </Action>
+          <Action
+            id="download-logbook"
+            variant="secondary"
+            icon={ArrowDown}
+            pending={status === "building"}
+            pendingLabel={texts.building}
+            onClick={() => {
+              void handleDownload();
+            }}
+          >
+            {texts.downloadLogbook}
+          </Action>
+        </div>
+      ) : null}
+      {hasRecords && status === "error" ? (
+        <p role="alert" className="vehicle-page__alert">
+          {texts.downloadError}
+        </p>
+      ) : null}
+      {hasRecords ? (
+        <ServiceRecordFilters
+          query={query}
+          onQueryChange={setQuery}
+          year={activeYear}
+          years={years}
+          onYearChange={setYear}
+          filtering={filtering}
+          shown={shownRecords.length}
+          total={vehicle.records.length}
+          onClear={clearFilters}
+          searchRef={searchRef}
+        />
+      ) : null}
+      <ScreenAlert />
+      {saveError ? (
+        <p role="alert" className="vehicle-page__alert">
+          {texts.saveError}
+        </p>
+      ) : null}
+      {hasRecords && shownRecords.length > 0 ? (
         <ul className="vehicle-page__list">
-          {sortServiceRecords.sortServiceRecordsForList(vehicle.records).map((record) => (
+          {shownRecords.map((record) => (
             <ServiceRecordItem
               key={record.id}
               record={record}
               onEdit={() => {
-                void navigate(`/vehiculos/${vehicle.id}/services/${record.id}/editar`);
+                clearAlert();
+                void navigate(`${vehiclePath}/services/${record.id}/editar`);
               }}
               onDelete={(opener) => {
                 openerRef.current = opener;
@@ -252,40 +321,72 @@ const VehiclePage = (): JSX.Element | null => {
             />
           ))}
         </ul>
-      ) : (
-        <p className="vehicle-page__empty">{texts.emptyList}</p>
+      ) : null}
+      {hasRecords && shownRecords.length === 0 ? (
+        <StateCard
+          icon={SearchX}
+          title={texts.noResults}
+          text={texts.noResultsText}
+          action={
+            <Action id="no-results-clear-filters" variant="secondary" onClick={clearFilters}>
+              {texts.clearFilters}
+            </Action>
+          }
+        />
+      ) : null}
+      {hasRecords ? null : (
+        <StateCard
+          icon={Wrench}
+          title={texts.emptyList}
+          text={texts.emptyListText}
+          action={
+            <Action id="empty-add-record" variant="primary" icon={Plus} onClick={openAddRecord}>
+              {texts.addRecord}
+            </Action>
+          }
+        />
       )}
-      <div role="alert" className="vehicle-page__alert">
-        {saveError
-          ? texts.saveError
-          : notice === "serviceDeletedElsewhere"
-            ? texts.serviceDeletedElsewhere
-            : null}
+      <div className="vehicle-page__footer">
+        <Action
+          id="edit-plate"
+          variant="text"
+          onClick={() => {
+            clearAlert();
+            void navigate(`${vehiclePath}/patente/corregir`);
+          }}
+        >
+          {texts.editPlate}
+        </Action>
+        <Action id="delete-vehicle" variant="dangerText" onClick={openVehicleDialog}>
+          {texts.deleteVehicle}
+        </Action>
       </div>
+      <Outlet key={pathname} />
       <ConfirmDialog
         id="delete-record-dialog"
         open={recordToDelete !== null}
-        question={
+        title={texts.deleteRecordTitle}
+        text={
           recordToDelete
-            ? texts.deleteRecordQuestion(
-                formatDate(recordToDelete.date),
-                formatKm(recordToDelete.km)
-              )
+            ? texts.deleteRecordText(formatDate(recordToDelete.date), formatKm(recordToDelete.km))
             : ""
         }
+        confirmLabel={texts.delete}
         pending={deleting}
-        onConfirm={() => {
-          void handleDeleteRecordConfirm();
+        onConfirm={(release) => {
+          void handleDeleteRecordConfirm(release);
         }}
         onCancel={handleDeleteRecordCancel}
       />
       <ConfirmDialog
         id="delete-vehicle-dialog"
         open={vehicleDialogOpen}
-        question={texts.deleteVehicleQuestion(vehicle.plate)}
+        title={texts.deleteVehicleTitle(vehicle.plate)}
+        text={formatDeleteVehicleText(vehicle.records.length)}
+        confirmLabel={texts.deleteVehicle}
         pending={deleting}
-        onConfirm={() => {
-          void handleDeleteVehicleConfirm();
+        onConfirm={(release) => {
+          void handleDeleteVehicleConfirm(release);
         }}
         onCancel={handleDeleteVehicleCancel}
       />

@@ -1,7 +1,19 @@
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
+import {
+  decodePDFRawStream,
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFRawStream,
+  PDFRef,
+} from "pdf-lib";
 
-import type { PDFFont } from "pdf-lib";
+import type { PDFFont, PDFObject } from "pdf-lib";
 import type { ServiceRecord, Vehicle } from "@/types/app";
+
+import interBoldTtf from "@/assets/fonts/inter-700.ttf?inline";
+import interRegularTtf from "@/assets/fonts/inter-400.ttf?inline";
 
 import LogbookPdfService from "@/services/logbookPdfService";
 
@@ -16,11 +28,22 @@ import {
   LOGBOOK_CONTENT_WIDTH,
   LOGBOOK_LINE_HEIGHT_FACTOR,
   LOGBOOK_WORK_DONE_MAX_HEIGHT,
+  LOGBOOK_WORK_DONE_MAX_SIZE,
+  LOGBOOK_WORK_DONE_MIN_SIZE,
 } from "@/constants/vars";
 
 import { createMockVehicle } from "@tests/__mocks__/vehicle.mock";
 
+interface TextBlock {
+  color: [number, number, number];
+  font: string;
+  size: number;
+}
+
 const today = "2026-11-28";
+
+const ACCENT: [number, number, number] = [11 / 255, 58 / 255, 142 / 255];
+const INK: [number, number, number] = [17 / 255, 20 / 255, 24 / 255];
 
 const createRecords = (count: number): ServiceRecord[] =>
   Array.from({ length: count }, (_, index) => ({
@@ -42,6 +65,75 @@ const render = async (data: Vehicle): Promise<PDFDocument> => {
   return PDFDocument.load(bytes, { updateMetadata: false });
 };
 
+const lookup = (doc: PDFDocument, value: PDFObject | undefined): PDFObject | undefined =>
+  value instanceof PDFRef ? doc.context.lookup(value) : value;
+
+const pageContent = (doc: PDFDocument, index: number): string => {
+  const contents = lookup(doc, doc.getPage(index).node.get(PDFName.of("Contents")));
+  const streams =
+    contents instanceof PDFArray ? contents.asArray().map((item) => lookup(doc, item)) : [contents];
+  return streams
+    .map((stream) =>
+      stream instanceof PDFRawStream
+        ? Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1")
+        : ""
+    )
+    .join("\n");
+};
+
+const fontNameOf = (doc: PDFDocument, pageIndex: number, key: string): string => {
+  const resources = lookup(doc, doc.getPage(pageIndex).node.get(PDFName.of("Resources")));
+  if (!(resources instanceof PDFDict)) return "";
+  const fonts = lookup(doc, resources.get(PDFName.of("Font")));
+  if (!(fonts instanceof PDFDict)) return "";
+  const font = lookup(doc, fonts.get(PDFName.of(key)));
+  if (!(font instanceof PDFDict)) return "";
+  return font.get(PDFName.of("BaseFont"))?.toString() ?? "";
+};
+
+const textBlocks = (doc: PDFDocument, pageIndex: number): TextBlock[] =>
+  [
+    ...pageContent(doc, pageIndex).matchAll(
+      /BT\s+([\d.]+) ([\d.]+) ([\d.]+) rg\s+\/(\S+) ([\d.]+) Tf/g
+    ),
+  ].map((match) => ({
+    color: [Number(match[1]), Number(match[2]), Number(match[3])],
+    font: fontNameOf(doc, pageIndex, match[4] ?? ""),
+    size: Number(match[5]),
+  }));
+
+const expectColor = (
+  actual: [number, number, number],
+  expected: [number, number, number]
+): void => {
+  actual.forEach((value, index) => {
+    expect(value).toBeCloseTo(expected[index] ?? -1, 4);
+  });
+};
+
+const blockOfSize = (blocks: TextBlock[], size: number): TextBlock => {
+  const block = blocks.find((item) => item.size === size);
+  if (!block) throw new Error(`sin texto de ${size} pt`);
+  return block;
+};
+
+const embeddedFonts = (doc: PDFDocument): { names: string[]; withFontFile2: number } => {
+  const names: string[] = [];
+  let withFontFile2 = 0;
+  for (const [, object] of doc.context.enumerateIndirectObjects()) {
+    if (!(object instanceof PDFDict)) continue;
+    const type = object.get(PDFName.of("Type"));
+    if (type === PDFName.of("Font")) {
+      const baseFont = object.get(PDFName.of("BaseFont"));
+      if (baseFont) names.push(baseFont.toString());
+    }
+    if (type === PDFName.of("FontDescriptor") && object.get(PDFName.of("FontFile2"))) {
+      withFontFile2 += 1;
+    }
+  }
+  return { names, withFontFile2 };
+};
+
 const supportedCodePoints = (): number[] => {
   const codePoints: number[] = [];
   for (const [start, end] of SUPPORTED_CODE_POINT_RANGES) {
@@ -50,21 +142,38 @@ const supportedCodePoints = (): number[] => {
   return [...codePoints, ...SUPPORTED_EXTRA_CODE_POINTS].filter((codePoint) => codePoint !== 0x0a);
 };
 
-const adverseTexts: string[] = [
-  "W".repeat(500),
-  "@".repeat(500),
-  "@" + "\n".repeat(19) + "@".repeat(480),
-  "@" + "\n".repeat(19) + Array.from({ length: 19 }, () => "@".repeat(24)).join(" "),
-  Array.from({ length: 20 }, () => "@".repeat(24)).join("\n"),
-];
+let interRegular: PDFFont;
+let interBold: PDFFont;
+let widest = "";
 
-let helvetica: PDFFont;
-let helveticaBold: PDFFont;
+const adverseTexts = (): string[] => {
+  const wordLength = Math.floor(
+    LOGBOOK_CONTENT_WIDTH / interRegular.widthOfTextAtSize(widest, LOGBOOK_WORK_DONE_MIN_SIZE)
+  );
+  const word = widest.repeat(wordLength);
+  const words: string[] = [];
+  while ((words.length + 1) * (wordLength + 1) <= 480) words.push(word);
+  return [
+    widest.repeat(500),
+    widest + "\n".repeat(19) + widest.repeat(480),
+    widest + "\n".repeat(19) + words.join(" "),
+    Array.from({ length: 20 }, () => widest.repeat(24)).join("\n"),
+  ];
+};
 
 beforeAll(async () => {
   const doc = await PDFDocument.create({ updateMetadata: false });
-  helvetica = await doc.embedFont(StandardFonts.Helvetica);
-  helveticaBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.registerFontkit(fontkit);
+  interRegular = await doc.embedFont(interRegularTtf, { subset: false });
+  interBold = await doc.embedFont(interBoldTtf, { subset: false });
+  widest = supportedCodePoints()
+    .map((codePoint) => String.fromCodePoint(codePoint))
+    .filter((text) => text.trim() !== "")
+    .reduce((current, text) =>
+      interRegular.widthOfTextAtSize(text, 10) > interRegular.widthOfTextAtSize(current, 10)
+        ? text
+        : current
+    );
 });
 
 describe("logbookPdfService", () => {
@@ -107,13 +216,94 @@ describe("logbookPdfService", () => {
     });
   });
 
+  describe("fonts (RN16, CA35)", () => {
+    it("should embed Inter and Barlow Semi Condensed as TrueType files, without Helvetica", async () => {
+      const doc = await render(createMockVehicle());
+      const { names, withFontFile2 } = embeddedFonts(doc);
+      expect(names.some((name) => name.includes("Inter-Regular"))).toBe(true);
+      expect(names.some((name) => name.includes("Inter-SemiBold"))).toBe(true);
+      expect(names.some((name) => name.includes("Inter-Bold"))).toBe(true);
+      expect(names.some((name) => name.includes("BarlowSemiCondensed-Bold"))).toBe(true);
+      expect(names.some((name) => name.includes("Newsreader"))).toBe(false);
+      expect(names.some((name) => name.includes("Helvetica"))).toBe(false);
+      expect(withFontFile2).toBe(4);
+    });
+
+    it("should use the fonts and colors of RN16 on the cover", async () => {
+      const doc = await render(createMockVehicle());
+      const blocks = textBlocks(doc, 0);
+      const title = blockOfSize(blocks, 28);
+      const subtitle = blockOfSize(blocks, 16);
+      const plate = blockOfSize(blocks, 24);
+      const texts = blocks.filter((block) => block.size === 12);
+      expect(title.font).toMatch(/BarlowSemiCondensed-Bold/);
+      expectColor(title.color, ACCENT);
+      expect(subtitle.font).toMatch(/Inter-SemiBold/);
+      expectColor(subtitle.color, ACCENT);
+      expect(plate.font).toMatch(/BarlowSemiCondensed-Bold/);
+      expectColor(plate.color, INK);
+      expect(texts).toHaveLength(2);
+      for (const text of texts) {
+        expect(text.font).toMatch(/Inter-Regular/);
+        expectColor(text.color, INK);
+      }
+      const footer = blockOfSize(blocks, 9);
+      expect(footer.font).toMatch(/Inter-Regular/);
+      expectColor(footer.color, INK);
+    });
+
+    it("should use the fonts and colors of RN16 on each service page", async () => {
+      const doc = await render(createMockVehicle());
+      const blocks = textBlocks(doc, 1);
+      const heading = blockOfSize(blocks, 18);
+      expect(heading.font).toMatch(/Inter-SemiBold/);
+      expectColor(heading.color, ACCENT);
+      const labels = blocks.filter((block) => block.size === 10);
+      expect(labels).toHaveLength(4);
+      for (const label of labels) {
+        expect(label.font).toMatch(/Inter-Bold/);
+        expectColor(label.color, INK);
+      }
+      const values = blocks.filter((block) => block.size === 12 || block.size === 11);
+      expect(values.length).toBeGreaterThan(0);
+      for (const value of values) {
+        expect(value.font).toMatch(/Inter-Regular/);
+        expectColor(value.color, INK);
+      }
+    });
+
+    it("should draw the plate of the cover as a stroked box of 1,5 pt in ink", async () => {
+      const doc = await render(createMockVehicle());
+      const content = pageContent(doc, 0);
+      const stroke = /([\d.]+) ([\d.]+) ([\d.]+) RG/.exec(content);
+      expect(stroke).not.toBeNull();
+      expectColor([Number(stroke?.[1]), Number(stroke?.[2]), Number(stroke?.[3])], INK);
+      expect(content).toMatch(/\b1\.5 w\b/);
+      expect(content).toMatch(/\bS\b/);
+      expect(content).not.toMatch(/\bB\b/);
+    });
+
+    it("should fill the band of the plate in the accent color, before its border", async () => {
+      const doc = await render(createMockVehicle());
+      const content = pageContent(doc, 0);
+      const fill = content.search(/\bf\b/);
+      expect(fill).toBeGreaterThan(-1);
+      expect(fill).toBeLessThan(content.search(/\bS\b/));
+      const colors = [...content.slice(0, fill).matchAll(/([\d.]+) ([\d.]+) ([\d.]+) rg/g)];
+      const last = colors.at(-1);
+      expect(last).toBeDefined();
+      expectColor([Number(last?.[1]), Number(last?.[2]), Number(last?.[3])], ACCENT);
+      expect(content.match(/\bf\b/g)).toHaveLength(1);
+    });
+  });
+
   describe("character set", () => {
-    it("should encode every supported character with Helvetica and Helvetica-Bold", () => {
+    it("should encode every supported character with Inter Regular and Bold", () => {
       const failing = supportedCodePoints().filter((codePoint) => {
         const text = String.fromCodePoint(codePoint);
         try {
-          helvetica.encodeText(text);
-          helveticaBold.encodeText(text);
+          interRegular.encodeText(text);
+          interBold.encodeText(text);
           return false;
         } catch {
           return true;
@@ -121,37 +311,38 @@ describe("logbookPdfService", () => {
       });
       expect(failing.map((codePoint) => codePoint.toString(16))).toEqual([]);
     });
-
-    it.each(["🚗", "✅", "✓", "→", "★", "Ω", "中"])("should not encode %p", (text) => {
-      expect(() => helvetica.encodeText(text)).toThrow();
-    });
   });
 
-  describe("adverse texts", () => {
-    it.each(adverseTexts.map((text, index) => [index + 1, text]))(
-      "should fit adverse text %p in its page at 7 pt or more",
-      (_index, text) => {
+  describe("adverse texts (RN7 de v1)", () => {
+    it("should find a visible widest character", () => {
+      expect(widest.trim()).not.toBe("");
+    });
+
+    it.each([0, 1, 2, 3])(
+      "should fit adverse text %p, built with the widest character of Inter, in its page",
+      (index) => {
+        const text = adverseTexts()[index] ?? "";
         expect(validateWorkDone(text).ok).toBe(true);
         const { size, lines } = LogbookPdfService.fitWorkDoneText(
           text,
-          helvetica,
+          interRegular,
           LOGBOOK_CONTENT_WIDTH,
           LOGBOOK_WORK_DONE_MAX_HEIGHT
         );
-        expect(size).toBeGreaterThanOrEqual(7);
+        expect(size).toBeGreaterThanOrEqual(LOGBOOK_WORK_DONE_MIN_SIZE);
         expect(lines.length * size * LOGBOOK_LINE_HEIGHT_FACTOR).toBeLessThanOrEqual(
           LOGBOOK_WORK_DONE_MAX_HEIGHT
         );
         for (const line of lines) {
-          expect(helvetica.widthOfTextAtSize(line, size)).toBeLessThanOrEqual(
+          expect(interRegular.widthOfTextAtSize(line, size)).toBeLessThanOrEqual(
             LOGBOOK_CONTENT_WIDTH
           );
         }
       }
     );
 
-    it("should render the five adverse records in exactly 6 pages", async () => {
-      const records = adverseTexts.map((workDone, index) => ({
+    it("should render the adverse records in one page each", async () => {
+      const records = adverseTexts().map((workDone, index) => ({
         id: index + 1,
         date: "2026-01-01",
         km: index,
@@ -159,27 +350,27 @@ describe("logbookPdfService", () => {
         costCents: null,
       }));
       const doc = await render(withRecords(records));
-      expect(doc.getPageCount()).toBe(6);
+      expect(doc.getPageCount()).toBe(records.length + 1);
     });
 
     it("should use 11 pt for a common text", () => {
       const { size } = LogbookPdfService.fitWorkDoneText(
         "Cambio de aceite y filtro de aceite",
-        helvetica,
+        interRegular,
         LOGBOOK_CONTENT_WIDTH,
         LOGBOOK_WORK_DONE_MAX_HEIGHT
       );
-      expect(size).toBe(11);
+      expect(size).toBe(LOGBOOK_WORK_DONE_MAX_SIZE);
     });
 
-    it("should return the 7 pt result when nothing fits", () => {
+    it("should return the result of the minimum size when nothing fits", () => {
       const { size, lines } = LogbookPdfService.fitWorkDoneText(
         "a\nb\nc",
-        helvetica,
+        interRegular,
         LOGBOOK_CONTENT_WIDTH,
         1
       );
-      expect(size).toBe(7);
+      expect(size).toBe(LOGBOOK_WORK_DONE_MIN_SIZE);
       expect(lines).toEqual(["a", "b", "c"]);
     });
   });

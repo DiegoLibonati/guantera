@@ -1,4 +1,11 @@
-import type { NoticeKey, ServiceRecordData, Vehicle, VehicleSummary } from "@/types/app";
+import type {
+  AlertKey,
+  NoticeKey,
+  ServiceRecordData,
+  ToastKey,
+  Vehicle,
+  VehicleSummary,
+} from "@/types/app";
 import type { SessionStatus } from "@/types/states";
 
 export type ActionFailure =
@@ -41,4 +48,12 @@ export interface GuanteraContext {
   updateRecord: (id: number, record: ServiceRecordData) => Promise<ActionResult>;
   deleteRecord: (id: number) => Promise<ActionResult>;
   fetchLatest: () => Promise<LatestResult>;
+}
+
+export interface NoticeContext {
+  toast: { key: ToastKey; id: number } | null;
+  showToast: (key: ToastKey) => void;
+  alert: { key: AlertKey; path: string } | null;
+  showAlert: (key: AlertKey, path: string) => void;
+  clearAlert: () => void;
 }

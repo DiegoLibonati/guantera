@@ -8,61 +8,61 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
 
 ## Resumen
 
-| #   | Tema                                        | Decisión en una línea                                                                                                                    |
-| --- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| R1  | Base visual (RN1–RN4)                       | Variables CSS por uso en `global.css`, raíz `100%`, cortes en `em` y `color-scheme: light`                                               |
-| R2  | Tipografías propias (FR-021, RN2)           | Inter y Newsreader recortadas a WinAnsi + "←", con solo `kern` y `tnum`: WOFF2 en la web, servidas por Guantera, y CSP `font-src 'self'` |
-| R3  | Libreta (RN16)                              | `@pdf-lib/fontkit` y las TTF importadas con `?inline` en el chunk de la libreta, sin pedidos de red                                      |
-| R4  | Botones, enlaces e íconos (RN5)             | `Action` con `variant`, enlaces de React Router para navegar e íconos de `lucide-react`                                                  |
-| R5  | Campos (RN6)                                | Línea fija de pista o error debajo, adornos "$" y "km", "Mostrar" adentro, "Qué se hizo" que crece solo                                  |
-| R6  | Fecha (RN6, FR-009)                         | En pantallas táctiles, un `<input type="date">` transparente sobre el texto DD/MM/AAAA; con mouse, se escribe como en v1                 |
-| R7  | Ventanas (FR-005)                           | Siguen con dirección propia, anidadas bajo su pantalla, dentro de un `<dialog>` modal                                                    |
-| R8  | Confirmaciones (RN8, CL28)                  | Agregan una entrada al historial con la misma dirección, así Atrás las cierra                                                            |
-| R9  | "← Mis vehículos" en un toque (FR-018)      | Es un enlace a `#/`. Las ventanas se cierran sacando su entrada del historial, nunca con `replace` a la misma pantalla                   |
-| R10 | Avisos y mensajes fijos (FR-014, FR-016)    | `NoticeContext` nuevo, con un aviso a la vez de 3 s y el mensaje fijo de la pantalla, fuera del estado de la dirección                   |
-| R11 | Encabezado y marcos (FR-002–FR-004, FR-006) | `AppHeader` en la ruta con sesión (reemplaza `SessionBar`) y `AuthCard` para las pantallas sin sesión                                    |
-| R12 | Carga (FR-015)                              | Tres tarjetas grises con la forma del contenido, sin animación, con "Cargando…" para el lector de pantalla                               |
-| R13 | Estados (RN9)                               | `StateCard` para los cinco estados. Sin services no hay Descargar libreta                                                                |
-| R14 | Búsqueda y filtro (RN13–RN15)               | En el client, sobre los services que ya están en pantalla, con un helper puro                                                            |
-| R15 | Último service (RN12)                       | `GET /api/me` suma `lastRecord` en la misma sentencia. La pantalla del vehículo lo calcula con sus services                              |
-| R16 | Movimiento (RN11)                           | 150 ms con `@keyframes` y transiciones de color, y 0 ms con "reducir el movimiento"                                                      |
-| R17 | Textos (FR-019)                             | Los de la spec, en `texts.ts`. Los emails no cambian                                                                                     |
-| R18 | Accesibilidad (FR-019, SC-005–SC-007)       | Anillo verde separado, `<dialog>` modal, regiones `role="status"` y `role="alert"`, contraste calculado                                  |
-| R19 | Rendimiento (RN17)                          | Sin cambios en la cantidad de sentencias, tipografías sin bloquear y la libreta fuera del bundle inicial                                 |
-| R20 | Pruebas                                     | Los huecos de jsdom, la libreta con las tipografías reales, `lastRecord` con empates y el test del bug de T076                           |
-| R21 | Lo que viene de v3                          | T077–T089 sobre v4, T069 como estaba y el bug de T076 corregido por R9                                                                   |
+| #   | Tema                                        | Decisión en una línea                                                                                                                                                 |
+| --- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | Base visual (RN1–RN4)                       | Variables CSS por uso en `global.css`, raíz `100%`, cortes en `em` y `color-scheme: light`                                                                            |
+| R2  | Tipografías propias (FR-021, RN2)           | Inter recortada a WinAnsi + "←" y Barlow Semi Condensed Bold a lo que lleva una patente y "Guantera": WOFF2 en la web, servidas por Guantera, y CSP `font-src 'self'` |
+| R3  | Libreta (RN16)                              | `@pdf-lib/fontkit` y las TTF importadas con `?inline` en el chunk de la libreta, sin pedidos de red                                                                   |
+| R4  | Botones, enlaces e íconos (RN5)             | `Action` con `variant`, enlaces de React Router para navegar e íconos de `lucide-react`                                                                               |
+| R5  | Campos (RN6)                                | Línea de pista o error debajo, fija si hay pista y solo con error si no, adornos "$" y "km", "Mostrar" adentro, "Qué se hizo" que crece solo                          |
+| R6  | Fecha (RN6, FR-009)                         | En pantallas táctiles, un `<input type="date">` transparente sobre el texto DD/MM/AAAA; con mouse, se escribe como en v1                                              |
+| R7  | Ventanas (FR-005)                           | Siguen con dirección propia, anidadas bajo su pantalla, dentro de un `<dialog>` modal                                                                                 |
+| R8  | Confirmaciones (RN8, CL28)                  | Agregan una entrada al historial con la misma dirección, así Atrás las cierra                                                                                         |
+| R9  | "← Mis vehículos" en un toque (FR-018)      | Es un enlace a `#/`. Las ventanas se cierran sacando su entrada del historial, nunca con `replace` a la misma pantalla                                                |
+| R10 | Avisos y mensajes fijos (FR-014, FR-016)    | `NoticeContext` nuevo, con un aviso a la vez de 3 s y el mensaje fijo de la pantalla, fuera del estado de la dirección                                                |
+| R11 | Encabezado y marcos (FR-002–FR-004, FR-006) | `AppHeader` en la ruta con sesión (reemplaza `SessionBar`) y `AuthCard` para las pantallas sin sesión                                                                 |
+| R12 | Carga (FR-015)                              | Tres tarjetas grises con la forma del contenido, sin animación, con "Cargando…" para el lector de pantalla                                                            |
+| R13 | Estados (RN9)                               | `StateCard` para los cinco estados. Sin services no hay Descargar libreta                                                                                             |
+| R14 | Búsqueda y filtro (RN13–RN15)               | En el client, sobre los services que ya están en pantalla, con un helper puro                                                                                         |
+| R15 | Último service (RN12)                       | `GET /api/me` suma `lastRecord` en la misma sentencia. La pantalla del vehículo lo calcula con sus services                                                           |
+| R16 | Movimiento (RN11)                           | 150 ms con `@keyframes` y transiciones de color, y 0 ms con "reducir el movimiento"                                                                                   |
+| R17 | Textos (FR-019)                             | Los de la spec, en `texts.ts`. Los emails no cambian                                                                                                                  |
+| R18 | Accesibilidad (FR-019, SC-005–SC-007)       | Anillo azul separado (blanco en el encabezado), `<dialog>` modal, regiones `role="status"` y `role="alert"`, contraste calculado                                      |
+| R19 | Rendimiento (RN17)                          | Sin cambios en la cantidad de sentencias, tipografías sin bloquear y la libreta fuera del bundle inicial                                                              |
+| R20 | Pruebas                                     | Los huecos de jsdom, la libreta con las tipografías reales, `lastRecord` con empates y el test del bug de T076                                                        |
+| R21 | Lo que viene de v3                          | T077–T089 sobre v4, T069 como estaba y el bug de T076 corregido por R9                                                                                                |
 
 ## R1. Base visual: variables, medidas y modo claro (RN1–RN4, CL26)
 
 - **Decisión**: `client/src/styles/global.css` reemplaza sus variables de v1 por las de la spec, con nombres por uso:
 
-  | Grupo      | Variables                                                                                                                                                                                                                                                                                                                                                                              |
-  | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Color      | `--color-paper` #FAF7F2, `--color-surface` #FFFFFF, `--color-ink` #1C1B19, `--color-ink-muted` #6B655C, `--color-accent` #1F4D3A, `--color-accent-strong` #163828, `--color-danger` #B3261E, `--color-danger-strong` #8C1D18, `--color-line` #E4DED3, `--color-line-strong` #8A8276, `--color-secondary-hover` #F2EEE6, `--color-skeleton` #ECE7DD, `--color-backdrop` #1C1B19 al 40 % |
-  | Espacio    | `--space-1` a `--space-6`: 0,25, 0,5, 1, 1,5, 2 y 3 rem (4, 8, 16, 24, 32 y 48 px, RN4)                                                                                                                                                                                                                                                                                                |
-  | Tipografía | `--font-serif` (Newsreader), `--font-sans` (Inter), y los tamaños de RN2: 0,875, 1, 1,125 y 1,5 rem                                                                                                                                                                                                                                                                                    |
-  | Forma      | `--radius-control` 0,5 rem (botones y campos), `--radius-card` 0,75 rem (tarjetas y ventanas), `--control-height` 2,75 rem                                                                                                                                                                                                                                                             |
-  | Movimiento | `--duration` 150 ms, que pasa a 0 ms con `prefers-reduced-motion: reduce` (R16)                                                                                                                                                                                                                                                                                                        |
+  | Grupo      | Variables                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+  | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Color      | `--color-paper` #F3F3F1, `--color-surface` #FFFFFF, `--color-ink` #111418, `--color-ink-muted` #5C6370, `--color-accent` #0B3A8E, `--color-accent-strong` #082C6E, `--color-danger` #B3261E, `--color-danger-strong` #8C1D18, `--color-line` #DCDDE1, `--color-line-strong` #7D838E, `--color-secondary-hover` #EDEEF1, `--color-skeleton` #E4E5E8, `--color-backdrop` #111418 al 40 % (paleta "Patente Mercosur", aclaración del 2026-12-01; reemplaza a la de papel y verde inglés, sin cambiar los nombres) |
+  | Espacio    | `--space-1` a `--space-6`: 0,25, 0,5, 1, 1,5, 2 y 3 rem (4, 8, 16, 24, 32 y 48 px, RN4)                                                                                                                                                                                                                                                                                                                                                                                                                        |
+  | Tipografía | `--font-sans` (Inter), `--font-plate` (Barlow Semi Condensed, para "Guantera" y la chapa), y los tamaños de RN2: 0,875, 1, 1,125 y 1,5 rem                                                                                                                                                                                                                                                                                                                                                                     |
+  | Forma      | `--radius-control` 0,5 rem (botones y campos), `--radius-card` 0,75 rem (tarjetas y ventanas), `--control-height` 2,75 rem                                                                                                                                                                                                                                                                                                                                                                                     |
+  | Movimiento | `--duration` 150 ms, que pasa a 0 ms con `prefers-reduced-motion: reduce` (R16)                                                                                                                                                                                                                                                                                                                                                                                                                                |
   - **Raíz**: `html { font-size: 100% }` (aclaración del dueño). Con la letra normal sigue dando 16 px, como dice CLAUDE.md, y crece con la opción de tamaño de letra del navegador (RN2, CA9). Todo sigue en `rem`.
   - **Cortes de RN3** en `em`: `@media (min-width: 40em)` (640 px) y `@media (min-width: 64em)` (1.024 px). Con la letra grande, los cortes se corren en la misma proporción, así una pantalla angosta con letra grande usa la disposición de celular y nada se tapa (CL25). Las variables CSS no se pueden usar dentro de `@media`, así que esos dos valores se escriben literales.
   - **Modo claro** (CL26): `color-scheme: light` en `:root` y `<meta name="color-scheme" content="light">` en `index.html`. El navegador dibuja en claro sus propios controles (el calendario, la lista de años, las barras de desplazamiento), aunque el dispositivo esté en oscuro.
   - **Contraste** (SC-005), calculado con la fórmula de WCAG 2.2:
 
-    | Combinación                                      | Contraste   | Mínimo |
-    | ------------------------------------------------ | ----------- | ------ |
-    | Tinta sobre papel / sobre blanco                 | 16,1 / 17,2 | 4,5    |
-    | Gris cálido sobre papel / sobre blanco           | 5,4 / 5,8   | 4,5    |
-    | Gris cálido sobre #F2EEE6 (secundario con mouse) | 5,0         | 4,5    |
-    | Verde inglés sobre papel / blanco sobre verde    | 9,0 / 9,6   | 4,5    |
-    | Blanco sobre #163828                             | 12,9        | 4,5    |
-    | Rojo sobre papel / blanco sobre rojo             | 6,1 / 6,5   | 4,5    |
-    | Blanco sobre #8C1D18                             | 9,1         | 4,5    |
-    | Tinta sobre #F2EEE6                              | 14,9        | 4,5    |
-    | Blanco sobre tinta (avisos)                      | 17,2        | 4,5    |
-    | Borde de campo #8A8276 sobre papel / blanco      | 3,55 / 3,8  | 3      |
-    | Anillo de foco verde sobre papel                 | 9,0         | 3      |
+    | Combinación                                                            | Contraste   | Mínimo |
+    | ---------------------------------------------------------------------- | ----------- | ------ |
+    | Tinta sobre el fondo / sobre blanco                                    | 16,6 / 18,5 | 4,5    |
+    | Gris sobre el fondo / sobre blanco                                     | 5,4 / 6,0   | 4,5    |
+    | Gris sobre #EDEEF1 (secundario con mouse)                              | 5,2         | 4,5    |
+    | Azul patente sobre el fondo / blanco sobre azul (botones y encabezado) | 9,4 / 10,4  | 4,5    |
+    | Blanco sobre #082C6E                                                   | 13,2        | 4,5    |
+    | Rojo sobre el fondo / blanco sobre rojo                                | 5,9 / 6,5   | 4,5    |
+    | Blanco sobre #8C1D18                                                   | 9,1         | 4,5    |
+    | Tinta sobre #EDEEF1                                                    | 15,9        | 4,5    |
+    | Blanco sobre tinta (avisos)                                            | 18,5        | 4,5    |
+    | Borde de campo #7D838E sobre el fondo / blanco                         | 3,43 / 3,81 | 3      |
+    | Anillo de foco azul sobre el fondo / blanco sobre el encabezado        | 9,4 / 10,4  | 3      |
 
-    El borde #E4DED3 de las tarjetas (1,25) y el gris de carga #ECE7DD (1,2) son decorativos: la tarjeta de vehículo se reconoce por su texto y su flecha, y la carga se anuncia con "Cargando…" (WCAG 1.4.11 no los alcanza).
+    El borde de campo se oscureció de #858B96 (3,08 sobre el fondo) a #7D838E, para no quedar al límite de 3 a 1. El borde #DCDDE1 de las tarjetas (1,36) y el gris de carga #E4E5E8 (1,13) son decorativos: la tarjeta de vehículo se reconoce por su texto y su flecha, y la carga se anuncia con "Cargando…" (WCAG 1.4.11 no los alcanza).
 
 - **Motivo**: es la forma que ya usa el repo (un `.css` por componente con variables globales, CLAUDE.md), y deja todos los colores de RN1 en un solo lugar: ningún `.css` escribe un color suelto.
 - **Alternativas**:
@@ -73,9 +73,10 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
 ## R2. Tipografías servidas por Guantera (FR-021, RN2)
 
 - **Decisión**:
-  - **Cortes**: Inter Regular (400), SemiBold (600) y Bold (700), y Newsreader SemiBold (600) y Bold (700), que son los pesos de la tabla de RN2. "No se puede deshacer." en negrita (RN8) usa Inter Bold.
-  - **Origen y licencia**: Inter 4 (versión estática, de rsms/inter) y Newsreader (Production Type, en Google Fonts; instancias estáticas del tamaño óptico de texto). Las dos tienen licencia SIL OFL 1.1, que permite recortarlas, servirlas desde un sitio propio e incluirlas en un PDF (supuesto de la spec). Las licencias van al lado de los archivos: `OFL-Inter.txt` y `OFL-Newsreader.txt`.
-  - **Recorte**: una sola vez, con `pyftsubset` de fontTools, para los mismos caracteres en todos los cortes: los de WinAnsi, que son los que acepta "Qué se hizo" (RN4 de v1, `supportedCharacters.ts`), más "←" (U+2190) para "← Mis vehículos". Se dejan solo las funciones `kern` y `tnum`:
+  - **Cortes**: Inter Regular (400), SemiBold (600) y Bold (700), y Barlow Semi Condensed Bold (700), que son los pesos de la tabla de RN2. "No se puede deshacer." en negrita (RN8) usa Inter Bold.
+  - **Origen y licencia**: Inter 4 (versión estática, de rsms/inter) y Barlow Semi Condensed (The Barlow Project Authors, versión estática del repositorio de Google Fonts). Las dos tienen licencia SIL OFL 1.1, que permite recortarlas, servirlas desde un sitio propio e incluirlas en un PDF (supuesto de la spec). Las licencias van al lado de los archivos: `OFL-Inter.txt` y `OFL-Barlow.txt`.
+  - **Cambio del 2026-12-01** (aclaración del dueño): la primera implementación usaba Newsreader SemiBold y Bold para "Guantera" y los títulos. Con serifa, hacía que Guantera pareciera un diario. Los títulos pasan a Inter SemiBold, y "Guantera" y la chapa a Barlow Semi Condensed Bold.
+  - **Recorte de Inter**: una sola vez, con `pyftsubset` de fontTools, para los mismos caracteres en todos los cortes: los de WinAnsi, que son los que acepta "Qué se hizo" (RN4 de v1, `supportedCharacters.ts`), más "←" (U+2190) para "← Mis vehículos". Se dejan solo las funciones `kern` y `tnum`:
     - `tnum` da los dígitos de ancho fijo de RN2 (`font-variant-numeric: tabular-nums`).
     - Sin `calt` ni `liga`, Inter no cambia lo que escribió el dueño: por ejemplo, "->" no se convierte en una flecha. Así la pantalla y la libreta muestran el mismo texto.
 
@@ -88,27 +89,41 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
 
     El mismo comando sin `--flavor` da la TTF de la libreta (R3).
 
-  - **En la web**: los cinco WOFF2 en `client/src/assets/fonts/`, y `client/src/styles/fonts.css` con cinco `@font-face` con `font-display: swap` que los apuntan con `url()` relativo. Vite los copia a `dist/assets/` con un hash en el nombre, así sirve la caché inmutable que nginx ya pone a `.woff2`.
+  - **Recorte de Barlow Semi Condensed**: solo escribe "Guantera" y patentes, que el client y el server guardan normalizadas en mayúsculas, dígitos y espacios (`parsePlate`, de v3). Se deja ese juego cerrado y solo `kern`:
+
+    ```bash
+    pyftsubset BarlowSemiCondensed-Bold.ttf \
+      --unicodes="U+0020,U+0030-0039,U+0041-005A,U+0061,U+0065,U+006E,U+0072,U+0074-0075" \
+      --layout-features="kern" --no-hinting --name-IDs="*" \
+      --flavor=woff2 --output-file=barlow-semi-condensed-700.woff2
+    ```
+
+    Si al navegador le falta un carácter, lo toma de la letra siguiente de `--font-plate`; en la libreta no hay ese recurso, así que un test comprueba que cubre `appName` y todo lo que admite una patente (R3).
+
+  - **En la web**: los cuatro WOFF2 en `client/src/assets/fonts/`, y `client/src/styles/fonts.css` con cuatro `@font-face` con `font-display: swap` que los apuntan con `url()` relativo. Vite los copia a `dist/assets/` con un hash en el nombre, así sirve la caché inmutable que nginx ya pone a `.woff2`. Vite incrusta como `data:` los archivos de menos de 4 kB, como el de Barlow, y la CSP los bloquearía: `build.assetsInlineLimit` de `vite.config.ts` deja siempre afuera los `.woff2`.
   - **Sin precarga**: con `swap`, el texto aparece enseguida con la letra del sistema y cambia cuando llega la tipografía. Ninguna espera frena la pantalla (RN17), y cada pantalla baja solo los cortes que usa.
   - **CSP**: `font-src 'none'` pasa a `font-src 'self'` en los tres bloques de `client/nginx.conf`. El resto de la CSP no cambia.
 - **Motivo**: FR-021 pide que ningún dato del dueño, ni su IP, llegue a terceros. RN2 pide dígitos de ancho fijo, y RN16, las mismas tipografías en el PDF. Recortar a WinAnsi deja cada archivo chico y cubre todo lo que se puede escribir en Guantera.
 - **Alternativas**:
   - Google Fonts desde su servidor: manda la IP del dueño a otra empresa (FR-021).
-  - `@fontsource/inter` y `@fontsource/newsreader`: otra dependencia, sin TTF para pdf-lib, y su recorte "latin" no trae "←".
+  - `@fontsource/inter` y `@fontsource/barlow-semi-condensed`: otra dependencia, sin TTF para pdf-lib, y su recorte "latin" no trae "←".
+  - Newsreader para los títulos: lo que se implementó primero; con serifa, Guantera parecía un diario.
+  - Solo Inter, títulos en Barlow o todo en Barlow: el dueño las comparó lado a lado. Solo Inter no deja ningún rasgo propio; con Barlow en todos los títulos cada pantalla mezcla dos letras; y todo en Barlow se lee peor en "Qué se hizo" y en los textos de 14 px, y obliga a revisar de nuevo la cobertura y el peor caso de la libreta.
+  - Barlow Semi Condensed recortada a WinAnsi: pesa más sin necesidad, porque solo escribe "Guantera" y patentes.
   - Tipografías variables: pesan más, y pdf-lib no sabe elegir un peso dentro de una variable.
   - TTF también en la web: pesa cerca del doble que WOFF2.
 
-## R3. Libreta con Newsreader e Inter incluidas (RN16, FR-017, SC-009)
+## R3. Libreta con Inter y Barlow Semi Condensed incluidas (RN16, FR-017, SC-009)
 
 - **Decisión**:
   - **`@pdf-lib/fontkit`** 1.1.1 (MIT, de los autores de pdf-lib, depende solo de `pako`): pdf-lib incluye tipografías propias solo después de `doc.registerFontkit(fontkit)`. Es la única dependencia que la spec hace inevitable. Como no tiene Brotli, no lee WOFF2: la libreta usa TTF.
-  - **Cuatro TTF** recortadas como en R2: Inter Regular y Bold, Newsreader SemiBold y Bold. Se importan con `?inline` de Vite dentro de `logbookPdfService.ts`, así llegan como `data:` URL en el mismo chunk que pdf-lib, que se carga con `import()` (R24 de v2) y se precarga en la pantalla del vehículo. `embedFont` acepta ese texto tal cual. No hay pedidos de red nuevos: ESLint prohíbe `fetch` fuera de `apiService.ts` (R16 de v1).
+  - **Cuatro TTF** recortadas como en R2: Inter Regular, SemiBold y Bold, y Barlow Semi Condensed Bold. Se importan con `?inline` de Vite dentro de `logbookPdfService.ts`, así llegan como `data:` URL en el mismo chunk que pdf-lib, que se carga con `import()` (R24 de v2) y se precarga en la pantalla del vehículo. `embedFont` acepta ese texto tal cual. No hay pedidos de red nuevos: ESLint prohíbe `fetch` fuera de `apiService.ts` (R16 de v1).
   - **`embedFont(ttf, { subset: false })`**: los archivos ya vienen recortados, así que no hace falta el recorte de fontkit, que con algunas tipografías dibuja glifos equivocados.
-  - **Cortes en la libreta**, como en RN2: "Guantera" en Newsreader Bold; "Libreta de services" y cada "Service N.º X" en Newsreader SemiBold; la patente de la portada y los títulos de los datos en Inter Bold (la chapa va en negrita, y los títulos ya eran Helvetica-Bold); el resto en Inter Regular.
-  - **Colores** con `rgb()` de pdf-lib: verde inglés #1F4D3A para los tres títulos en Newsreader y tinta #1C1B19 para todo lo demás. No se dibuja ningún fondo: la hoja queda blanca.
-  - **Chapa**: un rectángulo sin relleno, con borde de tinta de 1,5 pt (2 px a 96 ppp) y esquinas de 3 pt (`drawSvgPath`), con 6 pt arriba y abajo y 10 pt a los costados de la patente, centrado como el texto.
+  - **Cortes en la libreta**, como en RN2: "Guantera" y la patente de la portada en Barlow Semi Condensed Bold; "Libreta de services" y cada "Service N.º X" en Inter SemiBold; los títulos de los datos en Inter Bold (ya eran Helvetica-Bold); el resto en Inter Regular.
+  - **Colores** con `rgb()` de pdf-lib: azul patente #0B3A8E para "Guantera", "Libreta de services", cada "Service N.º X" y la franja de la chapa, y tinta #111418 para todo lo demás. No se dibuja ningún fondo: la hoja queda blanca.
+  - **Chapa**: un rectángulo sin relleno, con borde de tinta de 1,5 pt (2 px a 96 ppp) y esquinas de 3 pt (`drawSvgPath`), con 6 pt arriba y abajo y 10 pt a los costados de la patente, centrado como el texto. La patente se centra a lo alto con la altura de las mayúsculas de Barlow Semi Condensed (700 de 1.000 unidades). Desde el 2026-12-01, la chapa lleva arriba, por dentro, una franja de 3 pt (4 px a 96 ppp) en azul patente: un trazado relleno con las esquinas de arriba redondeadas, dibujado antes del borde; la chapa crece esos 3 pt hacia arriba y la patente no se mueve.
   - **"Qué se hizo"** (RN7 de v1): el algoritmo no cambia. Inter es más ancha que Helvetica en algunos signos, así que el peor caso se recalcula con sus medidas: un test busca el carácter de WinAnsi más ancho en Inter Regular y arma con él los textos adversos de R15 de v1 (todo ese carácter, 19 renglones vacíos y un renglón largo, y palabras del largo que deja un solo renglón por palabra). Si con 7 pt no entra, se baja `LOGBOOK_WORK_DONE_MIN_SIZE` de a 0,5 pt hasta que entre, y el contrato anota el valor nuevo. Un texto común sigue saliendo en 11 pt.
-  - **Cobertura**: un test comprueba que Inter Regular y Bold tienen glifo para cada carácter de `supportedCharacters.ts`, y Newsreader para los textos fijos de la libreta y los dígitos.
+  - **Cobertura**: un test comprueba que Inter Regular, SemiBold y Bold tienen glifo para cada carácter de `supportedCharacters.ts`, y Barlow Semi Condensed Bold para `appName` y para todo lo que admite una patente (mayúsculas, dígitos y espacio).
   - No cambian el contenido, el tamaño de la hoja, el nombre del archivo ni la ausencia de metadatos. El detalle queda en el [contrato de la libreta](../001-libreta-services/contracts/libreta-pdf.md), que este plan actualiza.
 - **Motivo**: RN16 pide las tipografías incluidas en el PDF, para que se vea igual en un dispositivo sin ellas (CA36). Importarlas con `?inline` las deja dentro del chunk que ya se carga aparte y se precarga, así la libreta sigue por debajo de 3 s (SC-009). El peso del chunk se mide en el build.
 - **Alternativas**:
@@ -122,7 +137,7 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
 - **Decisión**:
   - **`Action`** suma `variant`, con los cinco tipos de RN5 (`primary`, `secondary`, `text`, `dangerText` y `danger`), e `icon`. Cada tipo es una clase (`action--primary`, …). Todos miden 2,75 rem o más de alto, también los de texto, que ganan el alto con relleno.
   - **Mientras procesa**, como en v2: `aria-disabled`, el texto de espera de RN5 y la región `aria-live` del botón. No cambia de color (supuesto de la spec).
-  - **Foco**: `:focus-visible { outline: 0.125rem solid var(--color-accent); outline-offset: 0.125rem }`. La separación deja ver el anillo también sobre el botón principal, que es verde.
+  - **Foco**: `:focus-visible { outline: 0.125rem solid var(--color-accent); outline-offset: 0.125rem }`. La separación deja ver el anillo también sobre el botón principal, que es azul. En el encabezado, que es azul, el anillo pasa a `--color-surface`.
   - **Navegar es un enlace, actuar es un botón**: "← Mis vehículos", "Crear una cuenta", "Ya tengo cuenta", "Me olvidé la contraseña", "Volver a iniciar sesión" y la tarjeta de cada vehículo son `<Link>` de React Router, con el aspecto del tipo "Texto" o de tarjeta. "Cerrar sesión", "Corregir patente", "Editar", "Mostrar" y "Ocultar" son botones de tipo "Texto". Así cada cosa se anuncia como lo que es.
   - **"Guantera"** del encabezado es un enlace sin subrayar, que se subraya al pasar el mouse (aclaración del dueño, RN1).
   - **Íconos** de `lucide-react` (ISC), importados por nombre, así el build incluye solo los que se usan. Todos con `aria-hidden`, trazo de 1,75 y el color del texto (`currentColor`): `Plus` en "Agregar vehículo" y "Agregar service", `ArrowDown` en "Descargar libreta", `Search` en la búsqueda, `ChevronRight` en la tarjeta de vehículo, y `Car`, `Wrench`, `SearchX`, `FileQuestion` y `WifiOff` en los estados de RN9.
@@ -134,7 +149,7 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
 ## R5. Campos (RN6)
 
 - **Decisión**:
-  - **`TextField`**: etiqueta, campo y debajo la línea de pista o error, en ese orden (en v3 la pista iba entre la etiqueta y el campo). La línea está siempre y reserva el alto de un renglón de 14 px. El error reemplaza a la pista, y `aria-describedby` apunta siempre a esa línea. Un mensaje largo, como `plateInvalid` a 320 px, pasa a dos renglones en lugar de cortarse: se tiene que leer completo.
+  - **`TextField`**: etiqueta, campo y debajo la línea de pista o error, en ese orden (en v3 la pista iba entre la etiqueta y el campo). Si el campo tiene pista, la línea está siempre y reserva el alto de un renglón de 14 px; si no, el `<p>` queda vacío y `:empty { display: none }` lo saca hasta que haya un error (aclaración del dueño del 2026-12-01). `WorkDoneField` siempre tiene pista. El error reemplaza a la pista, y `aria-describedby` apunta siempre a esa línea. Un mensaje largo, como `plateInvalid` a 320 px, pasa a dos renglones en lugar de cortarse: se tiene que leer completo.
   - **Borde con error**: el segundo píxel del borde rojo se dibuja con `box-shadow` interior, así el campo no cambia de tamaño y nada se corre (CA18).
   - **Adornos**: `prefix` ("$" en Costo) y `suffix` ("km" en Kilometraje), con `aria-hidden` porque la etiqueta ya lo dice, y el relleno del campo los deja libres. Los dos campos aceptan lo mismo que en v1: el adorno no es parte de lo escrito.
   - **`PasswordField`**: "Mostrar" y "Ocultar" adentro del campo, a la derecha, como botón de tipo "Texto" de 2,75 rem.
@@ -163,7 +178,7 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
 
 - **Decisión**:
   - **Siguen con su dirección** (CL22), pero anidadas bajo la pantalla que tapan: `MyVehiclesPage` es la ruta padre de `vehiculos/nuevo` y `eliminar-cuenta`, y `VehiclePage`, de `services/nuevo`, `services/:id/editar` y `patente/corregir`. Cada pantalla dibuja `<Outlet />`, así queda montada debajo: no se vuelve a pedir nada y la búsqueda y el filtro siguen como estaban (CL27). React Router elige `vehiculos/nuevo` antes que `vehiculos/:vehicleId` porque un segmento fijo gana a uno variable.
-  - **Componente `Window`**: un `<dialog>` que se abre con `showModal()` al montarse, con su título en un `<h2>` (Newsreader 18 px) como `aria-labelledby`.
+  - **Componente `Window`**: un `<dialog>` que se abre con `showModal()` al montarse, con su título en un `<h2>` (Inter 18 px Semibold) como `aria-labelledby`.
     - El foco va al primer campo (`initialFocusRef`).
     - Escape dispara `cancel`, y también Atrás en Android, que con un modal abierto lo convierte en `cancel`. `Window` lo cancela y llama a `onClose`, que vuelve como Cancelar.
     - Tocar el fondo no cierra nada: es lo que hace un `<dialog>` modal sin `closedby` (CL21).
@@ -237,11 +252,11 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
   - **`AppHeader`** (nuevo, reemplaza a `SessionBar`) se dibuja en `AccountRoute`, así está en todas las pantallas con sesión y no se va mientras carga (FR-015):
     - a la izquierda, "Guantera" como enlace a `#/`;
     - a la derecha, "Cerrar sesión" (con la lógica de `SessionBar`) y, desde 640 px, el email a su izquierda, cortado con "…" si no entra (`min-width: 0` y `text-overflow: ellipsis`, CL9);
-    - 4 rem de alto, fondo blanco y una línea abajo; se desplaza con la pantalla;
-    - si cerrar sesión falla sin conexión, "No se pudo guardar. Revisá tu conexión e intentá de nuevo." (como en v2) en un `role="alert"` debajo de la barra;
+    - 4 rem de alto, fondo azul patente (desde el 2026-12-01) con "Guantera", el email y "Cerrar sesión" en blanco y el anillo de foco blanco; se desplaza con la pantalla;
+    - si cerrar sesión falla sin conexión, "No se pudo guardar. Revisá tu conexión e intentá de nuevo." (como en v2) en un `role="alert"` debajo de la barra, sobre una franja blanca, porque el rojo no se lee sobre el azul;
     - mientras se resuelve la sesión al abrir Guantera, muestra solo "Guantera": el email y "Cerrar sesión" aparecen cuando se conocen.
   - **Contenido**: una columna con márgenes de 16 px en el celular y de 24 px desde 640 px, y desde 1.024 px como máximo 60 rem (960 px), centrada.
-  - **`AuthCard`** (nuevo) para las seis pantallas sin sesión (FR-006): una tarjeta centrada a lo alto y a lo ancho (grilla sobre `min-height: 100dvh`), de hasta 25 rem (400 px), con "Guantera" (Newsreader 24 px Bold, verde inglés, en un `<p>`), el lema, el título de la pantalla en el `<h1>` (Newsreader 18 px) y el contenido de v2.
+  - **`AuthCard`** (nuevo) para las seis pantallas sin sesión (FR-006): una tarjeta centrada a lo alto y a lo ancho (grilla sobre `min-height: 100dvh`), de hasta 25 rem (400 px), con "Guantera" (Barlow Semi Condensed 24 px Bold, azul patente, en un `<p>`), el lema, el título de la pantalla en el `<h1>` (Inter 18 px Semibold) y el contenido de v2.
   - **"Mis vehículos"** y la **pantalla del vehículo** siguen el orden de FR-003 y FR-004 ([contracts/ui.md](./contracts/ui.md#pantallas)). "Eliminar cuenta" va al final de "Mis vehículos", separado por una línea.
 - **Motivo**: el encabezado es el mismo en todas las pantallas con sesión, así que vive en la ruta que las agrupa. El `<h1>` sigue siendo el título de cada pantalla, como en v1–v3.
 - **Alternativas**: un encabezado dentro de cada pantalla (se repite y se desmonta en cada cambio de pantalla, contra FR-015).
@@ -342,7 +357,7 @@ Al planificar aparecieron tres puntos que la spec no resolvía: si "Guantera" de
   - **Helpers**: `filterServiceRecords` (los ejemplos de RN13, CL1, CL13, CL14, ñ, ü y años), `formatRecordCount`, `formatLastRecord`, `formatFilterCount` y `formatDeleteVehicleText`, con 0, 1, 5 y 1.000.
   - **Componentes**: cada `variant` de `Action`, `DateField` en sus dos formas (ISO a DD/MM/AAAA, sin `min` ni `max`, vacío), `Window` (foco inicial, Escape, fondo, foco devuelto), `ConfirmDialog` con `useConfirmHistory` (Atrás, Cancelar, Escape, confirmar), `Toast` (3 s, reemplazo, repetido), `StateCard`, `SkeletonList`, `AppHeader`, `AuthCard`, `TextField` con adornos y error, `WorkDoneField`.
   - **Pantallas**: el orden de FR-003 y FR-004, los estados de RN9, la búsqueda y el filtro (contador, sin resultados, CL3, CL4, CL5, CL27), el último service, las ventanas por dirección, los avisos de FR-014 y los mensajes de FR-016. **El bug de T076** (R9) con su test, que falla antes de corregirlo.
-  - **Libreta**: tipografías incluidas (el PDF las nombra como Inter y Newsreader), colores, chapa, cobertura de glifos y el peor caso de "Qué se hizo" con las medidas de Inter (R3).
+  - **Libreta**: tipografías incluidas (el PDF las nombra como Inter y BarlowSemiCondensed), colores, chapa, cobertura de glifos y el peor caso de "Qué se hizo" con las medidas de Inter (R3).
   - jest-axe en las pantallas, las ventanas y los estados.
 - **Server** (Jest contra PostgreSQL real): `GET /api/me` con `lastRecord` en `null`, con un service, con dos del mismo día (gana el de más km, CL7) y con el mismo día y km (gana el de mayor `id`). Las consultas por pedido siguen iguales con 0, 1 y 20 vehículos de 100 services.
 - **Carga**: el script de k6 suma un chequeo: cada vehículo de `GET /api/me` trae `lastRecord`, y con services tiene `date` y `km`.

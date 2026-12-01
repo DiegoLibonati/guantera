@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import type { JSX } from "react";
 
 import Action from "@/components/Action/Action";
 import PasswordField from "@/components/PasswordField/PasswordField";
+import Window from "@/components/Window/Window";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 import { useRouter } from "@/hooks/useRouter";
@@ -20,6 +21,8 @@ type PasswordError = "passwordRequired" | "wrongPassword";
 
 type DeleteAlert = "tooManyAttempts" | "saveError";
 
+const DELETE_ACCOUNT_OPENERS = ["delete-account"] as const;
+
 const DeleteAccountPage = (): JSX.Element => {
   const { endSession } = useGuanteraContext();
   const { goBack } = useRouter();
@@ -28,12 +31,12 @@ const DeleteAccountPage = (): JSX.Element => {
   const [alert, setAlert] = useState<DeleteAlert | null>(null);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+  const close = (): void => {
+    if (pendingRef.current) return;
+    goBack("/");
+  };
 
   const showError = (next: PasswordError): void => {
     setError(next);
@@ -82,14 +85,19 @@ const DeleteAccountPage = (): JSX.Element => {
   };
 
   return (
-    <main className="delete-account-page">
-      <h1 ref={headingRef} tabIndex={-1} className="delete-account-page__title">
-        {texts.deleteAccountTitle}
-      </h1>
-      <p>{texts.deleteAccountQuestion}</p>
+    <Window
+      title={texts.deleteAccountTitle}
+      initialFocusRef={passwordRef}
+      returnFocusIds={DELETE_ACCOUNT_OPENERS}
+      onClose={close}
+    >
+      <p className="window__text">
+        {texts.deleteAccountText} <strong>{texts.cannotUndo}</strong>{" "}
+        {texts.deleteAccountCopyAdvice}
+      </p>
       <form
         noValidate
-        className="delete-account-page__form"
+        className="window__form"
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
@@ -103,9 +111,15 @@ const DeleteAccountPage = (): JSX.Element => {
           error={error ? texts[error] : undefined}
           inputRef={passwordRef}
         />
-        <div className="delete-account-page__actions">
+        {alert ? (
+          <p role="alert" className="window__alert">
+            {texts[alert]}
+          </p>
+        ) : null}
+        <div className="window__actions">
           <Action
             id="delete-account-confirm"
+            variant="danger"
             type="submit"
             pending={pending}
             pendingLabel={texts.deleting}
@@ -114,19 +128,15 @@ const DeleteAccountPage = (): JSX.Element => {
           </Action>
           <Action
             id="delete-account-cancel"
+            variant="secondary"
             ariaDisabled={pending}
-            onClick={() => {
-              goBack();
-            }}
+            onClick={close}
           >
             {texts.cancel}
           </Action>
         </div>
-        <div role="alert" className="delete-account-page__alert">
-          {alert ? texts[alert] : null}
-        </div>
       </form>
-    </main>
+    </Window>
   );
 };
 

@@ -5,6 +5,8 @@ import type { ConfirmDialogProps } from "@/types/props";
 
 import Action from "@/components/Action/Action";
 
+import { useConfirmHistory } from "@/hooks/useConfirmHistory";
+
 import { texts } from "@/constants/texts";
 
 import "@/components/ConfirmDialog/ConfirmDialog.css";
@@ -12,12 +14,22 @@ import "@/components/ConfirmDialog/ConfirmDialog.css";
 const ConfirmDialog = ({
   id,
   open,
-  question,
+  title,
+  text,
+  confirmLabel,
   onConfirm,
   onCancel,
   pending,
 }: ConfirmDialogProps): JSX.Element => {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const pendingRef = useRef(pending === true);
+  const { release } = useConfirmHistory(open, () => {
+    if (!pendingRef.current) onCancel();
+  });
+
+  useEffect(() => {
+    pendingRef.current = pending === true;
+  }, [pending]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -30,30 +42,50 @@ const ConfirmDialog = ({
     }
   }, [open, id]);
 
+  const cancel = async (): Promise<void> => {
+    if (pendingRef.current) return;
+    await release();
+    onCancel();
+  };
+
   return (
     <dialog
       ref={dialogRef}
       id={id}
       className="confirm-dialog"
-      aria-labelledby={`${id}-question`}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-text`}
       onCancel={(event) => {
         event.preventDefault();
-        if (!pending) onCancel();
+        void cancel();
       }}
     >
-      <p id={`${id}-question`} className="confirm-dialog__question">
-        {question}
+      <h2 id={`${id}-title`} className="confirm-dialog__title">
+        {title}
+      </h2>
+      <p id={`${id}-text`} className="confirm-dialog__text">
+        {text}
       </p>
       <div className="confirm-dialog__actions">
         <Action
           id={`${id}-confirm`}
+          variant="danger"
           pending={pending}
           pendingLabel={texts.deleting}
-          onClick={onConfirm}
+          onClick={() => {
+            onConfirm(release);
+          }}
         >
-          {texts.delete}
+          {confirmLabel}
         </Action>
-        <Action id={`${id}-cancel`} ariaDisabled={pending} onClick={onCancel}>
+        <Action
+          id={`${id}-cancel`}
+          variant="secondary"
+          ariaDisabled={pending}
+          onClick={() => {
+            void cancel();
+          }}
+        >
           {texts.cancel}
         </Action>
       </div>

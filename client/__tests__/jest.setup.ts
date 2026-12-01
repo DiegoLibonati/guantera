@@ -1,7 +1,15 @@
 import "@testing-library/jest-dom";
 import { toHaveNoViolations } from "jest-axe";
 
+import { installMatchMedia, setCoarsePointer } from "@tests/__mocks__/matchMedia.mock";
+
 expect.extend(toHaveNoViolations);
+
+installMatchMedia();
+
+beforeEach(() => {
+  setCoarsePointer(false);
+});
 
 HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void {
   this.setAttribute("open", "");

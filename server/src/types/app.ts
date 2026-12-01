@@ -16,10 +16,16 @@ export interface Vehicle {
   records: ServiceRecord[];
 }
 
+export interface LastRecord {
+  date: string;
+  km: number;
+}
+
 export interface VehicleSummary {
   id: number;
   plate: string;
   recordCount: number;
+  lastRecord: LastRecord | null;
 }
 
 export interface Me {

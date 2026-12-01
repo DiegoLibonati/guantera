@@ -1,11 +1,13 @@
-import type { NoticeKey } from "@/types/app";
-import type { GuanteraContext } from "@/types/contexts";
+import type { GuanteraContext, NoticeContext } from "@/types/contexts";
 
 export type UseGuanteraContext = GuanteraContext;
 
-export interface UseArrivalNotice {
-  notice: NoticeKey | null;
-  clearNotice: () => void;
+export type UseNoticeContext = NoticeContext;
+
+export type UseCoarsePointer = boolean;
+
+export interface UseConfirmHistory {
+  release: () => Promise<void>;
 }
 
 export interface UseRouter {

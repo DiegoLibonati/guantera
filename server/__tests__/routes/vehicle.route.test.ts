@@ -225,7 +225,12 @@ describe("POST /api/vehicles", () => {
 
     expect(response.statusCode).toBe(201);
     const { vehicles } = (await send(app, "GET", "/api/me", cookie)).json();
-    expect(vehicles[1]).toEqual({ id: response.json().id, plate: "A 123 BCD", recordCount: 0 });
+    expect(vehicles[1]).toEqual({
+      id: response.json().id,
+      plate: "A 123 BCD",
+      recordCount: 0,
+      lastRecord: null,
+    });
     await expectCounterMatches(accountId);
   });
 
@@ -317,7 +322,12 @@ describe("POST /api/vehicles", () => {
     const newId = response.json().id;
     expect(newId).not.toBe(oldId);
     const { vehicles } = (await send(app, "GET", "/api/me", cookie)).json();
-    expect(vehicles.at(-1)).toEqual({ id: newId, plate: "AB 123 CD", recordCount: 0 });
+    expect(vehicles.at(-1)).toEqual({
+      id: newId,
+      plate: "AB 123 CD",
+      recordCount: 0,
+      lastRecord: null,
+    });
     await expectCounterMatches(accountId);
   });
 

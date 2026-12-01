@@ -1,9 +1,12 @@
+import { WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import type { JSX } from "react";
 
 import Action from "@/components/Action/Action";
+import AuthCard from "@/components/AuthCard/AuthCard";
+import StateCard from "@/components/StateCard/StateCard";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 
@@ -24,8 +27,8 @@ const EmailConfirmationLinkPage = (): JSX.Element => {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+    if (status !== "pending") headingRef.current?.focus();
+  }, [status]);
 
   const confirm = useCallback(async (): Promise<void> => {
     setStatus("pending");
@@ -47,47 +50,40 @@ const EmailConfirmationLinkPage = (): JSX.Element => {
     void confirm();
   }, [confirm, token]);
 
+  if (status === "pending") return <AuthCard title={texts.confirmTitle} loading />;
+
+  if (status === "expired") {
+    return (
+      <AuthCard title={texts.linkExpiredTitle} headingRef={headingRef}>
+        <p className="email-confirmation-link-page__text">{texts.confirmLinkExpired}</p>
+        <div className="email-confirmation-link-page__actions">
+          <Link to="/iniciar-sesion" replace className="action action--primary">
+            {texts.signIn}
+          </Link>
+        </div>
+      </AuthCard>
+    );
+  }
+
   return (
-    <main className="email-confirmation-link-page">
-      <h1 ref={headingRef} tabIndex={-1} className="email-confirmation-link-page__title">
-        {texts.confirmTitle}
-      </h1>
-      <p role="status">{status === "pending" ? texts.loading : null}</p>
-      {status === "expired" ? (
-        <>
-          <p role="alert" className="email-confirmation-link-page__alert">
-            {texts.linkExpired}
-          </p>
-          <div className="email-confirmation-link-page__actions">
-            <Action
-              id="confirmation-sign-in"
-              onClick={() => {
-                void navigate("/iniciar-sesion", { replace: true });
-              }}
-            >
-              {texts.signIn}
-            </Action>
-          </div>
-        </>
-      ) : null}
-      {status === "network" ? (
-        <>
-          <p role="alert" className="email-confirmation-link-page__alert">
-            {texts.loadError}
-          </p>
-          <div className="email-confirmation-link-page__actions">
-            <Action
-              id="confirmation-retry"
-              onClick={() => {
-                void confirm();
-              }}
-            >
-              {texts.retry}
-            </Action>
-          </div>
-        </>
-      ) : null}
-    </main>
+    <AuthCard title={texts.confirmTitle} headingRef={headingRef}>
+      <StateCard
+        icon={WifiOff}
+        title={texts.loadErrorTitle}
+        text={texts.loadErrorText}
+        action={
+          <Action
+            variant="secondary"
+            id="confirmation-retry"
+            onClick={() => {
+              void confirm();
+            }}
+          >
+            {texts.retry}
+          </Action>
+        }
+      />
+    </AuthCard>
   );
 };
 

@@ -5,10 +5,13 @@ import "@/components/Action/Action.css";
 
 const Action = ({
   id,
+  variant,
+  icon: Icon,
   type,
   ariaLabel,
   ariaDisabled,
   ariaDescribedBy,
+  ariaControls,
   pending,
   pendingLabel,
   children,
@@ -33,9 +36,11 @@ const Action = ({
         aria-label={pending ? undefined : ariaLabel}
         aria-disabled={disabled ? "true" : undefined}
         aria-describedby={ariaDescribedBy}
-        className={["action", className].filter(Boolean).join(" ")}
+        aria-controls={ariaControls}
+        className={["action", `action--${variant}`, className].filter(Boolean).join(" ")}
         onClick={handleClick}
       >
+        {Icon ? <Icon aria-hidden="true" strokeWidth={1.75} className="action__icon" /> : null}
         {pending ? pendingLabel : children}
       </button>
       <span className="visually-hidden" aria-live="polite">

@@ -2,7 +2,7 @@
 
 **Implementa**: FR-011, FR-012, FR-015 · RN6, RN7 · CA6, CA13–CA16, CA21 · CL10, CL20 · SC-002, SC-006, SC-007 · **Decisiones**: [research R6, R7, R14 y R15](../research.md#r6-biblioteca-para-armar-la-libreta-pdf)
 
-**Modificado por 004** (RN16, FR-017 y SC-009 de [004](../../004-diseno-busqueda/spec.md); [research R3 de 004](../../004-diseno-busqueda/research.md#r3-libreta-con-newsreader-e-inter-incluidas-rn16-fr-017-sc-009)): Newsreader e Inter incluidas en el PDF, títulos en verde inglés, la patente de la portada como chapa, y sin services no hay botón. El contenido, el tamaño, el nombre del archivo y los metadatos no cambian. Los valores de abajo ya son los de 004.
+**Modificado por 004** (RN16, FR-017 y SC-009 de [004](../../004-diseno-busqueda/spec.md); [research R3 de 004](../../004-diseno-busqueda/research.md#r3-libreta-con-inter-y-barlow-semi-condensed-incluidas-rn16-fr-017-sc-009)): Inter y Barlow Semi Condensed incluidas en el PDF, títulos en azul patente, la patente de la portada como chapa con su franja azul, y sin services no hay botón. El contenido, el tamaño, el nombre del archivo y los metadatos no cambian. Los valores de abajo ya son los de 004.
 
 ## Cómo se arma
 
@@ -15,14 +15,14 @@ Todo pasa en el dispositivo y Guantera no guarda la libreta.
 
 ## Archivo
 
-| Propiedad | Valor                                                                                                                                                                                                             |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nombre    | `guantera-${patente sin espacios}.pdf`. Ejemplos: `guantera-AB123CD.pdf`, `guantera-123ABC.pdf` (CA15, CA17)                                                                                                      |
-| Tipo      | `application/pdf`                                                                                                                                                                                                 |
-| Hojas     | Cantidad de services + 1 (SC-006, CL10)                                                                                                                                                                           |
-| Metadatos | Ninguno: `PDFDocument.create({ updateMetadata: false })`, sin título, autor, productor, creador ni fechas (RN7: ningún otro dato)                                                                                 |
-| Fuentes   | Newsreader SemiBold y Bold, e Inter Regular y Bold, incluidas en el PDF (`@pdf-lib/fontkit`, `embedFont(ttf, { subset: false })` con las TTF ya recortadas a WinAnsi). En v1–v3: Helvetica estándar sin incrustar |
-| Color     | Verde inglés #1F4D3A para "Guantera", "Libreta de services" y cada "Service N.º X"; tinta #1C1B19 para el resto y el borde de la chapa. Hojas blancas, sin imágenes ni fondos. En v1–v3: solo texto negro         |
+| Propiedad | Valor                                                                                                                                                                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nombre    | `guantera-${patente sin espacios}.pdf`. Ejemplos: `guantera-AB123CD.pdf`, `guantera-123ABC.pdf` (CA15, CA17)                                                                                                                                                                               |
+| Tipo      | `application/pdf`                                                                                                                                                                                                                                                                          |
+| Hojas     | Cantidad de services + 1 (SC-006, CL10)                                                                                                                                                                                                                                                    |
+| Metadatos | Ninguno: `PDFDocument.create({ updateMetadata: false })`, sin título, autor, productor, creador ni fechas (RN7: ningún otro dato)                                                                                                                                                          |
+| Fuentes   | Inter Regular, SemiBold y Bold, recortadas a WinAnsi, y Barlow Semi Condensed Bold, recortada a lo que lleva una patente y "Guantera", incluidas en el PDF (`@pdf-lib/fontkit`, `embedFont(ttf, { subset: false })` con las TTF ya recortadas). En v1–v3: Helvetica estándar sin incrustar |
+| Color     | Azul patente #0B3A8E para "Guantera", "Libreta de services", cada "Service N.º X" y la franja de la chapa; tinta #111418 para el resto y el borde de la chapa. Hojas blancas, sin imágenes ni fondos. En v1–v3: solo texto negro                                                           |
 
 ## Geometría (valores de referencia)
 
@@ -40,18 +40,18 @@ Si se ajusta algún valor, los tests de casos adversos de R15 tienen que seguir 
 
 Todo va centrado en horizontal, en este orden:
 
-| Texto                        | Fuente                               | Ejemplo                                       |
-| ---------------------------- | ------------------------------------ | --------------------------------------------- |
-| `Guantera`                   | Newsreader Bold 28, verde inglés     | Guantera                                      |
-| `Libreta de services`        | Newsreader SemiBold 16, verde inglés | Libreta de services                           |
-| Patente en el formato de RN1 | Inter Bold 24, dentro de la chapa    | AB 123 CD                                     |
-| `downloadedOn(hoy)`          | Inter Regular 12                     | Descargada el 28/11/2026                      |
-| `recordCount(n)`             | Inter Regular 12                     | 3 services registrados / 1 service registrado |
-| Pie                          | Inter Regular 9                      | Página 1 de 4                                 |
+| Texto                        | Fuente                                            | Ejemplo                                       |
+| ---------------------------- | ------------------------------------------------- | --------------------------------------------- |
+| `Guantera`                   | Barlow Semi Condensed Bold 28, azul patente       | Guantera                                      |
+| `Libreta de services`        | Inter SemiBold 16, azul patente                   | Libreta de services                           |
+| Patente en el formato de RN1 | Barlow Semi Condensed Bold 24, dentro de la chapa | AB 123 CD                                     |
+| `downloadedOn(hoy)`          | Inter Regular 12                                  | Descargada el 28/11/2026                      |
+| `recordCount(n)`             | Inter Regular 12                                  | 3 services registrados / 1 service registrado |
+| Pie                          | Inter Regular 9                                   | Página 1 de 4                                 |
 
 "Hoy" es la fecha local del dispositivo al tocar Descargar libreta.
 
-**Chapa** (RN16 de 004): rectángulo sin relleno alrededor de la patente, con borde de tinta de 1,5 pt (2 px a 96 ppp) y esquinas de 3 pt, a 6 pt del texto arriba y abajo y a 10 pt a los costados. Va centrado como la patente, y no cambia la posición de las otras líneas.
+**Chapa** (RN16 de 004): rectángulo sin relleno alrededor de la patente, con borde de tinta de 1,5 pt (2 px a 96 ppp) y esquinas de 3 pt, a 6 pt del texto arriba y abajo y a 10 pt a los costados. La altura del texto es la de las mayúsculas de Barlow Semi Condensed (700 de 1.000 unidades). Arriba, por dentro, lleva una franja azul patente de 3 pt, como la patente Mercosur: la chapa crece esos 3 pt hacia arriba y la patente no se mueve. Va centrado como la patente, y no cambia la posición de las otras líneas.
 
 ## Hoja de cada service
 
@@ -59,7 +59,7 @@ Hay una por service, en el orden de la libreta: el más antiguo primero (RN6). L
 
 | Orden | Contenido                       | Fuente                                                                    | Disposición                         |
 | ----- | ------------------------------- | ------------------------------------------------------------------------- | ----------------------------------- |
-| 1     | `Service N.º ${n}`              | Newsreader SemiBold 18, verde inglés                                      | Renglón propio                      |
+| 1     | `Service N.º ${n}`              | Inter SemiBold 18, azul patente                                           | Renglón propio                      |
 | 2     | `Fecha` · `15/03/2026`          | Título en Inter Bold 10 en x = 40; valor en Inter Regular 12 en x = 130   | Mismo renglón, 24 pt de alto        |
 | 3     | `Kilometraje` · `45.000 km`     | Igual que Fecha                                                           | Igual que Fecha                     |
 | 4     | `Qué se hizo`                   | Inter Bold 10                                                             | Renglón propio, con el texto debajo |
@@ -74,7 +74,7 @@ Hay una por service, en el orden de la libreta: el más antiguo primero (RN6). L
 3. Cada renglón lógico se corta por palabras: se agregan palabras mientras el ancho medido con `font.widthOfTextAtSize` entre en el ancho útil. Una palabra más ancha que el renglón se corta por caracteres.
 4. Se prueba con 11 pt y, mientras no entre, se baja de a 0,5 pt.
 5. Con esta geometría, cualquier texto válido según RN4 entra con 7 pt o más. Los tests usan los textos adversos de research R15 y comprueban que el tamaño final sea de 7 pt o más y que haya una sola hoja por service.
-6. Desde 004, con Inter: los textos adversos se arman con el carácter de WinAnsi más ancho en Inter Regular, que busca el mismo test. Si con 7 pt no entran, se baja el mínimo (`LOGBOOK_WORK_DONE_MIN_SIZE`) de a 0,5 pt hasta que entren, y se anota acá el valor nuevo ([research R3 de 004](../../004-diseno-busqueda/research.md#r3-libreta-con-newsreader-e-inter-incluidas-rn16-fr-017-sc-009)).
+6. Desde 004, con Inter: los textos adversos se arman con el carácter de WinAnsi más ancho en Inter Regular, que busca el mismo test. Si con 7 pt no entran, se baja el mínimo (`LOGBOOK_WORK_DONE_MIN_SIZE`) de a 0,5 pt hasta que entren, y se anota acá el valor nuevo ([research R3 de 004](../../004-diseno-busqueda/research.md#r3-libreta-con-inter-y-barlow-semi-condensed-incluidas-rn16-fr-017-sc-009)). Comprobado al implementar 004: el carácter más ancho de Inter Regular es "‰" (U+2030), y los textos adversos armados con él entran con 7 pt o más, así que `LOGBOOK_WORK_DONE_MIN_SIZE` sigue en 7 pt.
 
 ## Ejemplo (CA13): los tres services de RN6, con hoy = 28/11/2026
 

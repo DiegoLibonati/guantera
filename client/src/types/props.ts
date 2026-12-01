@@ -1,16 +1,22 @@
-import type { ServiceRecord } from "@/types/app";
+import type { LucideIcon } from "lucide-react";
+import type { ServiceRecord, VehicleSummary } from "@/types/app";
 
 interface DefaultProps {
   className?: string;
   children?: React.ReactNode;
 }
 
+export type ActionVariant = "primary" | "secondary" | "text" | "dangerText" | "danger";
+
 export interface ActionProps extends DefaultProps {
   id: string;
+  variant: ActionVariant;
+  icon?: LucideIcon | undefined;
   type?: "button" | "submit" | undefined;
   ariaLabel?: string | undefined;
   ariaDisabled?: boolean | undefined;
   ariaDescribedBy?: string | undefined;
+  ariaControls?: string | undefined;
   pending?: boolean | undefined;
   pendingLabel?: string | undefined;
   onClick?: React.MouseEventHandler<HTMLButtonElement> | undefined;
@@ -20,11 +26,32 @@ export interface GuanteraProviderProps {
   children: React.ReactNode;
 }
 
+export interface NoticeProviderProps {
+  children: React.ReactNode;
+}
+
+export interface AuthCardProps {
+  title: string;
+  loading?: boolean | undefined;
+  headingRef?: React.Ref<HTMLHeadingElement> | undefined;
+  children?: React.ReactNode;
+}
+
+export interface WindowProps {
+  title: string;
+  initialFocusRef: React.RefObject<HTMLElement | null>;
+  returnFocusIds: readonly string[];
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
 export interface ConfirmDialogProps {
   id: string;
   open: boolean;
-  question: string;
-  onConfirm: () => void;
+  title: string;
+  text: string;
+  confirmLabel: string;
+  onConfirm: (release: () => Promise<void>) => void;
   onCancel: () => void;
   pending?: boolean | undefined;
 }
@@ -36,6 +63,8 @@ export interface TextFieldProps {
   onChange: (value: string) => void;
   hint?: string | undefined;
   error?: string | undefined;
+  prefix?: string | undefined;
+  suffix?: string | undefined;
   type?: "text" | "email" | undefined;
   inputMode?: "numeric" | "decimal" | undefined;
   autoCapitalize?: string | undefined;
@@ -56,12 +85,59 @@ export interface PasswordFieldProps {
   inputRef?: React.Ref<HTMLInputElement> | undefined;
 }
 
+export interface DateFieldProps {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string | undefined;
+  inputRef?: React.Ref<HTMLInputElement> | undefined;
+}
+
 export interface WorkDoneFieldProps {
   id: string;
   value: string;
   onChange: (value: string) => void;
   error?: string | undefined;
   textareaRef?: React.Ref<HTMLTextAreaElement> | undefined;
+}
+
+export interface PlateProps {
+  plate: string;
+  size: "md" | "lg";
+}
+
+export interface StateCardProps {
+  icon: LucideIcon;
+  title: string;
+  text: string;
+  action?: React.ReactNode;
+  headingLevel?: 1 | 2 | undefined;
+  headingRef?: React.Ref<HTMLHeadingElement> | undefined;
+}
+
+export interface VehicleScreenSkeletonProps {
+  plate: string | null;
+}
+
+export interface SkeletonListProps {
+  variant: "vehicle" | "service";
+}
+
+export interface VehicleCardProps {
+  vehicle: VehicleSummary;
+}
+
+export interface ServiceRecordFiltersProps {
+  query: string;
+  onQueryChange: (query: string) => void;
+  year: string;
+  years: readonly string[];
+  onYearChange: (year: string) => void;
+  filtering: boolean;
+  shown: number;
+  total: number;
+  onClear: () => void;
+  searchRef?: React.Ref<HTMLInputElement> | undefined;
 }
 
 export interface ServiceRecordItemProps {

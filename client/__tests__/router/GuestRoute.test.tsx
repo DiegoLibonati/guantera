@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import { axe } from "jest-axe";
 import { Route, Routes } from "react-router";
 
 import type { RenderResult } from "@testing-library/react";
@@ -52,9 +53,14 @@ describe("GuestRoute", () => {
     expect(await screen.findByText("pública")).toBeInTheDocument();
   });
 
-  it("should show Cargando… while loading", () => {
+  it("should show the card loading while it resolves the session (FR-015)", async () => {
     mockedService.getMe.mockReturnValue(deferred<ApiResult<Me>>().promise);
-    renderRoute();
+    const { container } = renderRoute();
     expect(screen.getByRole("status")).toHaveTextContent("Cargando…");
+    expect(screen.getByText("Guantera")).toBeInTheDocument();
+    expect(screen.getByText("Tu libreta de services, siempre a mano.")).toBeInTheDocument();
+    expect(container.querySelector(".auth-card__skeleton")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

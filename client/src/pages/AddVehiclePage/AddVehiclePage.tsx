@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import type { JSX } from "react";
-import type { RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
 import TextField from "@/components/TextField/TextField";
+import Window from "@/components/Window/Window";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
+import { useNoticeContext } from "@/hooks/useNoticeContext";
+import { useRouter } from "@/hooks/useRouter";
 
 import { createRequestId } from "@/helpers/createRequestId";
 import { parsePlate } from "@/helpers/parsePlate";
@@ -17,30 +19,33 @@ import { MAX_VEHICLES } from "@/constants/vars";
 
 import "@/pages/AddVehiclePage/AddVehiclePage.css";
 
-type AddAlert = "saveError" | "vehicleLimitReached";
-
-const LIMIT_REACHED: RouteState = { notice: "vehicleLimitReached" };
+const ADD_VEHICLE_OPENERS = ["add-vehicle", "empty-add-vehicle"] as const;
 
 const AddVehiclePage = (): JSX.Element | null => {
   const { vehicles, addVehicle } = useGuanteraContext();
+  const { showToast, showAlert, clearAlert } = useNoticeContext();
+  const { goBack } = useRouter();
   const navigate = useNavigate();
   const [full] = useState(() => vehicles.length >= MAX_VEHICLES);
   const [requestId] = useState(() => createRequestId());
   const [plate, setPlate] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
-  const [alert, setAlert] = useState<AddAlert | null>(null);
+  const [saveError, setSaveError] = useState(false);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const closedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const closeWithLimit = (): void => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    showAlert("vehicleLimitReached", "/");
+    goBack("/");
+  };
+
   useEffect(() => {
-    if (full) {
-      void navigate("/", { replace: true, state: LIMIT_REACHED });
-      return;
-    }
-    headingRef.current?.focus();
-  }, [full, navigate]);
+    if (full) closeWithLimit();
+  });
 
   const showFieldError = (text: string): void => {
     setError(text);
@@ -50,7 +55,8 @@ const AddVehiclePage = (): JSX.Element | null => {
   const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (pendingRef.current) return;
-    setAlert(null);
+    clearAlert();
+    setSaveError(false);
     const result = parsePlate(plate);
     if (!result.ok) {
       showFieldError(texts[result.error]);
@@ -64,23 +70,28 @@ const AddVehiclePage = (): JSX.Element | null => {
     setPending(false);
     if (outcome.ok) {
       void navigate(`/vehiculos/${outcome.vehicleId}`, { replace: true });
+      showToast("vehicleAdded");
       return;
     }
     if (outcome.reason === "plateTaken") showFieldError(texts.plateTaken);
-    else if (outcome.reason === "vehicleLimitReached") setAlert("vehicleLimitReached");
-    else if (outcome.reason !== "sessionClosed") setAlert("saveError");
+    else if (outcome.reason === "vehicleLimitReached") closeWithLimit();
+    else if (outcome.reason !== "sessionClosed") setSaveError(true);
   };
 
   if (full) return null;
 
   return (
-    <main className="add-vehicle-page">
-      <h1 ref={headingRef} tabIndex={-1} className="add-vehicle-page__title">
-        {texts.addVehicle}
-      </h1>
+    <Window
+      title={texts.addVehicle}
+      initialFocusRef={inputRef}
+      returnFocusIds={ADD_VEHICLE_OPENERS}
+      onClose={() => {
+        goBack("/");
+      }}
+    >
       <form
         noValidate
-        className="add-vehicle-page__form"
+        className="window__form"
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
@@ -88,6 +99,7 @@ const AddVehiclePage = (): JSX.Element | null => {
         <TextField
           id="add-vehicle-plate"
           label={texts.plateLabel}
+          hint={texts.plateHint}
           value={plate}
           onChange={setPlate}
           error={error}
@@ -97,24 +109,33 @@ const AddVehiclePage = (): JSX.Element | null => {
           autoComplete="off"
           inputRef={inputRef}
         />
-        <div className="add-vehicle-page__actions">
-          <Action id="add-vehicle-save" type="submit" pending={pending} pendingLabel={texts.saving}>
+        {saveError ? (
+          <p role="alert" className="window__alert">
+            {texts.saveError}
+          </p>
+        ) : null}
+        <div className="window__actions">
+          <Action
+            id="add-vehicle-save"
+            variant="primary"
+            type="submit"
+            pending={pending}
+            pendingLabel={texts.saving}
+          >
             {texts.save}
           </Action>
           <Action
             id="add-vehicle-cancel"
+            variant="secondary"
             onClick={() => {
-              void navigate("/");
+              goBack("/");
             }}
           >
             {texts.cancel}
           </Action>
         </div>
-        <div role="alert" className="add-vehicle-page__alert">
-          {alert ? texts[alert] : null}
-        </div>
       </form>
-    </main>
+    </Window>
   );
 };
 

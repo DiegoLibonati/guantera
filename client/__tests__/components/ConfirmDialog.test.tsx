@@ -1,8 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
+import { useEffect, useState } from "react";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 
+import type { JSX } from "react";
 import type { RenderResult } from "@testing-library/react";
+import type { Location, NavigateFunction } from "react-router";
 import type { ConfirmDialogProps } from "@/types/props";
 
 import ConfirmDialog from "@/components/ConfirmDialog/ConfirmDialog";
@@ -10,119 +14,176 @@ import ConfirmDialog from "@/components/ConfirmDialog/ConfirmDialog";
 const mockOnConfirm = jest.fn();
 const mockOnCancel = jest.fn();
 
-const question = "¿Eliminar el service del 15/03/2026 a 45.000 km? No se puede deshacer.";
-
-const buildProps = (props: Partial<ConfirmDialogProps> = {}): ConfirmDialogProps => ({
-  id: "test-dialog",
-  open: true,
-  question,
-  onConfirm: mockOnConfirm,
-  onCancel: mockOnCancel,
-  ...props,
-});
-
-const renderComponent = (props: Partial<ConfirmDialogProps> = {}): RenderResult => {
-  return render(<ConfirmDialog {...buildProps(props)} />);
+const router: { location: Location | null; navigate: NavigateFunction | null } = {
+  location: null,
+  navigate: null,
 };
 
-const getDialog = (container: HTMLElement): HTMLDialogElement => {
-  const dialog = container.querySelector("dialog");
+type HarnessProps = Partial<Omit<ConfirmDialogProps, "open" | "onCancel">>;
+
+const Harness = (props: HarnessProps): JSX.Element => {
+  const [open, setOpen] = useState(true);
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    router.location = location;
+    router.navigate = navigate;
+  }, [location, navigate]);
+  return (
+    <ConfirmDialog
+      id="delete-record-dialog"
+      open={open}
+      title="¿Eliminar este service?"
+      text="15/03/2026 · 45.000 km. No se puede deshacer."
+      confirmLabel="Eliminar"
+      onConfirm={mockOnConfirm}
+      onCancel={() => {
+        mockOnCancel();
+        setOpen(false);
+      }}
+      {...props}
+    />
+  );
+};
+
+const renderComponent = (props: HarnessProps = {}): RenderResult =>
+  render(
+    <MemoryRouter initialEntries={["/", "/vehiculos/42"]} initialIndex={1}>
+      <Harness {...props} />
+    </MemoryRouter>
+  );
+
+const waitForEntry = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(router.location?.state).toEqual({ confirm: true });
+  });
+};
+
+const getDialog = (): HTMLDialogElement => {
+  const dialog = document.querySelector("dialog");
   if (!dialog) throw new Error("sin dialog");
   return dialog;
 };
 
 describe("ConfirmDialog", () => {
-  describe("closed", () => {
-    it("should not have the open attribute", () => {
-      const { container } = renderComponent({ open: false });
-      expect(getDialog(container)).not.toHaveAttribute("open");
-    });
+  afterEach(() => {
+    router.location = null;
+    router.navigate = null;
   });
 
-  describe("open", () => {
-    it("should call showModal and have the open attribute", () => {
-      const spy = jest.spyOn(HTMLDialogElement.prototype, "showModal");
-      const { container } = renderComponent();
-      expect(spy).toHaveBeenCalledTimes(1);
-      expect(getDialog(container)).toHaveAttribute("open");
-    });
-
-    it("should show the question and label the dialog with it", () => {
-      renderComponent();
-      const dialog = screen.getByRole("dialog");
-      const paragraph = screen.getByText(question);
-      expect(paragraph.tagName).toBe("P");
-      expect(dialog).toHaveAttribute("aria-labelledby", paragraph.id);
-      expect(dialog).toHaveAccessibleName(question);
-    });
-
-    it("should have Eliminar and Cancelar, in that order", () => {
-      renderComponent();
-      const names = screen.getAllByRole("button").map((button) => button.textContent);
-      expect(names).toEqual(["Eliminar", "Cancelar"]);
-    });
-
-    it("should focus Cancelar", () => {
-      renderComponent();
-      expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
-    });
-
-    it("should have no accessibility violations", async () => {
-      const { container } = renderComponent();
-      expect(await axe(container)).toHaveNoViolations();
-    });
+  it("should open as a modal dialog labeled by its h2 title", async () => {
+    renderComponent();
+    await waitForEntry();
+    const title = screen.getByRole("heading", { level: 2, name: "¿Eliminar este service?" });
+    expect(getDialog()).toHaveAttribute("open");
+    expect(getDialog()).toHaveAttribute("aria-labelledby", title.id);
+    expect(screen.getByText("15/03/2026 · 45.000 km. No se puede deshacer.")).toBeInTheDocument();
   });
 
-  describe("behavior", () => {
-    it("should call onConfirm when Eliminar is clicked", async () => {
-      renderComponent();
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Eliminar" }));
-      expect(mockOnConfirm).toHaveBeenCalledTimes(1);
-      expect(mockOnCancel).not.toHaveBeenCalled();
-    });
+  it("should have the action as danger and Cancelar as secondary (RN8)", async () => {
+    renderComponent();
+    await waitForEntry();
+    expect(screen.getByRole("button", { name: "Eliminar" })).toHaveClass("action--danger");
+    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveClass("action--secondary");
+  });
 
-    it("should call onCancel when Cancelar is clicked", async () => {
-      renderComponent();
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  it("should start with the focus on Cancelar", async () => {
+    renderComponent();
+    await waitForEntry();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+  });
+
+  it("should call onCancel and not onConfirm with Cancelar, taking its entry out", async () => {
+    renderComponent();
+    await waitForEntry();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => {
       expect(mockOnCancel).toHaveBeenCalledTimes(1);
-      expect(mockOnConfirm).not.toHaveBeenCalled();
     });
-
-    it("should call onCancel on the cancel event (Esc)", () => {
-      const { container } = renderComponent();
-      const event = new Event("cancel", { cancelable: true });
-      fireEvent(getDialog(container), event);
-      expect(mockOnCancel).toHaveBeenCalledTimes(1);
-      expect(event.defaultPrevented).toBe(true);
-    });
-
-    it("should call close when open changes to false", () => {
-      const spy = jest.spyOn(HTMLDialogElement.prototype, "close");
-      const view = renderComponent();
-      view.rerender(<ConfirmDialog {...buildProps({ open: false })} />);
-      expect(spy).toHaveBeenCalledTimes(1);
-      expect(getDialog(view.container)).not.toHaveAttribute("open");
-    });
+    expect(mockOnConfirm).not.toHaveBeenCalled();
+    expect(router.location?.state).toBeNull();
+    expect(router.location?.pathname).toBe("/vehiculos/42");
   });
 
-  describe("pending", () => {
-    it("should show Eliminando… with aria-disabled and ignore confirm, cancel and Esc", async () => {
-      const { container } = renderComponent({ pending: true });
-      const user = userEvent.setup();
-      const confirm = screen.getByRole("button", { name: "Eliminando…" });
-      expect(confirm).toHaveAttribute("aria-disabled", "true");
-      await user.click(confirm);
-      await user.click(screen.getByRole("button", { name: "Cancelar" }));
-      fireEvent(getDialog(container), new Event("cancel", { cancelable: true }));
-      expect(mockOnConfirm).not.toHaveBeenCalled();
-      expect(mockOnCancel).not.toHaveBeenCalled();
+  it("should call onCancel and not onConfirm with Escape", async () => {
+    renderComponent();
+    await waitForEntry();
+    const event = new Event("cancel", { cancelable: true });
+    fireEvent(getDialog(), event);
+    expect(event.defaultPrevented).toBe(true);
+    await waitFor(() => {
+      expect(mockOnCancel).toHaveBeenCalledTimes(1);
     });
+    expect(mockOnConfirm).not.toHaveBeenCalled();
+    expect(router.location?.pathname).toBe("/vehiculos/42");
+  });
 
-    it("should have no accessibility violations while pending", async () => {
-      const { container } = renderComponent({ pending: true });
-      expect(await axe(container)).toHaveNoViolations();
+  it("should call onCancel and not onConfirm with Atrás, staying on the screen (CL28)", async () => {
+    renderComponent();
+    await waitForEntry();
+    await act(async () => {
+      await router.navigate?.(-1);
     });
+    expect(mockOnCancel).toHaveBeenCalledTimes(1);
+    expect(mockOnConfirm).not.toHaveBeenCalled();
+    expect(router.location?.pathname).toBe("/vehiculos/42");
+  });
+
+  it("should call onConfirm with the release of its history entry", async () => {
+    renderComponent();
+    await waitForEntry();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Eliminar" }));
+    expect(mockOnConfirm).toHaveBeenCalledTimes(1);
+    const release = mockOnConfirm.mock.calls[0]?.[0] as () => Promise<void>;
+    expect(router.location?.state).toEqual({ confirm: true });
+    let done: Promise<void> = Promise.resolve();
+    act(() => {
+      done = release();
+    });
+    await act(async () => {
+      await done;
+    });
+    expect(router.location?.state).toBeNull();
+    expect(router.location?.pathname).toBe("/vehiculos/42");
+    expect(mockOnCancel).not.toHaveBeenCalled();
+  });
+
+  it("should not close with a click on the backdrop", async () => {
+    renderComponent();
+    await waitForEntry();
+    fireEvent.click(getDialog());
+    expect(mockOnCancel).not.toHaveBeenCalled();
+    expect(getDialog()).toHaveAttribute("open");
+  });
+
+  it("should say Eliminando… and not respond while pending", async () => {
+    renderComponent({ pending: true });
+    await waitForEntry();
+    const user = userEvent.setup();
+    const action = screen.getByRole("button", { name: "Eliminando…" });
+    expect(action).toHaveAttribute("aria-disabled", "true");
+    await user.click(action);
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent(getDialog(), new Event("cancel", { cancelable: true }));
+    expect(mockOnConfirm).not.toHaveBeenCalled();
+    expect(mockOnCancel).not.toHaveBeenCalled();
+  });
+
+  it("should use confirmLabel for the action", async () => {
+    renderComponent({
+      title: "¿Eliminar AB 123 CD?",
+      text: "No se puede deshacer.",
+      confirmLabel: "Eliminar vehículo",
+    });
+    await waitForEntry();
+    expect(screen.getByRole("button", { name: "Eliminar vehículo" })).toHaveClass("action--danger");
+  });
+
+  it("should have no accessibility violations", async () => {
+    const { container } = renderComponent();
+    await waitForEntry();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

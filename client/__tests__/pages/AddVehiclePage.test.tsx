@@ -1,17 +1,15 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
-import { Route, Routes, useLocation, useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import type { JSX } from "react";
 import type { RenderResult } from "@testing-library/react";
-import type { MemoryRouterProps } from "react-router";
+import type { MemoryRouterProps, NavigateFunction } from "react-router";
 import type { ApiResult } from "@/types/api";
 import type { VehicleSummary } from "@/types/app";
 
-import AddVehiclePage from "@/pages/AddVehiclePage/AddVehiclePage";
-
-import { AccountRoute } from "@/router/AccountRoute";
+import { GuanteraRouter } from "@/router/GuanteraRouter";
 
 import VehicleService from "@/services/vehicleService";
 
@@ -36,49 +34,38 @@ const limitReached = "Llegaste al máximo de 20 vehículos.";
 const saveError = "No se pudo guardar. Revisá tu conexión e intentá de nuevo.";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const ShowState = ({ name }: { name: string }): JSX.Element => {
+let probeNavigate: NavigateFunction | null = null;
+
+const LocationProbe = (): JSX.Element => {
   const location = useLocation();
+  probeNavigate = useNavigate();
   return (
-    <p>
-      {name} {JSON.stringify(location.state)}
+    <p hidden data-testid="location">
+      {location.pathname}
     </p>
   );
 };
 
-const VehicleStub = (): JSX.Element => {
-  const { vehicleId } = useParams();
-  const navigate = useNavigate();
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        void navigate(-1);
-      }}
-    >
-      vehículo {vehicleId}
-    </button>
+const renderAt = (entries: NonNullable<MemoryRouterProps["initialEntries"]>): RenderResult =>
+  renderWithProvider(
+    <>
+      <GuanteraRouter />
+      <LocationProbe />
+    </>,
+    entries
   );
-};
 
 const renderPage = async (
   vehicles: VehicleSummary[] = createMockMe().vehicles,
   initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/", "/vehiculos/nuevo"]
 ): Promise<RenderResult> => {
-  mockedService.getMe.mockResolvedValueOnce(apiOk(createMockMe(vehicles)));
-  const result = renderWithProvider(
-    <Routes>
-      <Route path="/iniciar-sesion" element={<ShowState name="login" />} />
-      <Route element={<AccountRoute />}>
-        <Route path="/" element={<ShowState name="mis vehículos" />} />
-        <Route path="/vehiculos/nuevo" element={<AddVehiclePage />} />
-        <Route path="/vehiculos/:vehicleId" element={<VehicleStub />} />
-      </Route>
-    </Routes>,
-    initialEntries
-  );
-  await screen.findByRole("heading", { level: 1, name: "Agregar vehículo" });
+  mockedService.getMe.mockResolvedValue(apiOk(createMockMe(vehicles)));
+  const result = renderAt(initialEntries);
+  await screen.findByRole("dialog", { name: "Agregar vehículo" });
   return result;
 };
+
+const currentPath = (): string | null => screen.getByTestId("location").textContent;
 
 const submit = async (plate: string): Promise<void> => {
   const user = userEvent.setup();
@@ -86,22 +73,43 @@ const submit = async (plate: string): Promise<void> => {
   await user.click(screen.getByRole("button", { name: "Guardar" }));
 };
 
+const expectClosed = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+};
+
 describe("AddVehiclePage", () => {
   describe("rendering", () => {
-    it("should focus the heading and configure the plate field", async () => {
+    it("should be a window over Mis vehículos with the focus in Patente (FR-005)", async () => {
       await renderPage();
-      expect(screen.getByRole("heading", { level: 1, name: "Agregar vehículo" })).toHaveFocus();
+      const window = screen.getByRole("dialog", { name: "Agregar vehículo" });
+      expect(
+        within(window).getByRole("heading", { level: 2, name: "Agregar vehículo" })
+      ).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
       const input = screen.getByLabelText("Patente");
+      expect(input).toHaveFocus();
       expect(input).toHaveAttribute("autocapitalize", "characters");
       expect(input).toHaveAttribute("autocorrect", "off");
       expect(input).toHaveAttribute("spellcheck", "false");
       expect(input).toHaveAttribute("autocomplete", "off");
     });
 
-    it("should not show the session bar", async () => {
+    it("should show the hint of the plate (RN6)", async () => {
       await renderPage();
-      expect(screen.queryByText("Entraste como ana@mail.com")).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Cerrar sesión" })).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Patente")).toHaveAccessibleDescription("Ej.: AB 123 CD");
+    });
+
+    it("should have Guardar as primary and Cancelar as secondary", async () => {
+      await renderPage();
+      expect(screen.getByRole("button", { name: "Guardar" })).toHaveClass("action--primary");
+      expect(screen.getByRole("button", { name: "Cancelar" })).toHaveClass("action--secondary");
+    });
+
+    it("should have no accessibility violations", async () => {
+      const { container } = await renderPage();
+      expect(await axe(container)).toHaveNoViolations();
     });
   });
 
@@ -117,7 +125,7 @@ describe("AddVehiclePage", () => {
       expect(await axe(container)).toHaveNoViolations();
     });
 
-    it("should add the formatted plate and go to the vehicle with replace (escenario 3)", async () => {
+    it("should add the plate, go to the vehicle with replace and show Vehículo agregado.", async () => {
       mockedService.addVehicle.mockResolvedValue(apiOk({ id: 7, plate: "AB 123 CD" }, 201));
       await renderPage();
       await submit("ab-123-cd");
@@ -125,13 +133,18 @@ describe("AddVehiclePage", () => {
         expect.stringMatching(uuid),
         "AB 123 CD"
       );
-      const vehicle = await screen.findByRole("button", { name: "vehículo 7" });
-      const user = userEvent.setup();
-      await user.click(vehicle);
-      expect(await screen.findByText("mis vehículos null")).toBeInTheDocument();
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
+      ).toBeInTheDocument();
+      expect(currentPath()).toBe("/vehiculos/7");
+      expect(await screen.findByText("Vehículo agregado.")).toBeInTheDocument();
+      await act(async () => {
+        await probeNavigate?.(-1);
+      });
+      expect(currentPath()).toBe("/");
     });
 
-    it("should show saveError, keep the plate and reuse the requestId (CL18, R4)", async () => {
+    it("should show saveError, keep the plate and reuse the requestId (CL18 de v3, R4)", async () => {
       mockedService.addVehicle.mockResolvedValueOnce(apiNetworkError());
       mockedService.addVehicle.mockResolvedValueOnce(apiOk({ id: 7, plate: "AB 123 CD" }));
       await renderPage();
@@ -142,34 +155,36 @@ describe("AddVehiclePage", () => {
       expect(screen.getByLabelText("Patente")).toHaveValue("AB 123 CD");
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Guardar" }));
-      expect(await screen.findByRole("button", { name: "vehículo 7" })).toBeInTheDocument();
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
+      ).toBeInTheDocument();
       const [first, second] = mockedService.addVehicle.mock.calls;
       expect(first?.[0]).toMatch(uuid);
       expect(second?.[0]).toBe(first?.[0]);
     });
 
-    it("should show plateTaken next to the field (CA9, CL1)", async () => {
+    it("should show plateTaken in the field (CA9 de v3)", async () => {
       mockedService.addVehicle.mockResolvedValue(apiHttpError(409, { code: "plateTaken" }));
       const { container } = await renderPage();
       await submit("AB 123 CD");
       const input = screen.getByLabelText("Patente");
       expect(await screen.findByText(plateTaken)).toBeInTheDocument();
       expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAccessibleDescription(plateTaken);
       expect(input).toHaveFocus();
-      expect(screen.getByRole("alert")).toHaveTextContent("");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
     });
 
-    it("should show vehicleLimitReached in the alert of the form (CL10)", async () => {
+    it("should close the window and leave vehicleLimitReached in Mis vehículos", async () => {
       mockedService.addVehicle.mockResolvedValue(
         apiHttpError(409, { code: "vehicleLimitReached" })
       );
       await renderPage();
       await submit("AB 123 CD");
-      await waitFor(() => {
-        expect(screen.getByRole("alert")).toHaveTextContent(limitReached);
-      });
-      expect(screen.getByLabelText("Patente")).not.toHaveAttribute("aria-invalid", "true");
+      await expectClosed();
+      expect(currentPath()).toBe("/");
+      expect(screen.getByRole("alert")).toHaveTextContent(limitReached);
     });
 
     it("should show Guardando… and send a single request with two taps (escenario 10)", async () => {
@@ -188,42 +203,37 @@ describe("AddVehiclePage", () => {
       });
     });
 
-    it("should go to Iniciá sesión with the notice on sessionClosed", async () => {
+    it("should go to Iniciá sesión with sessionClosed", async () => {
       mockedService.addVehicle.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
       await renderPage();
       await submit("AB 123 CD");
-      expect(await screen.findByText('login {"notice":"sessionClosed"}')).toBeInTheDocument();
+      expect(
+        await screen.findByText("Tu sesión se cerró. Iniciá sesión de nuevo.")
+      ).toBeInTheDocument();
     });
   });
 
   describe("cancel", () => {
-    it("should go to / without a request nor a confirmation (escenario 9)", async () => {
+    it("should close without a request nor a confirmation (escenario 9)", async () => {
       await renderPage();
       const user = userEvent.setup();
       await user.type(screen.getByLabelText("Patente"), "AB 123 CD");
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
-      expect(await screen.findByText("mis vehículos null")).toBeInTheDocument();
+      await expectClosed();
+      expect(currentPath()).toBe("/");
       expect(mockedService.addVehicle).not.toHaveBeenCalled();
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
   describe("with 20 vehicles", () => {
-    it("should go to / with vehicleLimitReached without showing the form", async () => {
-      mockedService.getMe.mockResolvedValueOnce(apiOk(createMockMe(createMockFullVehicleList())));
-      renderWithProvider(
-        <Routes>
-          <Route element={<AccountRoute />}>
-            <Route path="/" element={<ShowState name="mis vehículos" />} />
-            <Route path="/vehiculos/nuevo" element={<AddVehiclePage />} />
-          </Route>
-        </Routes>,
-        ["/vehiculos/nuevo"]
-      );
-      expect(
-        await screen.findByText('mis vehículos {"notice":"vehicleLimitReached"}')
-      ).toBeInTheDocument();
+    it("should close and leave vehicleLimitReached in Mis vehículos when entering directly", async () => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockFullVehicleList())));
+      renderAt(["/vehiculos/nuevo"]);
+      expect(await screen.findByRole("alert")).toHaveTextContent(limitReached);
+      expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Patente")).not.toBeInTheDocument();
+      expect(currentPath()).toBe("/");
     });
   });
 });

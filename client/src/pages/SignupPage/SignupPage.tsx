@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { FieldErrorKey, RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AuthCard from "@/components/AuthCard/AuthCard";
 import PasswordField from "@/components/PasswordField/PasswordField";
 import TextField from "@/components/TextField/TextField";
 
@@ -91,10 +92,7 @@ const SignupPage = (): JSX.Element => {
   };
 
   return (
-    <main className="signup-page">
-      <h1 ref={headingRef} tabIndex={-1} className="signup-page__title">
-        {texts.signupTitle}
-      </h1>
+    <AuthCard title={texts.signupTitle} headingRef={headingRef}>
       <form
         noValidate
         className="signup-page__form"
@@ -127,6 +125,7 @@ const SignupPage = (): JSX.Element => {
         />
         <div className="signup-page__actions">
           <Action
+            variant="primary"
             id="signup-submit"
             type="submit"
             pending={pending}
@@ -136,14 +135,14 @@ const SignupPage = (): JSX.Element => {
           </Action>
         </div>
         <p className="signup-page__privacy">{texts.privacyNotice}</p>
-        <div role="alert" className="signup-page__alert">
+        <div role="alert" className="signup-page__alert live-region">
           {alert ? texts[alert] : null}
         </div>
       </form>
       <div className="signup-page__links">
         <Link to="/iniciar-sesion">{texts.haveAccountLink}</Link>
       </div>
-    </main>
+    </AuthCard>
   );
 };
 

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { StrictMode } from "react";
@@ -52,7 +52,27 @@ const renderPage = (): RenderResult =>
     </StrictMode>
   );
 
+const getCard = (): HTMLElement => {
+  const card = document.querySelector<HTMLElement>(".auth-card");
+  if (!card) throw new Error("sin tarjeta");
+  return card;
+};
+
 describe("EmailConfirmationLinkPage", () => {
+  describe("card (FR-006)", () => {
+    it("should show the page inside the card with Guantera and the tagline", async () => {
+      mockedAccounts.confirmEmail.mockResolvedValue(apiHttpError(410, { code: "linkExpired" }));
+      renderPage();
+      await waitFor(() => {
+        expect(document.querySelector(".auth-card")).not.toBeNull();
+      });
+      expect(within(getCard()).getByText("Guantera").tagName).toBe("P");
+      expect(
+        within(getCard()).getByText("Tu libreta de services, siempre a mano.")
+      ).toBeInTheDocument();
+    });
+  });
+
   beforeEach(() => {
     mockedVehicles.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
   });
@@ -60,18 +80,18 @@ describe("EmailConfirmationLinkPage", () => {
   it("should call confirmEmail only once, also in StrictMode", async () => {
     mockedAccounts.confirmEmail.mockResolvedValue(apiNetworkError());
     renderPage();
-    await screen.findByText("No se pudo cargar. Revisá tu conexión e intentá de nuevo.");
+    await screen.findByRole("heading", { level: 2, name: "No se pudo cargar." });
     expect(mockedAccounts.confirmEmail).toHaveBeenCalledTimes(1);
     expect(mockedAccounts.confirmEmail).toHaveBeenCalledWith("tok");
   });
 
-  it("should show the heading and Cargando… while waiting", () => {
+  it("should show the card loading while it confirms (FR-015)", async () => {
     mockedAccounts.confirmEmail.mockReturnValue(new Promise(() => undefined));
-    renderPage();
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Confirmá tu email" })
-    ).toBeInTheDocument();
+    const { container } = renderPage();
     expect(screen.getByRole("status")).toHaveTextContent("Cargando…");
+    expect(container.querySelector(".auth-card__skeleton")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("should load the account and go to / with 200", async () => {
@@ -84,38 +104,51 @@ describe("EmailConfirmationLinkPage", () => {
   it.each([
     ["linkExpired", 410],
     ["invalidPayload", 400],
-  ] as const)("should show linkExpired and Iniciar sesión with %s", async (code, status) => {
-    mockedAccounts.confirmEmail.mockResolvedValue(apiHttpError(status, { code }));
-    const { container } = renderPage();
-    expect(await screen.findByText("El enlace venció. Pedí uno nuevo.")).toHaveAttribute(
-      "role",
-      "alert"
-    );
-    expect(await axe(container)).toHaveNoViolations();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
-    expect(screen.getByText("inicio de sesión")).toBeInTheDocument();
-  });
+  ] as const)(
+    "should show Este enlace ya no sirve and Iniciar sesión with %s (FR-007)",
+    async (code, status) => {
+      mockedAccounts.confirmEmail.mockResolvedValue(apiHttpError(status, { code }));
+      const { container } = renderPage();
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Este enlace ya no sirve" })
+      ).toHaveFocus();
+      expect(
+        screen.getByText("Venció o ya se usó. Iniciá sesión para pedir uno nuevo.")
+      ).toBeInTheDocument();
+      const link = screen.getByRole("link", { name: "Iniciar sesión" });
+      expect(link).toHaveAttribute("href", "/iniciar-sesion");
+      expect(link).toHaveClass("action", "action--primary");
+      expect(await axe(container)).toHaveNoViolations();
+      const user = userEvent.setup();
+      await user.click(link);
+      expect(screen.getByText("inicio de sesión")).toBeInTheDocument();
+    }
+  );
 
-  it("should show loadError and retry without connection", async () => {
+  it("should show No se pudo cargar. below the title and retry without connection", async () => {
     mockedAccounts.confirmEmail.mockResolvedValueOnce(apiNetworkError());
     mockedAccounts.confirmEmail.mockResolvedValueOnce(apiHttpError(410, { code: "linkExpired" }));
     const { container } = renderPage();
-    await screen.findByText("No se pudo cargar. Revisá tu conexión e intentá de nuevo.");
+    const state = await screen.findByRole("heading", { level: 2, name: "No se pudo cargar." });
+    const title = screen.getByRole("heading", { level: 1, name: "Confirmá tu email" });
+    expect(title.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Revisá tu conexión.")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
     await waitFor(() => {
       expect(mockedAccounts.confirmEmail).toHaveBeenCalledTimes(2);
     });
-    expect(await screen.findByText("El enlace venció. Pedí uno nuevo.")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Este enlace ya no sirve" })
+    ).toBeInTheDocument();
   });
 
   it("should confirm the new token when another link opens in the same tab", async () => {
     mockedAccounts.confirmEmail.mockResolvedValueOnce(apiHttpError(410, { code: "linkExpired" }));
     mockedAccounts.confirmEmail.mockResolvedValueOnce(apiOk({ email: "ana@mail.com" }));
     renderPage();
-    await screen.findByText("El enlace venció. Pedí uno nuevo.");
+    await screen.findByRole("heading", { level: 1, name: "Este enlace ya no sirve" });
     mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe([])));
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "abrir otro enlace" }));

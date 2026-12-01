@@ -3,6 +3,8 @@ import { useState } from "react";
 import type { JSX } from "react";
 import type { PasswordFieldProps } from "@/types/props";
 
+import Action from "@/components/Action/Action";
+
 import { texts } from "@/constants/texts";
 
 import "@/components/PasswordField/PasswordField.css";
@@ -18,21 +20,14 @@ const PasswordField = ({
   inputRef,
 }: PasswordFieldProps): JSX.Element => {
   const [visible, setVisible] = useState(false);
-  const hintId = hint ? `${id}-hint` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(" ");
+  const hintId = `${id}-hint`;
 
   return (
     <div className="password-field">
       <label htmlFor={id} className="password-field__label">
         {label}
       </label>
-      {hint ? (
-        <p id={hintId} className="password-field__hint">
-          {hint}
-        </p>
-      ) : null}
-      <div className="password-field__row">
+      <div className="password-field__control">
         <input
           id={id}
           type={visible ? "text" : "password"}
@@ -43,28 +38,32 @@ const PasswordField = ({
             onChange(event.target.value);
           }}
           aria-invalid={error ? "true" : undefined}
-          aria-describedby={describedBy === "" ? undefined : describedBy}
+          aria-describedby={hintId}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
           autoComplete={autoComplete}
         />
-        <button
-          type="button"
-          className="action password-field__toggle"
-          aria-controls={id}
+        <Action
+          id={`${id}-toggle`}
+          variant="text"
+          ariaControls={id}
+          className="password-field__toggle"
           onClick={() => {
             setVisible((current) => !current);
           }}
         >
           {visible ? texts.hide : texts.show}
-        </button>
+        </Action>
       </div>
-      {error ? (
-        <p id={errorId} className="password-field__error">
-          {error}
-        </p>
-      ) : null}
+      <p
+        id={hintId}
+        className={
+          error ? "password-field__hint password-field__hint--error" : "password-field__hint"
+        }
+      >
+        {error ?? hint}
+      </p>
     </div>
   );
 };

@@ -13,7 +13,6 @@ import NewPasswordPage from "@/pages/NewPasswordPage/NewPasswordPage";
 import RecoverPasswordPage from "@/pages/RecoverPasswordPage/RecoverPasswordPage";
 import ServiceRecordFormPage from "@/pages/ServiceRecordFormPage/ServiceRecordFormPage";
 import SignupPage from "@/pages/SignupPage/SignupPage";
-import VehiclePage from "@/pages/VehiclePage/VehiclePage";
 
 import { AccountRoute } from "@/router/AccountRoute";
 import { GuestRoute } from "@/router/GuestRoute";
@@ -31,11 +30,11 @@ export const GuanteraRouter = (): JSX.Element => {
       <Route path="/confirmar-email/:token" element={<EmailConfirmationLinkPage />} />
       <Route path="/contrasena-nueva/:token" element={<NewPasswordPage />} />
       <Route element={<AccountRoute />}>
-        <Route path="/" element={<MyVehiclesPage />} />
-        <Route path="/vehiculos/nuevo" element={<AddVehiclePage />} />
-        <Route path="/eliminar-cuenta" element={<DeleteAccountPage />} />
+        <Route path="/" element={<MyVehiclesPage />}>
+          <Route path="vehiculos/nuevo" element={<AddVehiclePage />} />
+          <Route path="eliminar-cuenta" element={<DeleteAccountPage />} />
+        </Route>
         <Route path="/vehiculos/:vehicleId" element={<VehicleRoute />}>
-          <Route index element={<VehiclePage />} />
           <Route path="services/nuevo" element={<ServiceRecordFormPage mode="new" />} />
           <Route path="services/:id/editar" element={<ServiceRecordFormPage mode="edit" />} />
           <Route path="patente/corregir" element={<EditPlatePage />} />

@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -28,8 +28,14 @@ const renderPage = async (
   initialEntries: string[] = ["/vehiculos/42", "/vehiculos/42/patente/corregir"]
 ): Promise<RenderResult> => {
   const result = renderApp(initialEntries);
-  await screen.findByRole("heading", { level: 1, name: "Corregir patente" });
+  await screen.findByRole("dialog", { name: "Corregir patente" });
   return result;
+};
+
+const expectClosed = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 };
 
 const typePlate = async (plate: string): Promise<void> => {
@@ -47,26 +53,34 @@ describe("EditPlatePage", () => {
   });
 
   describe("with the open vehicle", () => {
-    it("should focus the heading and show the plate of the vehicle from getVehicle", async () => {
+    it("should be a window over the vehicle with the plate and the focus in Patente", async () => {
       await renderPage();
       expect(mockedService.getVehicle).toHaveBeenCalledWith(42);
-      expect(screen.getByRole("heading", { level: 1, name: "Corregir patente" })).toHaveFocus();
+      const window = screen.getByRole("dialog", { name: "Corregir patente" });
+      expect(
+        within(window).getByRole("heading", { level: 2, name: "Corregir patente" })
+      ).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
       const input = screen.getByLabelText("Patente");
+      expect(input).toHaveFocus();
       expect(input).toHaveValue("AB 123 CD");
+      expect(input).toHaveAccessibleDescription("Ej.: AB 123 CD");
       expect(input).toHaveAttribute("autocapitalize", "characters");
       expect(input).toHaveAttribute("autocorrect", "off");
       expect(input).toHaveAttribute("spellcheck", "false");
       expect(input).toHaveAttribute("autocomplete", "off");
     });
 
-    it("should save a valid plate and go back to the vehicle", async () => {
+    it("should save a valid plate, close the window and show Patente corregida.", async () => {
       mockedService.updatePlate.mockResolvedValue(apiOk({ id: 42, plate: "AC 456 DE" }));
       await renderPage();
       await typePlate("AC 456 DE");
       expect(mockedService.updatePlate).toHaveBeenCalledWith(42, "AC 456 DE");
+      await expectClosed();
       expect(
         await screen.findByRole("heading", { level: 1, name: "AC 456 DE" })
       ).toBeInTheDocument();
+      expect(await screen.findByText("Patente corregida.")).toBeInTheDocument();
       expect(mockedService.getVehicle).toHaveBeenCalledTimes(1);
     });
 
@@ -102,9 +116,8 @@ describe("EditPlatePage", () => {
       await user.clear(input);
       await user.type(input, "AC 456 DE");
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-      ).toBeInTheDocument();
+      await expectClosed();
+      expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
       expect(mockedService.updatePlate).not.toHaveBeenCalled();
     });
 
@@ -127,7 +140,7 @@ describe("EditPlatePage", () => {
   });
 
   describe("plate of another vehicle (RN2)", () => {
-    it("should show plateTaken next to the field and stay on the page (CA10, CL2)", async () => {
+    it("should show plateTaken in the field and stay in the window (CA10, CL2 de v3)", async () => {
       mockedService.updatePlate.mockResolvedValue(apiHttpError(409, { code: "plateTaken" }));
       const { container } = await renderPage();
       await typePlate("A 123 BCD");
@@ -137,9 +150,7 @@ describe("EditPlatePage", () => {
       expect(input.getAttribute("aria-describedby")).toContain(message.id);
       expect(input).toHaveFocus();
       expect(input).toHaveValue("A 123 BCD");
-      expect(
-        screen.getByRole("heading", { level: 1, name: "Corregir patente" })
-      ).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Corregir patente" })).toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
     });
 
@@ -159,38 +170,22 @@ describe("EditPlatePage", () => {
   });
 
   describe("back to the vehicle (FR-005, R9)", () => {
-    it("should go to the vehicle when saving after opening the page directly", async () => {
+    it("should stay on the vehicle when saving after opening the window directly", async () => {
       mockedService.updatePlate.mockResolvedValue(apiOk({ id: 42, plate: "AC 456 DE" }));
       await renderPage(["/vehiculos/42/patente/corregir"]);
       await typePlate("AC 456 DE");
+      await expectClosed();
       expect(
         await screen.findByRole("heading", { level: 1, name: "AC 456 DE" })
       ).toBeInTheDocument();
     });
 
-    it("should go to the vehicle with Cancelar after opening the page directly", async () => {
+    it("should stay on the vehicle with Cancelar after opening the window directly", async () => {
       await renderPage(["/vehiculos/42/patente/corregir"]);
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-      ).toBeInTheDocument();
-    });
-
-    it("should go back in the history when it came from Mis vehículos", async () => {
-      await renderPage(["/", "/vehiculos/42/patente/corregir"]);
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Cancelar" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
-      ).toBeInTheDocument();
-    });
-
-    it("should not have Volver a Mis vehículos", async () => {
-      await renderPage();
-      expect(
-        screen.queryByRole("button", { name: "Volver a Mis vehículos" })
-      ).not.toBeInTheDocument();
+      await expectClosed();
+      expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
     });
   });
 
@@ -201,10 +196,10 @@ describe("EditPlatePage", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
     ).toBeInTheDocument();
-    expect(screen.getByText("Este vehículo fue eliminado desde otro dispositivo.")).toHaveAttribute(
-      "role",
-      "alert"
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Este vehículo fue eliminado desde otro dispositivo."
     );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("should show the not found page for a vehicle that is not in the account", async () => {

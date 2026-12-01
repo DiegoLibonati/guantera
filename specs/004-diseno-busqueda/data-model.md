@@ -157,17 +157,16 @@ En las dos formas, el formulario guarda `DD/MM/AAAA` y lo valida `validateServic
 
 ## Archivos de tipografías
 
-No son datos del dueño, pero son parte de lo que entrega Guantera (FR-021). Todos recortados con el mismo comando de research R2.
+No son datos del dueño, pero son parte de lo que entrega Guantera (FR-021). Recortados con los comandos de research R2: los de Inter a WinAnsi + "←", y el de Barlow Semi Condensed a lo que lleva una patente y "Guantera". Desde el 2026-12-01 reemplazan a los de Newsreader (aclaración del dueño).
 
-| Archivo (en `client/src/assets/fonts/`) | Corte               | Se usa en                                              |
-| --------------------------------------- | ------------------- | ------------------------------------------------------ |
-| `inter-400.woff2`                       | Inter Regular       | Web: texto, campos, pistas                             |
-| `inter-600.woff2`                       | Inter SemiBold      | Web: botones, etiquetas, fecha y costo de cada service |
-| `inter-700.woff2`                       | Inter Bold          | Web: patentes, "No se puede deshacer."                 |
-| `newsreader-600.woff2`                  | Newsreader SemiBold | Web: títulos                                           |
-| `newsreader-700.woff2`                  | Newsreader Bold     | Web: "Guantera"                                        |
-| `inter-400.ttf`                         | Inter Regular       | Libreta: datos, fecha de descarga, pie                 |
-| `inter-700.ttf`                         | Inter Bold          | Libreta: patente de la portada y títulos de los datos  |
-| `newsreader-600.ttf`                    | Newsreader SemiBold | Libreta: "Libreta de services" y "Service N.º X"       |
-| `newsreader-700.ttf`                    | Newsreader Bold     | Libreta: "Guantera"                                    |
-| `OFL-Inter.txt`, `OFL-Newsreader.txt`   | —                   | Licencias SIL OFL 1.1                                  |
+| Archivo (en `client/src/assets/fonts/`) | Corte                      | Se usa en                                                       |
+| --------------------------------------- | -------------------------- | --------------------------------------------------------------- |
+| `inter-400.woff2`                       | Inter Regular              | Web: texto, campos, pistas                                      |
+| `inter-600.woff2`                       | Inter SemiBold             | Web: títulos, botones, etiquetas, fecha y costo de cada service |
+| `inter-700.woff2`                       | Inter Bold                 | Web: "No se puede deshacer."                                    |
+| `barlow-semi-condensed-700.woff2`       | Barlow Semi Condensed Bold | Web: "Guantera" y la chapa                                      |
+| `inter-400.ttf`                         | Inter Regular              | Libreta: datos, fecha de descarga, pie                          |
+| `inter-600.ttf`                         | Inter SemiBold             | Libreta: "Libreta de services" y "Service N.º X"                |
+| `inter-700.ttf`                         | Inter Bold                 | Libreta: títulos de los datos                                   |
+| `barlow-semi-condensed-700.ttf`         | Barlow Semi Condensed Bold | Libreta: "Guantera" y la patente de la portada                  |
+| `OFL-Inter.txt`, `OFL-Barlow.txt`       | —                          | Licencias SIL OFL 1.1                                           |

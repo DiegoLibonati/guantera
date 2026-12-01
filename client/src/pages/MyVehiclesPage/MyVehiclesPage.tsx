@@ -1,15 +1,17 @@
+import { Car, Plus, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Outlet, useLocation, useNavigate, useOutlet } from "react-router";
 
 import type { JSX } from "react";
 
 import Action from "@/components/Action/Action";
-import SessionBar from "@/components/SessionBar/SessionBar";
+import ScreenAlert from "@/components/ScreenAlert/ScreenAlert";
+import SkeletonList from "@/components/SkeletonList/SkeletonList";
+import StateCard from "@/components/StateCard/StateCard";
+import VehicleCard from "@/components/VehicleCard/VehicleCard";
 
-import { useArrivalNotice } from "@/hooks/useArrivalNotice";
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
-
-import { formatVehicleItem } from "@/helpers/formatVehicleItem";
+import { useNoticeContext } from "@/hooks/useNoticeContext";
 
 import { texts } from "@/constants/texts";
 import { MAX_VEHICLES } from "@/constants/vars";
@@ -20,16 +22,18 @@ type ListStatus = "loading" | "error" | "ready";
 
 const MyVehiclesPage = (): JSX.Element => {
   const { vehicles, enterMyVehicles } = useGuanteraContext();
+  const { showAlert, clearAlert } = useNoticeContext();
   const navigate = useNavigate();
-  const { notice, clearNotice } = useArrivalNotice();
+  const { pathname } = useLocation();
+  const outlet = useOutlet();
+  const [openedWithWindow] = useState(outlet !== null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [status, setStatus] = useState<ListStatus>("loading");
   const [attempt, setAttempt] = useState(0);
-  const [limitShown, setLimitShown] = useState(false);
 
   useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+    if (!openedWithWindow) headingRef.current?.focus();
+  }, [openedWithWindow]);
 
   useEffect(() => {
     let active = true;
@@ -44,72 +48,84 @@ const MyVehiclesPage = (): JSX.Element => {
   }, [enterMyVehicles, attempt]);
 
   const handleAdd = (): void => {
-    clearNotice();
     if (vehicles.length >= MAX_VEHICLES) {
-      setLimitShown(true);
+      showAlert("vehicleLimitReached", "/");
       return;
     }
+    clearAlert();
     void navigate("/vehiculos/nuevo");
   };
 
+  const handleDeleteAccount = (): void => {
+    clearAlert();
+    void navigate("/eliminar-cuenta");
+  };
+
   const handleRetry = (): void => {
-    clearNotice();
-    setLimitShown(false);
+    clearAlert();
     setStatus("loading");
     setAttempt((current) => current + 1);
   };
 
-  const alertText =
-    limitShown || notice === "vehicleLimitReached"
-      ? texts.vehicleLimitReached
-      : notice === "vehicleDeletedElsewhere"
-        ? texts.vehicleDeletedElsewhere
-        : null;
+  const ready = status === "ready";
 
   return (
-    <main className="my-vehicles-page">
-      <h1 ref={headingRef} tabIndex={-1} className="my-vehicles-page__title">
-        {texts.myVehiclesTitle}
-      </h1>
-      <SessionBar />
-      <div role="alert" className="my-vehicles-page__alert">
-        {alertText}
+    <main className="screen my-vehicles-page">
+      <div className="my-vehicles-page__header">
+        <h1 ref={headingRef} tabIndex={-1} className="my-vehicles-page__title">
+          {texts.myVehiclesTitle}
+        </h1>
+        {ready && vehicles.length > 0 ? (
+          <Action
+            id="add-vehicle"
+            variant="primary"
+            icon={Plus}
+            className="my-vehicles-page__add"
+            onClick={handleAdd}
+          >
+            {texts.addVehicle}
+          </Action>
+        ) : null}
       </div>
-      {status === "loading" ? <p role="status">{texts.loading}</p> : null}
+      <ScreenAlert />
+      {status === "loading" ? <SkeletonList variant="vehicle" /> : null}
       {status === "error" ? (
-        <div className="my-vehicles-page__error">
-          <p role="alert" className="my-vehicles-page__alert">
-            {texts.loadError}
-          </p>
-          <div className="my-vehicles-page__actions">
-            <Action id="my-vehicles-retry" onClick={handleRetry}>
+        <StateCard
+          icon={WifiOff}
+          title={texts.loadErrorTitle}
+          text={texts.loadErrorText}
+          action={
+            <Action id="my-vehicles-retry" variant="secondary" onClick={handleRetry}>
               {texts.retry}
             </Action>
-          </div>
-        </div>
+          }
+        />
       ) : null}
-      {status === "ready" ? (
-        <>
-          <div className="my-vehicles-page__actions">
-            <Action id="add-vehicle" onClick={handleAdd}>
+      {ready && vehicles.length > 0 ? (
+        <ul className="my-vehicles-page__list">
+          {vehicles.map((vehicle) => (
+            <VehicleCard key={vehicle.id} vehicle={vehicle} />
+          ))}
+        </ul>
+      ) : null}
+      {ready && vehicles.length === 0 ? (
+        <StateCard
+          icon={Car}
+          title={texts.noVehicles}
+          text={texts.noVehiclesText}
+          action={
+            <Action id="empty-add-vehicle" variant="primary" icon={Plus} onClick={handleAdd}>
               {texts.addVehicle}
             </Action>
-          </div>
-          {vehicles.length > 0 ? (
-            <ul className="my-vehicles-page__list">
-              {vehicles.map((vehicle) => (
-                <li key={vehicle.id} className="my-vehicles-page__item">
-                  <Link to={`/vehiculos/${vehicle.id}`} className="my-vehicles-page__link">
-                    {formatVehicleItem(vehicle)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="my-vehicles-page__empty">{texts.noVehicles}</p>
-          )}
-        </>
+          }
+        />
       ) : null}
+      <div className="my-vehicles-page__footer">
+        <Action id="delete-account" variant="dangerText" onClick={handleDeleteAccount}>
+          {texts.deleteAccount}
+        </Action>
+      </div>
+      <Outlet key={pathname} />
     </main>
   );
 };

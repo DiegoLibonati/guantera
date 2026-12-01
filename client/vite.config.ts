@@ -39,6 +39,8 @@ export default defineConfig(({ mode }): UserConfig => {
       minify: "esbuild",
       target: "ES2022",
       modulePreload: { polyfill: false },
+      assetsInlineLimit: (filePath: string): boolean | undefined =>
+        filePath.endsWith(".woff2") ? false : undefined,
     },
   };
 });

@@ -135,6 +135,28 @@ describe("GuanteraProvider", () => {
     });
   });
 
+  describe("last service (US5, RN12)", () => {
+    it("should keep lastRecord of each vehicle as it arrives from getMe", async () => {
+      const vehicles = [
+        createMockVehicleSummary({ id: 1, lastRecord: { date: "2026-03-15", km: 45200 } }),
+        createMockVehicleSummary({ id: 2, recordCount: 0, lastRecord: null }),
+      ];
+      await renderSignedIn(createMockMe(vehicles));
+      expect(getContext().vehicles).toEqual(vehicles);
+    });
+
+    it("should take the new lastRecord when entering Mis vehículos again (CA22)", async () => {
+      await renderSignedIn();
+      await run((ctx) => ctx.enterMyVehicles());
+      const updated = [
+        createMockVehicleSummary({ recordCount: 4, lastRecord: { date: "2026-11-20", km: 50000 } }),
+      ];
+      mockedService.getMe.mockResolvedValueOnce(apiOk(createMockMe(updated)));
+      await run((ctx) => ctx.enterMyVehicles());
+      expect(getContext().vehicles[0]?.lastRecord).toEqual({ date: "2026-11-20", km: 50000 });
+    });
+  });
+
   describe("enterMyVehicles", () => {
     it("should use the list from the start the first time without another request (RN4)", async () => {
       await renderSignedIn();
@@ -425,6 +447,18 @@ describe("GuanteraProvider", () => {
   });
 
   describe("fetchLatest", () => {
+    it("should replace the open vehicle when it comes without services (R13)", async () => {
+      await renderSignedIn();
+      mockedService.getVehicle.mockResolvedValueOnce(apiOk(createMockVehicle()));
+      await run((ctx) => ctx.openVehicle(42));
+      mockedService.getVehicle.mockResolvedValueOnce(
+        apiOk({ id: 42, plate: "AB 123 CD", records: [] })
+      );
+      const result = await run((ctx) => ctx.fetchLatest());
+      expect(result).toEqual({ ok: true, vehicle: { id: 42, plate: "AB 123 CD", records: [] } });
+      expect(getContext().vehicle).toEqual({ id: 42, plate: "AB 123 CD", records: [] });
+    });
+
     it("should request the open vehicle, never getMe, and not change the state", async () => {
       await renderOpened();
       const latest = {

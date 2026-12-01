@@ -6,6 +6,7 @@ import type { RenderResult } from "@testing-library/react";
 import type { MemoryRouterProps } from "react-router";
 
 import { GuanteraProvider } from "@/contexts/GuanteraContext/GuanteraProvider";
+import { NoticeProvider } from "@/contexts/NoticeContext/NoticeProvider";
 import { GuanteraRouter } from "@/router/GuanteraRouter";
 
 export const renderWithProvider = (
@@ -15,7 +16,9 @@ export const renderWithProvider = (
 ): RenderResult =>
   render(
     <MemoryRouter initialEntries={initialEntries} initialIndex={initialIndex}>
-      <GuanteraProvider>{ui}</GuanteraProvider>
+      <GuanteraProvider>
+        <NoticeProvider>{ui}</NoticeProvider>
+      </GuanteraProvider>
     </MemoryRouter>
   );
 

@@ -52,6 +52,16 @@ const isOwnList = (response) => {
   return own;
 };
 
+const hasLastRecord = (vehicle) =>
+  "lastRecord" in vehicle &&
+  (vehicle.recordCount === 0 ||
+    (vehicle.lastRecord !== null &&
+      typeof vehicle.lastRecord.date === "string" &&
+      typeof vehicle.lastRecord.km === "number"));
+
+const eachVehicleHasLastRecord = (response) =>
+  response.status === 200 && response.json().vehicles.every(hasLastRecord);
+
 const isOwnVehicle = (expected) => (response) => {
   if (response.status !== 200 || expected === undefined) return false;
   const body = response.json();
@@ -88,7 +98,10 @@ export default function ownerCycle() {
   sleep(PAUSE_SECONDS);
 
   const list = http.get(`${BASE_URL}/api/me`, tagOnly("list"));
-  check(list, { "la lista es del dueño": isOwnList });
+  check(list, {
+    "la lista es del dueño": isOwnList,
+    "cada vehículo trae lastRecord": eachVehicleHasLastRecord,
+  });
   sleep(PAUSE_SECONDS);
 
   const vehicle = hasOneVehicle() ? listed[0] : listed[__ITER % FULL_ACCOUNT_VEHICLES];

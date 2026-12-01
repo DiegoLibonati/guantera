@@ -1,11 +1,15 @@
+import { WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Outlet, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import type { JSX } from "react";
 
 import Action from "@/components/Action/Action";
+import StateCard from "@/components/StateCard/StateCard";
+import VehicleScreenSkeleton from "@/components/VehicleScreenSkeleton/VehicleScreenSkeleton";
 
 import NotFoundPage from "@/pages/NotFoundPage/NotFoundPage";
+import VehiclePage from "@/pages/VehiclePage/VehiclePage";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 
@@ -23,7 +27,7 @@ interface LoadState {
 export const VehicleRoute = (): JSX.Element => {
   const params = useParams();
   const vehicleId = parseRouteId(params.vehicleId);
-  const { vehicle, openVehicle } = useGuanteraContext();
+  const { vehicle, vehicles, openVehicle } = useGuanteraContext();
   const [load, setLoad] = useState<LoadState>({ vehicleId: null, status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -43,7 +47,7 @@ export const VehicleRoute = (): JSX.Element => {
 
   if (vehicleId === null) return <NotFoundPage />;
 
-  if (vehicle?.id === vehicleId) return <Outlet />;
+  if (vehicle?.id === vehicleId) return <VehiclePage key={vehicleId} />;
 
   const status = load.vehicleId === vehicleId ? load.status : "loading";
 
@@ -51,24 +55,29 @@ export const VehicleRoute = (): JSX.Element => {
 
   if (status === "loadError") {
     return (
-      <main>
-        <p role="alert">{texts.loadError}</p>
-        <Action
-          id="vehicle-retry"
-          onClick={() => {
-            setLoad({ vehicleId, status: "loading" });
-            setAttempt((current) => current + 1);
-          }}
-        >
-          {texts.retry}
-        </Action>
+      <main className="screen">
+        <StateCard
+          icon={WifiOff}
+          title={texts.loadErrorTitle}
+          text={texts.loadErrorText}
+          action={
+            <Action
+              id="vehicle-retry"
+              variant="secondary"
+              onClick={() => {
+                setLoad({ vehicleId, status: "loading" });
+                setAttempt((current) => current + 1);
+              }}
+            >
+              {texts.retry}
+            </Action>
+          }
+        />
       </main>
     );
   }
 
-  return (
-    <main>
-      <p role="status">{texts.loading}</p>
-    </main>
-  );
+  const knownPlate = vehicles.find((summary) => summary.id === vehicleId)?.plate ?? null;
+
+  return <VehicleScreenSkeleton plate={knownPlate} />;
 };
