@@ -1,0 +1,7 @@
+.action.back-link {
+  text-decoration: none;
+}
+
+.back-link:hover .back-link__text {
+  text-decoration: underline;
+}

@@ -1,7 +1,7 @@
 import { ArrowDown, Plus, SearchX, Wrench } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Link, Outlet, useLocation, useNavigate, useOutlet } from "react-router";
+import { Outlet, useLocation, useNavigate, useOutlet } from "react-router";
 
 import type { JSX } from "react";
 import type LogbookPdfServiceModule from "@/services/logbookPdfService";
@@ -9,6 +9,7 @@ import type { ServiceRecord } from "@/types/app";
 import type { DownloadStatus } from "@/types/states";
 
 import Action from "@/components/Action/Action";
+import BackLink from "@/components/BackLink/BackLink";
 import ConfirmDialog from "@/components/ConfirmDialog/ConfirmDialog";
 import Plate from "@/components/Plate/Plate";
 import ScreenAlert from "@/components/ScreenAlert/ScreenAlert";
@@ -248,10 +249,7 @@ const VehiclePage = (): JSX.Element | null => {
   return (
     <main className="screen vehicle-page">
       <div className="vehicle-page__top">
-        <Link to="/" className="action action--text vehicle-page__back">
-          <span aria-hidden="true">{texts.backArrow}</span>
-          {texts.backToMyVehicles}
-        </Link>
+        <BackLink />
         <div className="vehicle-page__heading">
           <h1 ref={headingRef} tabIndex={-1} className="vehicle-page__title">
             <Plate plate={vehicle.plate} size="lg" />
