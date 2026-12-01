@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { Route, Routes, useLocation } from "react-router";
@@ -55,7 +55,43 @@ const fill = async (email: string, password: string): Promise<void> => {
   await user.click(screen.getByRole("button", { name: "Entrar" }));
 };
 
+const getCard = (): HTMLElement => {
+  const card = document.querySelector<HTMLElement>(".auth-card");
+  if (!card) throw new Error("sin tarjeta");
+  return card;
+};
+
+const expectInCard = (title: string): void => {
+  const card = getCard();
+  expect(within(card).getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  expect(within(card).getByText("Guantera").tagName).toBe("P");
+  expect(within(card).getByText("Tu libreta de services, siempre a mano.")).toBeInTheDocument();
+};
+
 describe("LoginPage", () => {
+  describe("card (FR-006)", () => {
+    it("should show the page inside the card with Guantera, the tagline and its title", async () => {
+      await renderPage();
+      expectInCard("Iniciá sesión");
+      expect(getCard()).toContainElement(screen.getByLabelText("Email"));
+      expect(screen.getByRole("button", { name: "Entrar" })).toHaveClass("action--primary");
+    });
+
+    it("should keep the messages of v2 inside the card", async () => {
+      await renderPage("sessionClosed");
+      expect(getCard()).toContainElement(
+        screen.getByText("Tu sesión se cerró. Iniciá sesión de nuevo.")
+      );
+    });
+
+    it("should have the links of RN5 as links inside the card", async () => {
+      await renderPage();
+      for (const name of ["Crear una cuenta", "Me olvidé la contraseña"]) {
+        expect(within(getCard()).getByRole("link", { name })).toBeInTheDocument();
+      }
+    });
+  });
+
   beforeEach(() => {
     mockedVehicles.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
   });

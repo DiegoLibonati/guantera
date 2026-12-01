@@ -9,11 +9,13 @@ const config = {
   moduleNameMapper: {
     "\\.(css|scss)$": "<rootDir>/__tests__/__mocks__/style.mock.ts",
     "\\.(png|jpg|jpeg|gif|svg|webp)$": "<rootDir>/__tests__/__mocks__/file.mock.ts",
+    "^@/assets/fonts/(.+\\.ttf)\\?inline$": "<rootDir>/src/assets/fonts/$1",
     "^@/(.*)$": "<rootDir>/src/$1",
     "^@tests/(.*)$": "<rootDir>/__tests__/$1",
   },
   transform: {
     "^.+\\.tsx?$": ["ts-jest", { tsconfig: "tsconfig.test.json" }],
+    "\\.ttf$": "<rootDir>/__tests__/__mocks__/fontTransform.js",
   },
   collectCoverageFrom: [
     "src/**/*.{ts,tsx}",

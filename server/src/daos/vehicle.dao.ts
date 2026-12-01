@@ -13,7 +13,17 @@ const VehicleDAO = {
     const result = await executor.query<Me>(
       `SELECT a.email,
         COALESCE((
-          SELECT json_agg(json_build_object('id', v.id, 'plate', v.plate, 'recordCount', (SELECT count(*) FROM services s WHERE s.vehicle_id = v.id)) ORDER BY v.id)
+          SELECT json_agg(json_build_object(
+            'id', v.id,
+            'plate', v.plate,
+            'recordCount', (SELECT count(*) FROM services s WHERE s.vehicle_id = v.id),
+            'lastRecord', (
+              SELECT json_build_object('date', s.date, 'km', s.km)
+              FROM services s WHERE s.vehicle_id = v.id
+              ORDER BY s.date DESC, s.km DESC, s.id DESC
+              LIMIT 1
+            )
+          ) ORDER BY v.id)
           FROM vehicles v WHERE v.account_id = a.id
         ), '[]'::json) AS vehicles
       FROM accounts a

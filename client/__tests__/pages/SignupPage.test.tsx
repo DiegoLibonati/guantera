@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { Route, Routes, useLocation } from "react-router";
@@ -50,7 +50,43 @@ const fill = async (email: string, password: string): Promise<void> => {
   await user.click(screen.getByRole("button", { name: "Crear cuenta" }));
 };
 
+const getCard = (): HTMLElement => {
+  const card = document.querySelector<HTMLElement>(".auth-card");
+  if (!card) throw new Error("sin tarjeta");
+  return card;
+};
+
+const expectInCard = (title: string): void => {
+  const card = getCard();
+  expect(within(card).getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  expect(within(card).getByText("Guantera").tagName).toBe("P");
+  expect(within(card).getByText("Tu libreta de services, siempre a mano.")).toBeInTheDocument();
+};
+
 describe("SignupPage", () => {
+  describe("card (FR-006)", () => {
+    it("should show the page inside the card with Guantera, the tagline and its title", async () => {
+      await renderPage();
+      expectInCard("Creá tu cuenta");
+      expect(screen.getByRole("button", { name: "Crear cuenta" })).toHaveClass("action--primary");
+    });
+
+    it("should keep the line of FR-011 of v2 below Crear cuenta, inside the card", async () => {
+      await renderPage();
+      const line = screen.getByText(
+        "Usamos tu email solo para tu cuenta y para mandarte los enlaces de Guantera. Podés eliminar tu cuenta cuando quieras."
+      );
+      const button = screen.getByRole("button", { name: "Crear cuenta" });
+      expect(getCard()).toContainElement(line);
+      expect(button.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("should have Ya tengo cuenta as a link inside the card", async () => {
+      await renderPage();
+      expect(within(getCard()).getByRole("link", { name: "Ya tengo cuenta" })).toBeInTheDocument();
+    });
+  });
+
   beforeEach(() => {
     mockedVehicles.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
   });
@@ -148,13 +184,13 @@ describe("SignupPage", () => {
     });
   });
 
-  it("should show Creando la cuenta… and send only one request", async () => {
+  it("should show Creando cuenta… and send only one request", async () => {
     const pending = deferred<ApiResult<{ email: string }>>();
     mockedAccounts.createAccount.mockReturnValue(pending.promise);
     const { container } = await renderPage();
     await fill("ana@mail.com", "auto1234");
     const user = userEvent.setup();
-    const button = screen.getByRole("button", { name: "Creando la cuenta…" });
+    const button = screen.getByRole("button", { name: "Creando cuenta…" });
     expect(button).toHaveAttribute("aria-disabled", "true");
     await user.click(button);
     expect(mockedAccounts.createAccount).toHaveBeenCalledTimes(1);

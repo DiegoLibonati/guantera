@@ -1,38 +1,47 @@
 .my-vehicles-page {
   display: grid;
-  gap: var(--spacing-lg);
+  gap: var(--section-gap);
 }
 
-.my-vehicles-page__title {
-  font-size: var(--font-size-xl);
-}
-
-.my-vehicles-page__alert {
-  color: var(--color-error);
-}
-
-.my-vehicles-page__error {
+.my-vehicles-page__header {
   display: grid;
-  gap: var(--spacing-md);
+  gap: var(--space-4);
 }
 
-.my-vehicles-page__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-sm);
+.my-vehicles-page__add {
+  width: 100%;
 }
 
 .my-vehicles-page__list {
   display: grid;
-  gap: var(--spacing-sm);
+  gap: var(--card-gap);
 }
 
-.my-vehicles-page__link {
-  display: flex;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: var(--spacing-sm) var(--spacing-md);
-  border: 0.0625rem solid var(--color-border);
-  border-radius: 0.5rem;
-  overflow-wrap: anywhere;
+.my-vehicles-page__footer {
+  margin-top: calc(var(--footer-gap) - var(--section-gap));
+  padding-top: var(--footer-gap);
+  border-top: 0.0625rem solid var(--color-line);
+}
+
+@media (min-width: 40em) {
+  .my-vehicles-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .my-vehicles-page__add {
+    width: auto;
+  }
+
+  .my-vehicles-page__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64em) {
+  .my-vehicles-page__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

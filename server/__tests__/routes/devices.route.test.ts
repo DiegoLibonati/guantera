@@ -74,7 +74,14 @@ describe("la misma cuenta en dos dispositivos", () => {
     const me = (await send(app, "GET", "/api/me", fresh)).json();
     const vehicle = (await send(app, "GET", `/api/vehicles/${vehicleId}`, fresh)).json();
 
-    expect(me.vehicles).toEqual([{ id: vehicleId, plate: "AB 123 CD", recordCount: 3 }]);
+    expect(me.vehicles).toEqual([
+      {
+        id: vehicleId,
+        plate: "AB 123 CD",
+        recordCount: 3,
+        lastRecord: { date: "2020-01-04", km: 3000 },
+      },
+    ]);
     expect(vehicle.plate).toBe("AB 123 CD");
     expect(vehicle.records).toHaveLength(3);
   });

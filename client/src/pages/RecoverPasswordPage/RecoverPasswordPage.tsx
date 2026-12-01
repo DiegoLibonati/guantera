@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { FieldErrorKey } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AuthCard from "@/components/AuthCard/AuthCard";
 import TextField from "@/components/TextField/TextField";
 
 import { validateEmail } from "@/helpers/validateEmail";
@@ -62,10 +63,7 @@ const RecoverPasswordPage = (): JSX.Element => {
   };
 
   return (
-    <main className="recover-password-page">
-      <h1 ref={headingRef} tabIndex={-1} className="recover-password-page__title">
-        {texts.recoverTitle}
-      </h1>
+    <AuthCard title={texts.recoverTitle} headingRef={headingRef}>
       <form
         noValidate
         className="recover-password-page__form"
@@ -87,19 +85,27 @@ const RecoverPasswordPage = (): JSX.Element => {
           inputRef={emailRef}
         />
         <div className="recover-password-page__actions">
-          <Action id="recover-submit" type="submit" pending={pending} pendingLabel={texts.sending}>
+          <Action
+            variant="primary"
+            id="recover-submit"
+            type="submit"
+            pending={pending}
+            pendingLabel={texts.sending}
+          >
             {texts.sendLink}
           </Action>
         </div>
-        <p role="status">{outcome === "requested" ? texts.resetRequested : null}</p>
-        <div role="alert" className="recover-password-page__alert">
+        <p role="status" className="live-region">
+          {outcome === "requested" ? texts.resetRequested : null}
+        </p>
+        <div role="alert" className="recover-password-page__alert live-region">
           {outcome === "saveError" ? texts.saveError : null}
         </div>
       </form>
       <div className="recover-password-page__links">
         <Link to="/iniciar-sesion">{texts.backToLogin}</Link>
       </div>
-    </main>
+    </AuthCard>
   );
 };
 

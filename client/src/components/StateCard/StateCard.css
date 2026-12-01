@@ -1,0 +1,36 @@
+.state-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  text-align: center;
+  background-color: var(--color-surface);
+  border: 0.0625rem solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+.state-card__icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-ink-muted);
+}
+
+.state-card__title {
+  font-size: var(--font-size-heading);
+  font-weight: 600;
+}
+
+.state-card__text {
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-muted);
+}
+
+.state-card__action {
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 40em) {
+  .state-card {
+    padding: var(--space-4);
+  }
+}

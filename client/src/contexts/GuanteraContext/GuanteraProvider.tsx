@@ -246,7 +246,9 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
     if (!vehicle) return VEHICLE_NOT_FOUND;
     const result = await VehicleService.getVehicle(vehicle.id);
     if (!result.ok) return { ok: false, reason: toReadFailure(fail(result)) };
-    return { ok: true, vehicle: result.data };
+    const latest = result.data;
+    if (latest.records.length === 0) update(updateVehicle(vehicle.id, () => latest));
+    return { ok: true, vehicle: latest };
   };
 
   return (

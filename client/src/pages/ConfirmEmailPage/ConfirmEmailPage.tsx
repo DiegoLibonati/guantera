@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AuthCard from "@/components/AuthCard/AuthCard";
 
 import AccountService from "@/services/accountService";
 
@@ -44,13 +45,11 @@ const ConfirmEmailPage = (): JSX.Element => {
   };
 
   return (
-    <main className="confirm-email-page">
-      <h1 ref={headingRef} tabIndex={-1} className="confirm-email-page__title">
-        {texts.confirmTitle}
-      </h1>
+    <AuthCard title={texts.confirmTitle} headingRef={headingRef}>
       <p>{state.confirm === "pending" ? texts.confirmPending(email) : texts.confirmSent(email)}</p>
       <div className="confirm-email-page__actions">
         <Action
+          variant="primary"
           id="confirm-email-resend"
           pending={pending}
           pendingLabel={texts.sending}
@@ -61,14 +60,16 @@ const ConfirmEmailPage = (): JSX.Element => {
           {texts.resendLink}
         </Action>
       </div>
-      <p role="status">{outcome === "resent" ? texts.confirmResent(email) : null}</p>
-      <div role="alert" className="confirm-email-page__alert">
+      <p role="status" className="live-region">
+        {outcome === "resent" ? texts.confirmResent(email) : null}
+      </p>
+      <div role="alert" className="confirm-email-page__alert live-region">
         {outcome === "emailRateLimited" || outcome === "saveError" ? texts[outcome] : null}
       </div>
       <div className="confirm-email-page__links">
         <Link to="/iniciar-sesion">{texts.backToLogin}</Link>
       </div>
-    </main>
+    </AuthCard>
   );
 };
 

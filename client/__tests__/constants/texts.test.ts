@@ -23,7 +23,7 @@ describe("texts", () => {
       ["costInvalid", "El costo tiene que ser un monto en pesos, con hasta 2 decimales."],
       ["costTooHigh", "El costo no puede superar $ 999.999.999,99."],
       ["emptyList", "Todavía no cargaste ningún service."],
-      ["building", "Armando la libreta…"],
+      ["building", "Preparando libreta…"],
     ] as const)("should have the exact text for %s", (key, expected) => {
       expect(texts[key]).toBe(expected);
     });
@@ -43,7 +43,6 @@ describe("texts", () => {
         "resetRequested",
         "Si existe una cuenta con ese email, te enviamos un enlace para crear una contraseña nueva.",
       ],
-      ["linkExpired", "El enlace venció. Pedí uno nuevo."],
       ["passwordReset", "Listo. Ya podés entrar con tu contraseña nueva."],
       ["sessionClosed", "Tu sesión se cerró. Iniciá sesión de nuevo."],
       ["wrongPassword", "La contraseña es incorrecta."],
@@ -51,17 +50,12 @@ describe("texts", () => {
       ["serviceDeletedElsewhere", "Este service fue eliminado desde otro dispositivo."],
       ["vehicleDeletedElsewhere", "Este vehículo fue eliminado desde otro dispositivo."],
       ["saveError", "No se pudo guardar. Revisá tu conexión e intentá de nuevo."],
-      ["loadError", "No se pudo cargar. Revisá tu conexión e intentá de nuevo."],
       ["downloadError", "No se pudo descargar la libreta. Revisá tu conexión e intentá de nuevo."],
       ["notFound", "No encontramos lo que buscás."],
       ["emailRateLimited", "Esperá unos minutos para pedir otro enlace."],
       [
         "privacyNotice",
         "Usamos tu email solo para tu cuenta y para mandarte los enlaces de Guantera. Podés eliminar tu cuenta cuando quieras.",
-      ],
-      [
-        "deleteAccountQuestion",
-        "¿Eliminar tu cuenta? Se borran tu email, tus vehículos y todos sus services. No se puede deshacer. Si querés una copia, descargá la libreta de cada vehículo antes.",
       ],
     ] as const)("should have the exact text for %s", (key, expected) => {
       expect(texts[key]).toBe(expected);
@@ -75,7 +69,7 @@ describe("texts", () => {
       ["noVehicles", "Todavía no agregaste ningún vehículo."],
       ["vehicleLimitReached", "Llegaste al máximo de 20 vehículos."],
       ["plateTaken", "Ya tenés un vehículo con esa patente."],
-      ["backToMyVehicles", "Volver a Mis vehículos"],
+      ["backToMyVehicles", "Mis vehículos"],
       ["vehicleOneRecord", "1 service"],
       ["vehicleNoRecords", "Sin services"],
     ] as const)("should have the exact text for %s", (key, expected) => {
@@ -85,10 +79,77 @@ describe("texts", () => {
     it("should build vehicleRecordCount with the number already formatted", () => {
       expect(texts.vehicleRecordCount("1.000")).toBe("1.000 services");
     });
+  });
 
-    it("should build vehicleItem with a middle dot between two spaces", () => {
-      expect(texts.vehicleItem("AB 123 CD", "5 services")).toBe("AB 123 CD · 5 services");
-      expect(texts.vehicleItem("AB 123 CD", "5 services")).toBe("AB 123 CD · 5 services");
+  describe("v4 texts", () => {
+    it.each([
+      ["tagline", "Tu libreta de services, siempre a mano."],
+      ["backArrow", "←"],
+      ["plateHint", "Ej.: AB 123 CD"],
+      ["workDoneHint", "Hasta 500 caracteres."],
+      ["kmSuffix", "km"],
+      ["costPrefix", "$"],
+      ["searchLabel", "Buscar en los services"],
+      ["yearLabel", "Año"],
+      ["allYears", "Todos los años"],
+      ["clearFilters", "Limpiar filtros"],
+      ["filterCountOne", "Mostrando 1 de 1 service"],
+      ["noVehiclesText", "Agregá la patente para empezar tu libreta."],
+      ["emptyListText", "Cargá el primero con el ticket del taller."],
+      ["noResults", "No hay services que coincidan."],
+      ["noResultsText", "Probá con otra palabra o con otro año."],
+      ["notFoundText", "Puede que se haya eliminado."],
+      ["goToMyVehicles", "Ir a Mis vehículos"],
+      ["loadErrorTitle", "No se pudo cargar."],
+      ["loadErrorText", "Revisá tu conexión."],
+      ["vehicleAdded", "Vehículo agregado."],
+      ["plateUpdated", "Patente corregida."],
+      ["vehicleDeleted", "Vehículo eliminado."],
+      ["recordSaved", "Service guardado."],
+      ["recordUpdated", "Service actualizado."],
+      ["recordDeleted", "Service eliminado."],
+      ["deleteRecordTitle", "¿Eliminar este service?"],
+      ["cannotUndo", "No se puede deshacer."],
+      [
+        "deleteVehicleOneRecord",
+        "También se borra su service. No se puede deshacer. Si querés una copia, descargá la libreta antes.",
+      ],
+      ["deleteAccountText", "Se borran tu email, tus vehículos y todos sus services."],
+      [
+        "deleteAccountCopyAdvice",
+        "Si querés una copia, descargá la libreta de cada vehículo antes.",
+      ],
+      ["linkExpiredTitle", "Este enlace ya no sirve"],
+      ["resetLinkExpired", "Venció o ya se usó. Pedí uno nuevo para crear tu contraseña."],
+      ["confirmLinkExpired", "Venció o ya se usó. Iniciá sesión para pedir uno nuevo."],
+      ["requestNewLink", "Pedir un enlace nuevo"],
+      ["savePassword", "Guardar contraseña"],
+    ] as const)("should have the exact text for %s", (key, expected) => {
+      expect(texts[key]).toBe(expected);
+    });
+
+    it("should build filterCount with the numbers already formatted", () => {
+      expect(texts.filterCount("2", "12")).toBe("Mostrando 2 de 12 services");
+    });
+
+    it("should build lastRecord with a middle dot between two spaces", () => {
+      expect(texts.lastRecord("15/03/2026", "45.000 km")).toBe("Último: 15/03/2026 · 45.000 km");
+    });
+
+    it("should build deleteRecordText", () => {
+      expect(texts.deleteRecordText("15/03/2026", "45.000 km")).toBe(
+        "15/03/2026 · 45.000 km. No se puede deshacer."
+      );
+    });
+
+    it("should build deleteVehicleTitle with the plate", () => {
+      expect(texts.deleteVehicleTitle("AB 123 CD")).toBe("¿Eliminar AB 123 CD?");
+    });
+
+    it("should build deleteVehicleRecords with the number already formatted", () => {
+      expect(texts.deleteVehicleRecords("1.000")).toBe(
+        "También se borran sus 1.000 services. No se puede deshacer. Si querés una copia, descargá la libreta antes."
+      );
     });
   });
 
@@ -96,7 +157,7 @@ describe("texts", () => {
     it.each([
       ["saving", "Guardando…"],
       ["signingIn", "Entrando…"],
-      ["creatingAccount", "Creando la cuenta…"],
+      ["creatingAccount", "Creando cuenta…"],
       ["sending", "Enviando…"],
       ["deleting", "Eliminando…"],
       ["loading", "Cargando…"],
@@ -116,7 +177,7 @@ describe("texts", () => {
       ["confirmTitle", "Confirmá tu email"],
       ["recoverTitle", "Recuperá tu contraseña"],
       ["newPasswordTitle", "Creá una contraseña nueva"],
-      ["deleteAccountTitle", "Eliminar cuenta"],
+      ["deleteAccountTitle", "Eliminar tu cuenta"],
       ["deleteAccount", "Eliminar cuenta"],
       ["emailLabel", "Email"],
       ["passwordLabel", "Contraseña"],
@@ -126,7 +187,6 @@ describe("texts", () => {
       ["createAccount", "Crear cuenta"],
       ["sendLink", "Enviar enlace"],
       ["resendLink", "Reenviar el enlace"],
-      ["requestAnotherLink", "Pedir otro enlace"],
       ["signIn", "Iniciar sesión"],
       ["retry", "Reintentar"],
       ["logout", "Cerrar sesión"],
@@ -141,10 +201,23 @@ describe("texts", () => {
     });
   });
 
-  describe("removed v1 texts", () => {
+  describe("removed texts", () => {
     it("should not have storageNotice nor storageError", () => {
       expect("storageNotice" in texts).toBe(false);
       expect("storageError" in texts).toBe(false);
+    });
+
+    it.each([
+      "signedInAs",
+      "vehicleItem",
+      "deleteRecordQuestion",
+      "deleteVehicleQuestion",
+      "deleteAccountQuestion",
+      "linkExpired",
+      "loadError",
+      "requestAnotherLink",
+    ])("should not have %s, replaced in v4", (key) => {
+      expect(key in texts).toBe(false);
     });
   });
 
@@ -157,11 +230,11 @@ describe("texts", () => {
       ["cancel", "Cancelar"],
       ["edit", "Editar"],
       ["delete", "Eliminar"],
-      ["addRecord", "Cargar service"],
+      ["addRecord", "Agregar service"],
       ["downloadLogbook", "Descargar libreta"],
       ["editPlate", "Corregir patente"],
       ["deleteVehicle", "Eliminar vehículo"],
-      ["formTitleNew", "Cargar service"],
+      ["formTitleNew", "Agregar service"],
       ["formTitleEdit", "Editar service"],
       ["dateLabel", "Fecha"],
       ["dateHint", "DD/MM/AAAA"],
@@ -210,12 +283,6 @@ describe("texts", () => {
       expect(texts.pageFooter(1, 4)).toBe("Página 1 de 4");
     });
 
-    it("should build deleteRecordQuestion", () => {
-      expect(texts.deleteRecordQuestion("15/03/2026", "45.000 km")).toBe(
-        "¿Eliminar el service del 15/03/2026 a 45.000 km? No se puede deshacer."
-      );
-    });
-
     it("should build confirmSent, confirmPending and confirmResent with the email", () => {
       expect(texts.confirmSent("ana@mail.com")).toBe(
         "Te enviamos un enlace a ana@mail.com. Tocalo para entrar a Guantera. Si no lo ves, revisá el correo no deseado."
@@ -225,16 +292,6 @@ describe("texts", () => {
       );
       expect(texts.confirmResent("ana@mail.com")).toBe(
         "Te enviamos un enlace nuevo a ana@mail.com."
-      );
-    });
-
-    it("should build signedInAs", () => {
-      expect(texts.signedInAs("ana@mail.com")).toBe("Entraste como ana@mail.com");
-    });
-
-    it("should build deleteVehicleQuestion", () => {
-      expect(texts.deleteVehicleQuestion("AB 123 CD")).toBe(
-        "¿Eliminar el vehículo AB 123 CD y todos sus services? No se puede deshacer. Si querés una copia, descargá la libreta antes."
       );
     });
   });

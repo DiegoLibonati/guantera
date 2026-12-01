@@ -87,7 +87,7 @@ export default [
   },
 
   {
-    files: ["*.config.{js,ts}"],
+    files: ["*.config.{js,ts}", "__tests__/**/*.js"],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
       ...tseslint.configs.disableTypeChecked.languageOptions,

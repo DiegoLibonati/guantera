@@ -24,6 +24,8 @@ const renderComponent = (props: HarnessProps = {}): RenderResult => {
 
 const lines = (count: number): string => Array.from({ length: count }, () => "a").join("\n");
 
+const atBothLimits = `${"x".repeat(462)}\n${lines(19)}`;
+
 const getTextarea = (): HTMLTextAreaElement =>
   screen.getByLabelText<HTMLTextAreaElement>("Qué se hizo");
 
@@ -46,22 +48,75 @@ describe("WorkDoneField", () => {
       expect(screen.queryByText("Máximo 20 renglones.")).not.toBeInTheDocument();
     });
 
-    it("should show the error and mark the textarea as invalid", () => {
+    it("should show the hint Hasta 500 caracteres. below the textarea", () => {
+      renderComponent();
+      const hint = screen.getByText("Hasta 500 caracteres.");
+      expect(getTextarea()).toHaveAttribute("aria-describedby", "work-done-hint");
+      expect(getTextarea()).toHaveAccessibleDescription("Hasta 500 caracteres.");
+      expect(
+        getTextarea().compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
+    it("should replace the hint with the error and mark the textarea as invalid (CA18)", () => {
       renderComponent({ error: "Ingresá qué se hizo." });
       const textarea = getTextarea();
-      expect(screen.getByText("Ingresá qué se hizo.")).toBeInTheDocument();
+      expect(screen.getByText("Ingresá qué se hizo.")).toHaveAttribute("id", "work-done-hint");
+      expect(screen.queryByText("Hasta 500 caracteres.")).not.toBeInTheDocument();
       expect(textarea).toHaveAttribute("aria-invalid", "true");
-      expect(textarea).toHaveAttribute("aria-describedby", "work-done-limit work-done-error");
-      expect(textarea).toHaveAccessibleDescription(/Ingresá qué se hizo\./);
+      expect(textarea).toHaveAttribute("aria-describedby", "work-done-hint");
+      expect(textarea).toHaveAccessibleDescription("Ingresá qué se hizo.");
     });
 
     it("should not be invalid without error", () => {
       renderComponent();
       expect(getTextarea()).not.toHaveAttribute("aria-invalid");
-      expect(getTextarea()).toHaveAttribute("aria-describedby", "work-done-limit");
+    });
+
+    it.each([
+      ["the error over both limits", atBothLimits, "Ingresá qué se hizo.", "Ingresá qué se hizo."],
+      [
+        "Máximo 500 caracteres. over Máximo 20 renglones.",
+        atBothLimits,
+        undefined,
+        "Máximo 500 caracteres.",
+      ],
+      ["Máximo 20 renglones. over the hint", lines(20), undefined, "Máximo 20 renglones."],
+      ["the hint below the limits", "hola", undefined, "Hasta 500 caracteres."],
+    ])("should show %s in the only line", (_name, initialValue, error, expected) => {
+      const { container } = render(
+        <WorkDoneField id="work-done" value={initialValue} onChange={jest.fn()} error={error} />
+      );
+      expect(container.querySelector("#work-done-hint")?.textContent).toBe(expected);
+      expect(container.querySelectorAll("p")).toHaveLength(1);
+    });
+
+    it("should start with 3 rows and without the resize handle", () => {
+      renderComponent();
+      expect(getTextarea()).toHaveAttribute("rows", "3");
+    });
+
+    it("should set its height from scrollHeight while typing", async () => {
+      const scrollHeight = jest.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(72);
+      renderComponent();
+      scrollHeight.mockReturnValue(168);
+      const user = userEvent.setup();
+      await user.type(getTextarea(), "a{Enter}b{Enter}c{Enter}d");
+      expect(getTextarea().style.height).toBe("168px");
+    });
+
+    it("should set its height from scrollHeight with the initial value", () => {
+      jest.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(120);
+      renderComponent({ initialValue: lines(5) });
+      expect(getTextarea().style.height).toBe("120px");
     });
 
     it("should have no accessibility violations", async () => {
+      const { container } = renderComponent();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it("should have no accessibility violations with an error", async () => {
       const { container } = renderComponent({ error: "Ingresá qué se hizo." });
       expect(await axe(container)).toHaveNoViolations();
     });

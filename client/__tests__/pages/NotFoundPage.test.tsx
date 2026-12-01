@@ -33,14 +33,24 @@ const renderPage = (): RenderResult =>
   );
 
 describe("NotFoundPage", () => {
-  it("should focus the heading", () => {
-    renderPage();
+  it("should show the state of RN9 with its title focused", () => {
+    const { container } = renderPage();
     expect(
       screen.getByRole("heading", { level: 1, name: "No encontramos lo que buscás." })
     ).toHaveFocus();
+    expect(screen.getByText("Puede que se haya eliminado.")).toBeInTheDocument();
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector("main")).toHaveClass("screen");
   });
 
-  it("should go to / with replace using Volver a Mis vehículos (CL8)", async () => {
+  it("should have Ir a Mis vehículos as a primary link to /", () => {
+    renderPage();
+    const link = screen.getByRole("link", { name: "Ir a Mis vehículos" });
+    expect(link).toHaveAttribute("href", "/");
+    expect(link).toHaveClass("action", "action--primary");
+  });
+
+  it("should replace the address with / using Ir a Mis vehículos (CL8 de v3)", async () => {
     render(
       <MemoryRouter initialEntries={["/anterior", "/x"]} initialIndex={1}>
         <Routes>
@@ -51,14 +61,9 @@ describe("NotFoundPage", () => {
       </MemoryRouter>
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Volver a Mis vehículos" }));
+    await user.click(screen.getByRole("link", { name: "Ir a Mis vehículos" }));
     await user.click(screen.getByRole("button", { name: "atrás" }));
     expect(screen.getByText("anterior")).toBeInTheDocument();
-  });
-
-  it("should not show Ir al inicio", () => {
-    renderPage();
-    expect(screen.queryByRole("button", { name: "Ir al inicio" })).not.toBeInTheDocument();
   });
 
   it("should have no accessibility violations", async () => {

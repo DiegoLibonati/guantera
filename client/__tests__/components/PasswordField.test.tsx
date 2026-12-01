@@ -79,12 +79,45 @@ describe("PasswordField", () => {
     expect(mockOnChange).toHaveBeenLastCalledWith("auto 1234");
   });
 
-  it("should describe the input with the hint and the error", () => {
+  it("should describe the input with the hint line, below the input", () => {
+    renderComponent({ hint: "Entre 8 y 64 caracteres." });
+    const input = screen.getByLabelText("Contraseña");
+    const hint = screen.getByText("Entre 8 y 64 caracteres.");
+    expect(input).toHaveAttribute("aria-describedby", "password-hint");
+    expect(input).toHaveAccessibleDescription("Entre 8 y 64 caracteres.");
+    expect(input.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("should keep the hint line without a hint", () => {
+    const { container } = renderComponent();
+    expect(container.querySelector("#password-hint")).toBeEmptyDOMElement();
+    expect(screen.getByLabelText("Contraseña")).toHaveAttribute(
+      "aria-describedby",
+      "password-hint"
+    );
+  });
+
+  it("should replace the hint with the error", () => {
     renderComponent({ hint: "Entre 8 y 64 caracteres.", error: "Ingresá tu contraseña." });
     const input = screen.getByLabelText("Contraseña");
-    expect(input).toHaveAttribute("aria-describedby", "password-hint password-error");
+    expect(input).toHaveAttribute("aria-describedby", "password-hint");
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription("Entre 8 y 64 caracteres. Ingresá tu contraseña.");
+    expect(input).toHaveAccessibleDescription("Ingresá tu contraseña.");
+    expect(screen.queryByText("Entre 8 y 64 caracteres.")).not.toBeInTheDocument();
+  });
+
+  it("should put Mostrar inside the field, as a text button (RN6)", () => {
+    const { container } = renderComponent();
+    const control = container.querySelector(".password-field__control");
+    const button = screen.getByRole("button", { name: "Mostrar" });
+    expect(control).toContainElement(screen.getByLabelText("Contraseña"));
+    expect(control).toContainElement(button);
+    expect(button).toHaveClass("action", "action--text");
+  });
+
+  it("should have no accessibility violations with an error", async () => {
+    const { container } = renderComponent({ error: "Ingresá tu contraseña." });
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("should have no accessibility violations", async () => {

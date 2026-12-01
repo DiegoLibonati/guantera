@@ -1,22 +1,46 @@
 .service-record-item {
   display: grid;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md);
-  border: 0.0625rem solid var(--color-border);
-  border-radius: 0.5rem;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background-color: var(--color-surface);
+  border: 0.0625rem solid var(--color-line);
+  border-radius: var(--radius-card);
 }
 
 .service-record-item__data {
   display: grid;
-  gap: var(--spacing-xs);
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+}
+
+.service-record-item__row--km,
+.service-record-item__row--work-done {
+  grid-column: 1 / -1;
 }
 
 .service-record-item__date,
-.service-record-item__km {
+.service-record-item__cost {
+  font-size: var(--font-size-card-data);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.service-record-item__cost {
+  text-align: right;
+}
+
+.service-record-item__km {
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+
+.service-record-item__row--work-done {
+  margin-top: var(--space-2);
 }
 
 .service-record-item__work-done {
+  max-width: var(--measure);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -24,5 +48,12 @@
 .service-record-item__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-sm);
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+@media (min-width: 40em) {
+  .service-record-item {
+    padding: var(--space-4);
+  }
 }

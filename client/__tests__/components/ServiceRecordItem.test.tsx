@@ -41,30 +41,43 @@ describe("ServiceRecordItem", () => {
     const terms = Array.from(document.querySelectorAll("dt"));
     expect(terms.map((dt) => dt.textContent)).toEqual([
       "Fecha",
+      "Costo",
       "Kilometraje",
       "Qué se hizo",
-      "Costo",
     ]);
     terms.forEach((dt) => {
       expect(dt).toHaveClass("visually-hidden");
     });
   });
 
-  it("should show the formatted values", () => {
+  it("should show the date and the cost first, then the km and then the work done (RN7)", () => {
     renderComponent(getRecord(1));
     expect(getValues()).toEqual([
       "15/03/2026",
+      "$ 85.000,00",
       "45.200 km",
       "Cambio de aceite y filtro de aceite",
-      "$ 85.000,00",
     ]);
+  });
+
+  it("should put the date and the cost in the first line and the km in the second", () => {
+    renderComponent(getRecord(1));
+    expect(screen.getByText("15/03/2026")).toHaveClass("service-record-item__date");
+    expect(screen.getByText("$ 85.000,00")).toHaveClass("service-record-item__cost");
+    expect(screen.getByText("45.200 km")).toHaveClass("service-record-item__km");
+  });
+
+  it("should show the whole work done of 500 characters", () => {
+    const workDone = `${"a".repeat(480)}\nfin`;
+    renderComponent({ ...getRecord(1), workDone });
+    expect(getValues()[3]).toBe(workDone);
   });
 
   it("should show the dash without cost and keep line breaks", () => {
     renderComponent(getRecord(2));
     const values = getValues();
-    expect(values[3]).toBe("—");
-    expect(values[2]).toBe("Service de los 30.000\nCambio de correa");
+    expect(values[1]).toBe("—");
+    expect(values[3]).toBe("Service de los 30.000\nCambio de correa");
     const item = screen.getByRole("listitem");
     expect(within(item).getByText(/Service de los 30\.000/)).toHaveClass(
       "service-record-item__work-done"
@@ -73,7 +86,7 @@ describe("ServiceRecordItem", () => {
 
   it("should show a zero cost", () => {
     renderComponent(getRecord(3));
-    expect(getValues()[3]).toBe("$ 0,00");
+    expect(getValues()[1]).toBe("$ 0,00");
   });
 
   it("should identify the date and km values", () => {
@@ -82,10 +95,14 @@ describe("ServiceRecordItem", () => {
     expect(document.getElementById("service-record-3-km")).toHaveTextContent("45.000 km");
   });
 
-  it("should have Editar and Eliminar buttons", () => {
+  it("should have Editar as text and Eliminar as danger text (RN5)", () => {
     renderComponent(getRecord(1));
-    expect(screen.getByRole("button", { name: "Editar" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Eliminar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar" })).toHaveClass("action--text");
+    expect(screen.getByRole("button", { name: "Eliminar" })).toHaveClass("action--dangerText");
+    expect(screen.getByRole("button", { name: "Editar" })).toHaveAttribute(
+      "id",
+      "service-record-1-edit"
+    );
   });
 
   it("should describe both buttons with the date and the km", () => {

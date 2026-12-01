@@ -1,0 +1,29 @@
+import { ChevronRight } from "lucide-react";
+import { Link } from "react-router";
+
+import type { JSX } from "react";
+import type { VehicleCardProps } from "@/types/props";
+
+import Plate from "@/components/Plate/Plate";
+
+import { formatLastRecord } from "@/helpers/formatLastRecord";
+import { formatRecordCount } from "@/helpers/formatRecordCount";
+
+import "@/components/VehicleCard/VehicleCard.css";
+
+const VehicleCard = ({ vehicle }: VehicleCardProps): JSX.Element => (
+  <li className="vehicle-card">
+    <Link to={`/vehiculos/${vehicle.id}`} className="vehicle-card__link">
+      <span className="vehicle-card__data">
+        <Plate plate={vehicle.plate} size="md" />
+        <span className="vehicle-card__count">{formatRecordCount(vehicle.recordCount)}</span>
+        {vehicle.lastRecord ? (
+          <span className="vehicle-card__last">{formatLastRecord(vehicle.lastRecord)}</span>
+        ) : null}
+      </span>
+      <ChevronRight aria-hidden="true" strokeWidth={1.75} className="vehicle-card__arrow" />
+    </Link>
+  </li>
+);
+
+export default VehicleCard;

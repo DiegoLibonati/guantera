@@ -1,0 +1,23 @@
+.date-field__display {
+  display: flex;
+  align-items: center;
+}
+
+.date-field__display[data-invalid="true"] {
+  border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 0.0625rem var(--color-danger);
+}
+
+.date-field__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.date-field__control:has(.date-field__input:focus-visible) .date-field__display {
+  outline: 0.125rem solid var(--color-accent);
+  outline-offset: 0.125rem;
+}

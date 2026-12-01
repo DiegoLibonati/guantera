@@ -42,19 +42,64 @@ describe("TextField", () => {
       expect(input).toHaveAccessibleDescription("DD/MM/AAAA");
     });
 
-    it("should show the error, mark the input as invalid and describe it", () => {
-      renderComponent({ hint: "Ayuda", error: "La patente no es válida." });
+    it("should put the label, then the input and then the hint line (RN6)", () => {
+      renderComponent({ hint: "Ej.: AB 123 CD" });
+      const label = screen.getByText("Patente");
       const input = screen.getByLabelText("Patente");
-      expect(screen.getByText("La patente no es válida.")).toBeInTheDocument();
-      expect(input).toHaveAttribute("aria-invalid", "true");
-      expect(input).toHaveAttribute("aria-describedby", "plate-hint plate-error");
+      const hint = screen.getByText("Ej.: AB 123 CD");
+      expect(label.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(input.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it("should not have aria-invalid nor aria-describedby without error or hint", () => {
-      renderComponent();
+    it("should keep the hint line without a hint and point aria-describedby to it", () => {
+      const { container } = renderComponent();
       const input = screen.getByLabelText("Patente");
+      const line = container.querySelector("#plate-hint");
+      expect(line).toBeInTheDocument();
+      expect(line).toBeEmptyDOMElement();
+      expect(input).toHaveAttribute("aria-describedby", "plate-hint");
       expect(input).not.toHaveAttribute("aria-invalid");
-      expect(input).not.toHaveAttribute("aria-describedby");
+    });
+
+    it("should replace the hint with the error and mark the input as invalid", () => {
+      renderComponent({ hint: "Ej.: AB 123 CD", error: "La patente no es válida." });
+      const input = screen.getByLabelText("Patente");
+      expect(screen.getByText("La patente no es válida.")).toHaveAttribute("id", "plate-hint");
+      expect(screen.queryByText("Ej.: AB 123 CD")).not.toBeInTheDocument();
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAttribute("aria-describedby", "plate-hint");
+      expect(input).toHaveAccessibleDescription("La patente no es válida.");
+    });
+
+    it("should hide the prefix and the suffix from screen readers, outside the value", () => {
+      renderComponent({ id: "cost", label: "Costo (opcional)", prefix: "$", value: "85.000" });
+      expect(screen.getByText("$")).toHaveAttribute("aria-hidden", "true");
+      expect(screen.getByLabelText("Costo (opcional)")).toHaveValue("85.000");
+    });
+
+    it("should draw the suffix after the input", () => {
+      renderComponent({ id: "km", label: "Kilometraje", suffix: "km", value: "45.000" });
+      const suffix = screen.getByText("km");
+      const input = screen.getByLabelText("Kilometraje");
+      expect(suffix).toHaveAttribute("aria-hidden", "true");
+      expect(input).toHaveValue("45.000");
+      expect(input.compareDocumentPosition(suffix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("should have no accessibility violations with prefix and suffix", async () => {
+      const { container } = render(
+        <>
+          <TextField id="km" label="Kilometraje" suffix="km" value="" onChange={mockOnChange} />
+          <TextField
+            id="cost"
+            label="Costo (opcional)"
+            prefix="$"
+            value=""
+            onChange={mockOnChange}
+          />
+        </>
+      );
+      expect(await axe(container)).toHaveNoViolations();
     });
 
     it("should pass the input attributes", () => {

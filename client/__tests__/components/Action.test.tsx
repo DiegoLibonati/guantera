@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
+import { Plus } from "lucide-react";
 
 import type { RenderResult } from "@testing-library/react";
 import type { ActionProps } from "@/types/props";
@@ -12,6 +13,7 @@ const mockOnClick = jest.fn();
 const renderComponent = (props: Partial<ActionProps> = {}): RenderResult => {
   const defaultProps: ActionProps = {
     id: "test-action",
+    variant: "primary",
     onClick: mockOnClick,
     children: "Guardar",
     ...props,
@@ -41,9 +43,9 @@ describe("Action", () => {
       expect(screen.getByRole("button")).toHaveClass("action", "extra-class");
     });
 
-    it("should have only the action class without className", () => {
+    it("should have only the action classes without className", () => {
       renderComponent();
-      expect(screen.getByRole("button").className).toBe("action");
+      expect(screen.getByRole("button").className).toBe("action action--primary");
     });
 
     it("should have type button by default", () => {
@@ -105,14 +107,65 @@ describe("Action", () => {
     });
 
     it("should not fail when clicked without onClick", async () => {
-      render(<Action id="no-handler">Cancelar</Action>);
+      render(
+        <Action id="no-handler" variant="secondary">
+          Cancelar
+        </Action>
+      );
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       expect(screen.getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
     });
   });
 
+  describe("variants (RN5)", () => {
+    it.each(["primary", "secondary", "text", "dangerText", "danger"] as const)(
+      "should put the class of %s",
+      (variant) => {
+        renderComponent({ variant });
+        expect(screen.getByRole("button")).toHaveClass("action", `action--${variant}`);
+      }
+    );
+
+    it.each(["primary", "secondary", "text", "dangerText", "danger"] as const)(
+      "should have no accessibility violations with %s",
+      async (variant) => {
+        const { container } = renderComponent({ variant });
+        expect(await axe(container)).toHaveNoViolations();
+      }
+    );
+  });
+
+  describe("icon", () => {
+    it("should draw the icon hidden from screen readers, before the text", () => {
+      renderComponent({ icon: Plus, children: "Agregar service" });
+      const button = screen.getByRole("button", { name: "Agregar service" });
+      const icon = button.querySelector("svg");
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+      expect(button.firstElementChild).toBe(icon);
+      expect(button).toHaveTextContent(/^Agregar service$/);
+    });
+
+    it("should not draw an icon without icon", () => {
+      renderComponent();
+      expect(screen.getByRole("button").querySelector("svg")).toBeNull();
+    });
+
+    it("should have no accessibility violations with an icon", async () => {
+      const { container } = renderComponent({ icon: Plus, children: "Agregar vehículo" });
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
   describe("pending", () => {
+    it.each(["primary", "secondary", "danger"] as const)(
+      "should keep the class of %s while pending",
+      (variant) => {
+        renderComponent({ variant, pending: true, pendingLabel: "Guardando…" });
+        expect(screen.getByRole("button").className).toBe(`action action--${variant}`);
+      }
+    );
+
     it("should show pendingLabel, have aria-disabled and ignore clicks", async () => {
       renderComponent({ pending: true, pendingLabel: "Guardando…" });
       const user = userEvent.setup();
@@ -126,7 +179,13 @@ describe("Action", () => {
       const { container, rerender } = renderComponent();
       const region = container.querySelector('[aria-live="polite"]');
       rerender(
-        <Action id="test-action" onClick={mockOnClick} pending pendingLabel="Guardando…">
+        <Action
+          id="test-action"
+          variant="primary"
+          onClick={mockOnClick}
+          pending
+          pendingLabel="Guardando…"
+        >
           Guardar
         </Action>
       );
@@ -142,7 +201,7 @@ describe("Action", () => {
         <form onSubmit={onSubmit}>
           <label htmlFor="field">Campo</label>
           <input id="field" />
-          <Action id="submit" type="submit" pending pendingLabel="Guardando…">
+          <Action id="submit" variant="primary" type="submit" pending pendingLabel="Guardando…">
             Guardar
           </Action>
         </form>

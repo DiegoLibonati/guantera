@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { Route, Routes } from "react-router";
@@ -42,7 +42,31 @@ const submit = async (email: string): Promise<void> => {
   await user.click(screen.getByRole("button", { name: "Enviar enlace" }));
 };
 
+const getCard = (): HTMLElement => {
+  const card = document.querySelector<HTMLElement>(".auth-card");
+  if (!card) throw new Error("sin tarjeta");
+  return card;
+};
+
+const expectInCard = (title: string): void => {
+  const card = getCard();
+  expect(within(card).getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  expect(within(card).getByText("Guantera").tagName).toBe("P");
+  expect(within(card).getByText("Tu libreta de services, siempre a mano.")).toBeInTheDocument();
+};
+
 describe("RecoverPasswordPage", () => {
+  describe("card (FR-006)", () => {
+    it("should show the page inside the card with Guantera, the tagline and its title", async () => {
+      await renderPage();
+      expectInCard("Recuperá tu contraseña");
+      expect(screen.getByRole("button", { name: "Enviar enlace" })).toHaveClass("action--primary");
+      expect(
+        within(getCard()).getByRole("link", { name: "Volver a iniciar sesión" })
+      ).toBeInTheDocument();
+    });
+  });
+
   beforeEach(() => {
     mockedVehicles.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
   });

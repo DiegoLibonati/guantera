@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { FileQuestion } from "lucide-react";
+import { useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 
 import type { JSX } from "react";
 import type {
@@ -8,16 +9,17 @@ import type {
   ServiceRecordFormField,
   ServiceRecordFormValues,
 } from "@/types/app";
-import type { RouteState } from "@/types/app";
 import type { ServiceRecordFormPageProps } from "@/types/props";
 
 import Action from "@/components/Action/Action";
+import DateField from "@/components/DateField/DateField";
+import StateCard from "@/components/StateCard/StateCard";
 import TextField from "@/components/TextField/TextField";
+import Window from "@/components/Window/Window";
 import WorkDoneField from "@/components/WorkDoneField/WorkDoneField";
 
-import NotFoundPage from "@/pages/NotFoundPage/NotFoundPage";
-
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
+import { useNoticeContext } from "@/hooks/useNoticeContext";
 import { useRouter } from "@/hooks/useRouter";
 
 import { createRequestId } from "@/helpers/createRequestId";
@@ -33,7 +35,7 @@ import "@/pages/ServiceRecordFormPage/ServiceRecordFormPage.css";
 
 const FIELD_ORDER: readonly ServiceRecordFormField[] = ["date", "km", "workDone", "cost"];
 
-const EMPTY_VALUES: ServiceRecordFormValues = { date: "", km: "", workDone: "", cost: "" };
+const NEW_RECORD_OPENERS = ["add-record", "empty-add-record"] as const;
 
 const toFormValues = (record: ServiceRecord): ServiceRecordFormValues => ({
   date: formatDate(record.date),
@@ -42,8 +44,16 @@ const toFormValues = (record: ServiceRecord): ServiceRecordFormValues => ({
   cost: record.costCents === null ? "" : formatCost(record.costCents),
 });
 
+const newFormValues = (): ServiceRecordFormValues => ({
+  date: formatDate(getToday()),
+  km: "",
+  workDone: "",
+  cost: "",
+});
+
 const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Element => {
   const { vehicle, addRecord, updateRecord } = useGuanteraContext();
+  const { showToast, showAlert, clearAlert } = useNoticeContext();
   const { id, vehicleId } = useParams();
   const vehiclePath = `/vehiculos/${vehicleId ?? ""}`;
   const { goBack } = useRouter();
@@ -53,27 +63,27 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
   );
   const [requestId] = useState(() => createRequestId());
   const [values, setValues] = useState<ServiceRecordFormValues>(() =>
-    record ? toFormValues(record) : EMPTY_VALUES
+    record ? toFormValues(record) : newFormValues()
   );
   const [errors, setErrors] = useState<ServiceRecordFormErrors>({});
   const [saveError, setSaveError] = useState(false);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   const kmRef = useRef<HTMLInputElement>(null);
   const workDoneRef = useRef<HTMLTextAreaElement>(null);
   const costRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+  const notFoundRef = useRef<HTMLAnchorElement>(null);
 
   const fieldRefs: Record<ServiceRecordFormField, React.RefObject<HTMLElement | null>> = {
     date: dateRef,
     km: kmRef,
     workDone: workDoneRef,
     cost: costRef,
+  };
+
+  const close = (): void => {
+    goBack(vehiclePath);
   };
 
   const setField =
@@ -90,6 +100,7 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
   const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (pendingRef.current) return;
+    clearAlert();
     setSaveError(false);
     const result = validateServiceRecordForm(values, getToday());
     if (!result.ok) {
@@ -107,50 +118,72 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
     pendingRef.current = false;
     setPending(false);
     if (outcome.ok) {
-      goBack(vehiclePath);
+      close();
+      showToast(record ? "recordUpdated" : "recordSaved");
       return;
     }
     if (outcome.reason === "vehicleNotFound") {
-      const state: RouteState = { notice: "vehicleDeletedElsewhere" };
-      void navigate("/", { replace: true, state });
+      showAlert("vehicleDeletedElsewhere", "/");
+      void navigate("/", { replace: true });
     } else if (outcome.reason === "serviceNotFound") {
-      const state: RouteState = { notice: "serviceDeletedElsewhere" };
-      void navigate(vehiclePath, { replace: true, state });
+      showAlert("serviceDeletedElsewhere", vehiclePath);
+      close();
     } else if (outcome.reason === "network") setSaveError(true);
   };
 
-  if (mode === "edit" && !record) return <NotFoundPage />;
+  const title = mode === "edit" ? texts.formTitleEdit : texts.formTitleNew;
+  const returnFocusIds = mode === "edit" ? [`service-record-${id ?? ""}-edit`] : NEW_RECORD_OPENERS;
+
+  if (mode === "edit" && !record) {
+    return (
+      <Window
+        title={title}
+        initialFocusRef={notFoundRef}
+        returnFocusIds={returnFocusIds}
+        onClose={close}
+      >
+        <StateCard
+          icon={FileQuestion}
+          title={texts.notFound}
+          text={texts.notFoundText}
+          action={
+            <Link ref={notFoundRef} to="/" className="action action--primary">
+              {texts.goToMyVehicles}
+            </Link>
+          }
+        />
+      </Window>
+    );
+  }
 
   return (
-    <main className="service-record-form-page">
-      <h1 ref={headingRef} tabIndex={-1} className="service-record-form-page__title">
-        {mode === "edit" ? texts.formTitleEdit : texts.formTitleNew}
-      </h1>
+    <Window title={title} initialFocusRef={dateRef} returnFocusIds={returnFocusIds} onClose={close}>
       <form
         noValidate
-        className="service-record-form-page__form"
+        className="window__form service-record-form-page__form"
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
       >
-        <TextField
-          id="service-record-date"
-          label={texts.dateLabel}
-          hint={texts.dateHint}
-          value={values.date}
-          onChange={setField("date")}
-          error={errorText("date")}
-          inputRef={dateRef}
-        />
-        <TextField
-          id="service-record-km"
-          label={texts.kmLabel}
-          inputMode="numeric"
-          value={values.km}
-          onChange={setField("km")}
-          error={errorText("km")}
-          inputRef={kmRef}
-        />
+        <div className="service-record-form-page__row">
+          <DateField
+            id="service-record-date"
+            value={values.date}
+            onChange={setField("date")}
+            error={errorText("date")}
+            inputRef={dateRef}
+          />
+          <TextField
+            id="service-record-km"
+            label={texts.kmLabel}
+            inputMode="numeric"
+            suffix={texts.kmSuffix}
+            value={values.km}
+            onChange={setField("km")}
+            error={errorText("km")}
+            inputRef={kmRef}
+          />
+        </div>
         <WorkDoneField
           id="service-record-work-done"
           value={values.workDone}
@@ -162,34 +195,33 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
           id="service-record-cost"
           label={texts.costLabel}
           inputMode="decimal"
+          prefix={texts.costPrefix}
           value={values.cost}
           onChange={setField("cost")}
           error={errorText("cost")}
           inputRef={costRef}
         />
-        <div className="service-record-form-page__actions">
+        {saveError ? (
+          <p role="alert" className="window__alert">
+            {texts.saveError}
+          </p>
+        ) : null}
+        <div className="window__actions">
           <Action
             id="service-record-save"
+            variant="primary"
             type="submit"
             pending={pending}
             pendingLabel={texts.saving}
           >
             {texts.save}
           </Action>
-          <Action
-            id="service-record-cancel"
-            onClick={() => {
-              goBack(vehiclePath);
-            }}
-          >
+          <Action id="service-record-cancel" variant="secondary" onClick={close}>
             {texts.cancel}
           </Action>
         </div>
-        <div role="alert" className="service-record-form-page__alert">
-          {saveError ? texts.saveError : null}
-        </div>
       </form>
-    </main>
+    </Window>
   );
 };
 

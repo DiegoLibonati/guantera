@@ -1,16 +1,16 @@
+import { FileQuestion } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 
 import type { JSX } from "react";
 
-import Action from "@/components/Action/Action";
+import StateCard from "@/components/StateCard/StateCard";
 
 import { texts } from "@/constants/texts";
 
 import "@/pages/NotFoundPage/NotFoundPage.css";
 
 const NotFoundPage = (): JSX.Element => {
-  const navigate = useNavigate();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -18,20 +18,19 @@ const NotFoundPage = (): JSX.Element => {
   }, []);
 
   return (
-    <main className="not-found-page">
-      <h1 ref={headingRef} tabIndex={-1} className="not-found-page__title">
-        {texts.notFound}
-      </h1>
-      <div className="not-found-page__actions">
-        <Action
-          id="not-found-back"
-          onClick={() => {
-            void navigate("/", { replace: true });
-          }}
-        >
-          {texts.backToMyVehicles}
-        </Action>
-      </div>
+    <main className="screen not-found-page">
+      <StateCard
+        icon={FileQuestion}
+        title={texts.notFound}
+        text={texts.notFoundText}
+        headingLevel={1}
+        headingRef={headingRef}
+        action={
+          <Link to="/" replace className="action action--primary">
+            {texts.goToMyVehicles}
+          </Link>
+        }
+      />
     </main>
   );
 };

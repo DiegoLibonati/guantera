@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -9,6 +9,7 @@ import type { ServiceRecord, ServiceRecordData, Vehicle } from "@/types/app";
 
 import VehicleService from "@/services/vehicleService";
 
+import { setCoarsePointer } from "@tests/__mocks__/matchMedia.mock";
 import { renderApp } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -28,10 +29,10 @@ const saveError = "No se pudo guardar. Revisá tu conexión e intentá de nuevo.
 
 const renderPage = async (
   initialEntries: string[] = ["/vehiculos/42", "/vehiculos/42/services/nuevo"],
-  heading = "Cargar service"
+  title = "Agregar service"
 ): Promise<RenderResult> => {
   const result = renderApp(initialEntries);
-  await screen.findByRole("heading", { level: 1, name: heading });
+  await screen.findByRole("dialog", { name: title });
   return result;
 };
 
@@ -45,7 +46,11 @@ interface FormValues {
 }
 
 const fillForm = async (user: UserEvent, values: FormValues): Promise<void> => {
-  if (values.date) await user.type(screen.getByLabelText("Fecha"), values.date);
+  if (values.date !== undefined) {
+    const date = screen.getByLabelText("Fecha");
+    await user.clear(date);
+    if (values.date !== "") await user.type(date, values.date);
+  }
   if (values.km) await user.type(screen.getByLabelText("Kilometraje"), values.km);
   if (values.workDone) await user.type(screen.getByLabelText("Qué se hizo"), values.workDone);
   if (values.cost) await user.type(screen.getByLabelText("Costo (opcional)"), values.cost);
@@ -53,6 +58,12 @@ const fillForm = async (user: UserEvent, values: FormValues): Promise<void> => {
 
 const save = async (user: UserEvent): Promise<void> => {
   await user.click(screen.getByRole("button", { name: "Guardar" }));
+};
+
+const expectClosed = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 };
 
 const validValues: FormValues = {
@@ -107,19 +118,38 @@ describe("ServiceRecordFormPage", () => {
     });
 
     describe("rendering", () => {
-      it("should focus the heading on mount", async () => {
+      it("should be a window over the vehicle, with the focus in Fecha (FR-005)", async () => {
         await renderPage();
-        expect(screen.getByRole("heading", { level: 1, name: "Cargar service" })).toHaveFocus();
+        const window = screen.getByRole("dialog", { name: "Agregar service" });
+        expect(
+          within(window).getByRole("heading", { level: 2, name: "Agregar service" })
+        ).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+        expect(screen.getByLabelText("Fecha")).toHaveFocus();
       });
 
-      it("should render the empty fields", async () => {
+      it("should start with the date of today (FR-009)", async () => {
         await renderPage();
         const date = screen.getByLabelText("Fecha");
-        expect(date).toHaveValue("");
+        expect(date).toHaveValue("28/11/2026");
         expect(date).toHaveAccessibleDescription("DD/MM/AAAA");
-        expect(screen.getByLabelText("Kilometraje")).toHaveAttribute("inputmode", "numeric");
+      });
+
+      it("should show km inside Kilometraje and $ inside Costo (RN6)", async () => {
+        await renderPage();
+        const km = screen.getByLabelText("Kilometraje");
+        const cost = screen.getByLabelText("Costo (opcional)");
+        expect(km).toHaveAttribute("inputmode", "numeric");
+        expect(cost).toHaveAttribute("inputmode", "decimal");
+        expect(within(km.parentElement!).getByText("km")).toHaveAttribute("aria-hidden", "true");
+        expect(within(cost.parentElement!).getByText("$")).toHaveAttribute("aria-hidden", "true");
         expect(screen.getByLabelText("Qué se hizo")).toHaveValue("");
-        expect(screen.getByLabelText("Costo (opcional)")).toHaveAttribute("inputmode", "decimal");
+      });
+
+      it("should have Guardar as primary and Cancelar as secondary", async () => {
+        await renderPage();
+        expect(screen.getByRole("button", { name: "Guardar" })).toHaveClass("action--primary");
+        expect(screen.getByRole("button", { name: "Cancelar" })).toHaveClass("action--secondary");
       });
 
       it("should have no accessibility violations", async () => {
@@ -129,16 +159,32 @@ describe("ServiceRecordFormPage", () => {
     });
 
     describe("saving", () => {
-      it("should save with addRecord and show the record in the list", async () => {
+      it("should save with addRecord, close the window and show Service guardado.", async () => {
         await renderPage();
         const user = setupUser();
         await fillForm(user, validValues);
         await save(user);
+        await expectClosed();
         const list = await findList();
         expect(mockedService.addRecord).toHaveBeenCalledWith(42, expect.any(String), validData);
         expect(within(list).getByText("15/03/2026")).toBeInTheDocument();
         expect(within(list).getByText("45.000 km")).toBeInTheDocument();
         expect(within(list).getByText("$ 85.000,00")).toBeInTheDocument();
+        expect(await screen.findByText("Service guardado.")).toBeInTheDocument();
+      });
+
+      it("should save the date of today when it is not changed", async () => {
+        await renderPage();
+        const user = setupUser();
+        await fillForm(user, { km: "45000", workDone: "Cambio de aceite" });
+        await save(user);
+        await expectClosed();
+        expect(mockedService.addRecord).toHaveBeenCalledWith(42, expect.any(String), {
+          date: "2026-11-28",
+          km: 45000,
+          workDone: "Cambio de aceite",
+          costCents: null,
+        });
       });
 
       it("should send costCents null with an empty cost and show the dash", async () => {
@@ -153,16 +199,17 @@ describe("ServiceRecordFormPage", () => {
         });
       });
 
-      it("should use another requestId in another form", async () => {
+      it("should use another requestId in another window", async () => {
         await renderPage();
         const user = setupUser();
         await fillForm(user, validValues);
         await save(user);
-        await user.click(await screen.findByRole("button", { name: "Cargar service" }));
-        await screen.findByRole("heading", { level: 1, name: "Cargar service" });
+        await expectClosed();
+        await user.click(await screen.findByRole("button", { name: "Agregar service" }));
+        await screen.findByRole("dialog", { name: "Agregar service" });
         await fillForm(user, validValues);
         await save(user);
-        await findList();
+        await expectClosed();
         const [first, second] = mockedService.addRecord.mock.calls;
         expect(first?.[1]).not.toBe(second?.[1]);
         expect(within(screen.getByRole("list")).getAllByText("45.000 km")).toHaveLength(2);
@@ -178,12 +225,12 @@ describe("ServiceRecordFormPage", () => {
           expect(screen.getByRole("alert")).toHaveTextContent(saveError);
         });
         await save(user);
-        await findList();
+        await expectClosed();
         const [first, second] = mockedService.addRecord.mock.calls;
         expect(first?.[1]).toBe(second?.[1]);
       });
 
-      it("should call addRecord once with two quick taps while waiting", async () => {
+      it("should save once with two quick taps, saying Guardando… (CL11)", async () => {
         const pending = deferred<ApiResult<ServiceRecord>>();
         mockedService.addRecord.mockReturnValue(pending.promise);
         const { container } = await renderPage();
@@ -203,7 +250,7 @@ describe("ServiceRecordFormPage", () => {
     });
 
     describe("errors", () => {
-      it("should reject a future date", async () => {
+      it("should reject a future date written with a mouse", async () => {
         await renderPage();
         const user = setupUser();
         await fillForm(user, { ...validValues, date: "29/11/2026" });
@@ -227,12 +274,26 @@ describe("ServiceRecordFormPage", () => {
       it("should show the three required messages at once and focus Fecha", async () => {
         await renderPage();
         const user = setupUser();
+        await fillForm(user, { date: "" });
         await save(user);
         expect(screen.getByText("Ingresá la fecha del service.")).toBeInTheDocument();
         expect(screen.getByText("Ingresá el kilometraje.")).toBeInTheDocument();
         expect(screen.getByText("Ingresá qué se hizo.")).toBeInTheDocument();
         expect(screen.getByLabelText("Fecha")).toHaveFocus();
         expect(mockedService.addRecord).not.toHaveBeenCalled();
+      });
+
+      it("should replace the hint of Qué se hizo with its error (CA18)", async () => {
+        await renderPage();
+        expect(screen.getByLabelText("Qué se hizo")).toHaveAccessibleDescription(
+          "Hasta 500 caracteres."
+        );
+        const user = setupUser();
+        await save(user);
+        expect(screen.getByLabelText("Qué se hizo")).toHaveAccessibleDescription(
+          "Ingresá qué se hizo."
+        );
+        expect(screen.queryByText("Hasta 500 caracteres.")).not.toBeInTheDocument();
       });
 
       it("should reject emojis in work done", async () => {
@@ -250,7 +311,7 @@ describe("ServiceRecordFormPage", () => {
         expect(mockedService.addRecord).not.toHaveBeenCalled();
       });
 
-      it("should show saveError and keep the four fields without connection", async () => {
+      it("should show saveError next to Guardar and keep the four fields without connection", async () => {
         mockedService.addRecord.mockResolvedValue(apiNetworkError());
         await renderPage();
         const user = setupUser();
@@ -259,6 +320,7 @@ describe("ServiceRecordFormPage", () => {
         await waitFor(() => {
           expect(screen.getByRole("alert")).toHaveTextContent(saveError);
         });
+        expect(screen.getByRole("dialog")).toContainElement(screen.getByRole("alert"));
         expect(screen.getByLabelText("Fecha")).toHaveValue("15/03/2026");
         expect(screen.getByLabelText("Kilometraje")).toHaveValue("45000");
         expect(screen.getByLabelText("Qué se hizo")).toHaveValue(
@@ -267,7 +329,7 @@ describe("ServiceRecordFormPage", () => {
         expect(screen.getByLabelText("Costo (opcional)")).toHaveValue("85000");
       });
 
-      it("should not show anything in the page with sessionClosed", async () => {
+      it("should not show anything in the window with sessionClosed", async () => {
         mockedService.addRecord.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
         await renderPage();
         const user = setupUser();
@@ -282,59 +344,112 @@ describe("ServiceRecordFormPage", () => {
       it("should have no accessibility violations with errors", async () => {
         const { container } = await renderPage();
         const user = setupUser();
+        await fillForm(user, { date: "" });
         await save(user);
         expect(await axe(container)).toHaveNoViolations();
       });
     });
 
-    describe("back to the vehicle (FR-005, R9)", () => {
-      it("should go to the vehicle when saving after opening the form directly", async () => {
-        await renderPage(["/vehiculos/42/services/nuevo"]);
+    describe("with a mouse (escenario 13 de US6)", () => {
+      it("should save the date typed over the date of today, without a date input", async () => {
+        setCoarsePointer(false);
+        await renderPage();
+        expect(document.querySelector('input[type="date"]')).toBeNull();
         const user = setupUser();
-        await fillForm(user, validValues);
+        const date = screen.getByLabelText("Fecha");
+        await user.clear(date);
+        await user.type(date, "15/03/2026");
+        await fillForm(user, { km: "45000", workDone: "Cambio de aceite y filtro de aceite" });
         await save(user);
-        expect(
-          await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-        ).toBeInTheDocument();
-        expect(screen.queryByRole("heading", { level: 1, name: "Mis vehículos" })).toBeNull();
+        await expectClosed();
+        expect(mockedService.addRecord).toHaveBeenCalledWith(42, expect.any(String), {
+          ...validData,
+          costCents: null,
+        });
+      });
+    });
+
+    describe("touching the screen (RN6, CL19)", () => {
+      beforeEach(() => {
+        setCoarsePointer(true);
       });
 
-      it("should go to the vehicle with Cancelar after opening the form directly", async () => {
-        await renderPage(["/vehiculos/42/services/nuevo"]);
+      it("should use the calendar of the device with the date of today", async () => {
+        await renderPage();
+        const date = screen.getByLabelText("Fecha");
+        expect(date).toHaveAttribute("type", "date");
+        expect(date).toHaveValue("2026-11-28");
+        expect(screen.getByText("28/11/2026")).toBeInTheDocument();
+      });
+
+      it("should not save tomorrow chosen in the calendar", async () => {
+        await renderPage();
         const user = setupUser();
-        await user.click(screen.getByRole("button", { name: "Cancelar" }));
+        fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2026-11-29" } });
+        await fillForm(user, { km: "45000", workDone: "Cambio de aceite" });
+        await save(user);
+        expect(screen.getByText("La fecha no puede ser posterior a hoy.")).toBeInTheDocument();
+        expect(mockedService.addRecord).not.toHaveBeenCalled();
+      });
+
+      it("should not save a date of 1899 chosen in the calendar", async () => {
+        await renderPage();
+        const user = setupUser();
+        fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "1899-12-31" } });
+        await fillForm(user, { km: "45000", workDone: "Cambio de aceite" });
+        await save(user);
         expect(
-          await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
+          screen.getByText("La fecha no es válida. Usá el formato DD/MM/AAAA.")
         ).toBeInTheDocument();
         expect(mockedService.addRecord).not.toHaveBeenCalled();
       });
 
-      it("should go back in the history when it came from Mis vehículos", async () => {
-        await renderPage(["/", "/vehiculos/42/services/nuevo"]);
+      it("should save the date chosen in the calendar", async () => {
+        await renderPage();
         const user = setupUser();
-        await user.click(screen.getByRole("button", { name: "Cancelar" }));
-        expect(
-          await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
-        ).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2026-03-15" } });
+        await fillForm(user, { km: "45000", workDone: "Cambio de aceite y filtro de aceite" });
+        await save(user);
+        await expectClosed();
+        expect(mockedService.addRecord).toHaveBeenCalledWith(42, expect.any(String), {
+          ...validData,
+          costCents: null,
+        });
       });
 
-      it("should not have Volver a Mis vehículos", async () => {
-        await renderPage();
-        expect(
-          screen.queryByRole("button", { name: "Volver a Mis vehículos" })
-        ).not.toBeInTheDocument();
+      it("should have no accessibility violations", async () => {
+        const { container } = await renderPage();
+        expect(await axe(container)).toHaveNoViolations();
       });
     });
 
-    describe("cancel", () => {
-      it("should go back without saving", async () => {
+    describe("closing", () => {
+      it("should go back to the vehicle without saving with Cancelar", async () => {
         await renderPage();
         const user = setupUser();
         await fillForm(user, validValues);
         await user.click(screen.getByRole("button", { name: "Cancelar" }));
-        expect(
-          await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-        ).toBeInTheDocument();
+        await expectClosed();
+        expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+        expect(mockedService.addRecord).not.toHaveBeenCalled();
+      });
+
+      it("should go to the vehicle when saving after opening the window directly", async () => {
+        await renderPage(["/vehiculos/42/services/nuevo"]);
+        const user = setupUser();
+        await fillForm(user, validValues);
+        await save(user);
+        await expectClosed();
+        expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { level: 1, name: "Mis vehículos" })).toBeNull();
+      });
+
+      it("should go to the vehicle with Cancelar after opening the window directly", async () => {
+        await renderPage(["/vehiculos/42/services/nuevo"]);
+        const user = setupUser();
+        await user.click(screen.getByRole("button", { name: "Cancelar" }));
+        await expectClosed();
+        expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
         expect(mockedService.addRecord).not.toHaveBeenCalled();
       });
     });
@@ -354,9 +469,9 @@ describe("ServiceRecordFormPage", () => {
     const renderEdit = (id: string): Promise<RenderResult> =>
       renderPage(editEntries(id), "Editar service");
 
-    it("should show the stored values", async () => {
+    it("should show the stored values with the focus in Fecha", async () => {
       await renderEdit("3");
-      expect(screen.getByRole("heading", { level: 1, name: "Editar service" })).toHaveFocus();
+      expect(screen.getByLabelText("Fecha")).toHaveFocus();
       expect(screen.getByLabelText("Fecha")).toHaveValue("15/03/2026");
       expect(screen.getByLabelText("Kilometraje")).toHaveValue("45.000");
       expect(screen.getByLabelText("Qué se hizo")).toHaveValue("Rotación de cubiertas");
@@ -371,13 +486,14 @@ describe("ServiceRecordFormPage", () => {
       );
     });
 
-    it("should save the change with updateRecord keeping the id", async () => {
+    it("should save the change with updateRecord keeping the id, with Service actualizado.", async () => {
       await renderEdit("3");
       const user = setupUser();
       const km = screen.getByLabelText("Kilometraje");
       await user.clear(km);
       await user.type(km, "46000");
       await save(user);
+      await expectClosed();
       expect(within(await findList()).getByText("46.000 km")).toBeInTheDocument();
       expect(mockedService.updateRecord).toHaveBeenCalledWith(42, 3, {
         date: "2026-03-15",
@@ -385,15 +501,15 @@ describe("ServiceRecordFormPage", () => {
         workDone: "Rotación de cubiertas",
         costCents: 0,
       });
+      expect(await screen.findByText("Service actualizado.")).toBeInTheDocument();
     });
 
     it("should move the record when its date changes", async () => {
       await renderEdit("3");
       const user = setupUser();
-      const date = screen.getByLabelText("Fecha");
-      await user.clear(date);
-      await user.type(date, "01/01/2020");
+      await fillForm(user, { date: "01/01/2020" });
       await save(user);
+      await expectClosed();
       const items = within(await findList()).getAllByRole("listitem");
       expect(items.at(-1)).toHaveTextContent("01/01/2020");
       expect(items.at(-1)).toHaveTextContent("Rotación de cubiertas");
@@ -404,9 +520,8 @@ describe("ServiceRecordFormPage", () => {
       const user = setupUser();
       await user.clear(screen.getByLabelText("Kilometraje"));
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-      ).toBeInTheDocument();
+      await expectClosed();
+      expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
       expect(mockedService.updateRecord).not.toHaveBeenCalled();
     });
 
@@ -425,36 +540,32 @@ describe("ServiceRecordFormPage", () => {
     });
 
     it.each(["999999", "abc"])(
-      "should show L8 for /vehiculos/42/services/%s/editar without data of the vehicle (R11)",
+      "should show the not found state inside the window for service %s",
       async (id) => {
-        renderApp(editEntries(id));
+        const { container } = await renderEdit(id);
+        const window = screen.getByRole("dialog", { name: "Editar service" });
         expect(
-          await screen.findByRole("heading", { level: 1, name: "No encontramos lo que buscás." })
-        ).toHaveFocus();
-        expect(screen.queryByText("AB 123 CD")).not.toBeInTheDocument();
-        expect(screen.queryByText("Rotación de cubiertas")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Volver a Mis vehículos" })).toBeInTheDocument();
+          within(window).getByRole("heading", { level: 2, name: "No encontramos lo que buscás." })
+        ).toBeInTheDocument();
+        expect(within(window).getByText("Puede que se haya eliminado.")).toBeInTheDocument();
+        const link = within(window).getByRole("link", { name: "Ir a Mis vehículos" });
+        expect(link).toHaveAttribute("href", "/");
+        expect(link).toHaveClass("action", "action--primary");
+        expect(within(window).queryByLabelText("Fecha")).not.toBeInTheDocument();
+        expect(await axe(container)).toHaveNoViolations();
       }
     );
 
     it.each(["Guardar", "Cancelar"])(
-      "should go to the vehicle with %s after opening the form directly",
+      "should go to the vehicle with %s after opening the window directly",
       async (button) => {
         await renderPage(["/vehiculos/42/services/3/editar"], "Editar service");
         const user = setupUser();
         await user.click(screen.getByRole("button", { name: button }));
-        expect(
-          await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
-        ).toBeInTheDocument();
+        await expectClosed();
+        expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
       }
     );
-
-    it("should not have Volver a Mis vehículos", async () => {
-      await renderEdit("3");
-      expect(
-        screen.queryByRole("button", { name: "Volver a Mis vehículos" })
-      ).not.toBeInTheDocument();
-    });
 
     it("should have no accessibility violations", async () => {
       const { container } = await renderEdit("2");
@@ -462,40 +573,41 @@ describe("ServiceRecordFormPage", () => {
     });
   });
 
-  describe("changes from another device (RN5)", () => {
-    it("should go to the vehicle with serviceDeletedElsewhere and without that service", async () => {
+  describe("changes from another device (CL24)", () => {
+    it("should close the window with serviceDeletedElsewhere and without that service", async () => {
       mockVehicle(createMockVehicle());
       mockedService.updateRecord.mockResolvedValue(apiHttpError(404, { code: "serviceNotFound" }));
-      await renderPage(["/", "/vehiculos/42/services/3/editar"], "Editar service");
+      await renderPage(["/", "/vehiculos/42", "/vehiculos/42/services/3/editar"], "Editar service");
       await save(setupUser());
-      expect(
-        await screen.findByText("Este service fue eliminado desde otro dispositivo.")
-      ).toBeInTheDocument();
+      await expectClosed();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Este service fue eliminado desde otro dispositivo."
+      );
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
       expect(screen.queryByText("Rotación de cubiertas")).not.toBeInTheDocument();
     });
 
     it.each([
-      ["new", ["/vehiculos/42", "/vehiculos/42/services/nuevo"], "Cargar service"],
+      ["new", ["/vehiculos/42", "/vehiculos/42/services/nuevo"], "Agregar service"],
       ["edit", ["/vehiculos/42", "/vehiculos/42/services/3/editar"], "Editar service"],
     ])(
       "should go to Mis vehículos with vehicleDeletedElsewhere in %s mode",
-      async (_mode, entries, heading) => {
+      async (_mode, entries, title) => {
         mockVehicle(createMockVehicle());
         mockedService.addRecord.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
         mockedService.updateRecord.mockResolvedValue(
           apiHttpError(404, { code: "vehicleNotFound" })
         );
-        await renderPage(entries, heading);
+        await renderPage(entries, title);
         const user = setupUser();
-        if (heading === "Cargar service") await fillForm(user, validValues);
+        if (title === "Agregar service") await fillForm(user, validValues);
         await save(user);
         expect(
-          await screen.findByText("Este vehículo fue eliminado desde otro dispositivo.")
-        ).toHaveAttribute("role", "alert");
-        expect(
-          screen.getByRole("heading", { level: 1, name: "Mis vehículos" })
+          await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
         ).toBeInTheDocument();
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "Este vehículo fue eliminado desde otro dispositivo."
+        );
       }
     );
   });

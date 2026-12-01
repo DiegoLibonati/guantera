@@ -1,11 +1,14 @@
+import { WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import type { JSX } from "react";
 import type { FieldErrorKey, RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AuthCard from "@/components/AuthCard/AuthCard";
 import PasswordField from "@/components/PasswordField/PasswordField";
+import StateCard from "@/components/StateCard/StateCard";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 
@@ -34,8 +37,8 @@ const NewPasswordPage = (): JSX.Element => {
   const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+    if (status !== "checking") headingRef.current?.focus();
+  }, [status]);
 
   const check = useCallback(async (): Promise<void> => {
     setStatus("checking");
@@ -90,69 +93,31 @@ const NewPasswordPage = (): JSX.Element => {
     setSaveError(true);
   };
 
-  return (
-    <main className="new-password-page">
-      <h1 ref={headingRef} tabIndex={-1} className="new-password-page__title">
-        {texts.newPasswordTitle}
-      </h1>
-      <p role="status">{status === "checking" ? texts.loading : null}</p>
-      {status === "form" ? (
-        <form
-          noValidate
-          className="new-password-page__form"
-          onSubmit={(event) => {
-            void handleSubmit(event);
-          }}
-        >
-          <PasswordField
-            id="new-password"
-            label={texts.newPasswordLabel}
-            value={password}
-            onChange={setPassword}
-            autoComplete="new-password"
-            hint={texts.passwordHint}
-            error={error ? texts[error] : undefined}
-            inputRef={passwordRef}
-          />
-          <div className="new-password-page__actions">
+  if (status === "checking") return <AuthCard title={texts.newPasswordTitle} loading />;
+
+  if (status === "expired") {
+    return (
+      <AuthCard title={texts.linkExpiredTitle} headingRef={headingRef}>
+        <p className="new-password-page__text">{texts.resetLinkExpired}</p>
+        <div className="new-password-page__actions">
+          <Link to="/recuperar-contrasena" replace className="action action--primary">
+            {texts.requestNewLink}
+          </Link>
+        </div>
+      </AuthCard>
+    );
+  }
+
+  if (status === "checkError") {
+    return (
+      <AuthCard title={texts.newPasswordTitle} headingRef={headingRef}>
+        <StateCard
+          icon={WifiOff}
+          title={texts.loadErrorTitle}
+          text={texts.loadErrorText}
+          action={
             <Action
-              id="new-password-save"
-              type="submit"
-              pending={pending}
-              pendingLabel={texts.saving}
-            >
-              {texts.save}
-            </Action>
-          </div>
-          <div role="alert" className="new-password-page__alert">
-            {saveError ? texts.saveError : null}
-          </div>
-        </form>
-      ) : null}
-      {status === "expired" ? (
-        <>
-          <p role="alert" className="new-password-page__alert">
-            {texts.linkExpired}
-          </p>
-          <div className="new-password-page__actions">
-            <Action
-              id="new-password-request-another"
-              onClick={() => {
-                void navigate("/recuperar-contrasena", { replace: true });
-              }}
-            >
-              {texts.requestAnotherLink}
-            </Action>
-          </div>
-        </>
-      ) : null}
-      {status === "checkError" ? (
-        <>
-          <p role="alert" className="new-password-page__alert">
-            {texts.loadError}
-          </p>
-          <div className="new-password-page__actions">
-            <Action
+              variant="secondary"
               id="new-password-retry"
               onClick={() => {
                 void check();
@@ -160,10 +125,47 @@ const NewPasswordPage = (): JSX.Element => {
             >
               {texts.retry}
             </Action>
-          </div>
-        </>
-      ) : null}
-    </main>
+          }
+        />
+      </AuthCard>
+    );
+  }
+
+  return (
+    <AuthCard title={texts.newPasswordTitle} headingRef={headingRef}>
+      <form
+        noValidate
+        className="new-password-page__form"
+        onSubmit={(event) => {
+          void handleSubmit(event);
+        }}
+      >
+        <PasswordField
+          id="new-password"
+          label={texts.newPasswordLabel}
+          value={password}
+          onChange={setPassword}
+          autoComplete="new-password"
+          hint={texts.passwordHint}
+          error={error ? texts[error] : undefined}
+          inputRef={passwordRef}
+        />
+        <div className="new-password-page__actions">
+          <Action
+            variant="primary"
+            id="new-password-save"
+            type="submit"
+            pending={pending}
+            pendingLabel={texts.saving}
+          >
+            {texts.savePassword}
+          </Action>
+        </div>
+        <div role="alert" className="new-password-page__alert live-region">
+          {saveError ? texts.saveError : null}
+        </div>
+      </form>
+    </AuthCard>
   );
 };
 

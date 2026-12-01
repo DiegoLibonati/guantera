@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { FieldErrorKey, RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AuthCard from "@/components/AuthCard/AuthCard";
 import PasswordField from "@/components/PasswordField/PasswordField";
 import TextField from "@/components/TextField/TextField";
 
@@ -100,10 +101,7 @@ const LoginPage = (): JSX.Element => {
   };
 
   return (
-    <main className="login-page">
-      <h1 ref={headingRef} tabIndex={-1} className="login-page__title">
-        {texts.loginTitle}
-      </h1>
+    <AuthCard title={texts.loginTitle} headingRef={headingRef}>
       {notice === "sessionClosed" ? (
         <p role="alert" className="login-page__notice login-page__notice--error">
           {texts.sessionClosed}
@@ -144,11 +142,17 @@ const LoginPage = (): JSX.Element => {
           inputRef={passwordRef}
         />
         <div className="login-page__actions">
-          <Action id="login-submit" type="submit" pending={pending} pendingLabel={texts.signingIn}>
+          <Action
+            variant="primary"
+            id="login-submit"
+            type="submit"
+            pending={pending}
+            pendingLabel={texts.signingIn}
+          >
             {texts.login}
           </Action>
         </div>
-        <div role="alert" className="login-page__alert">
+        <div role="alert" className="login-page__alert live-region">
           {alert ? texts[alert] : null}
         </div>
       </form>
@@ -156,7 +160,7 @@ const LoginPage = (): JSX.Element => {
         <Link to="/crear-cuenta">{texts.createAccountLink}</Link>
         <Link to="/recuperar-contrasena">{texts.forgotPasswordLink}</Link>
       </div>
-    </main>
+    </AuthCard>
   );
 };
 
