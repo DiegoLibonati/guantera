@@ -200,7 +200,7 @@ Todo lo de v1 a v4 se mantiene igual, salvo lo de esta tabla.
 - **FR-002** _(RF2)_: La pantalla de un vehículo debe mostrar como máximo 10 services por página, según RN2 y RN3.
 - **FR-003** _(RF3)_: Cuando una lista tiene más de una página, se debe ver el paginador de RN1 debajo de la lista. Con una sola página, o sin nada que mostrar, no se ve.
 - **FR-004** _(RF4)_: Las dos listas deben usar el mismo paginador, con el mismo aspecto y el mismo comportamiento (RN1, RN4, RN6 y RN7). Si una spec futura pagina otra lista, usa este mismo paginador.
-- **FR-005**: Cada página se debe pedir al mostrarla y debe mostrar la lista como está en ese momento (RN7, CL5). Lo que tarda en aparecer la primera página no debe depender de cuántos vehículos o services haya en total (RN8).
+- **FR-005**: Cada página se debe pedir al mostrarla, debe mostrar la lista como está en ese momento (RN7, CL5) y debe traer solo los vehículos o services de esa página, nunca la lista entera. Los tiempos están en FR-014.
 
 **Búsqueda y filtro**
 
@@ -353,6 +353,7 @@ Siguen vigentes todos los textos de v1 a v4. v5 suma estos:
 - Siguen valiendo los supuestos de v1 a v4: navegadores, celular de referencia con datos móviles 4G, conexión a internet necesaria para usar Guantera, quien recibe la libreta, servicio de envío de emails y sistema visual de v4.
 - v5 no pide ni guarda ningún dato nuevo (principio 5 de la constitución). La página que se ve no se guarda en ningún lado.
 - La búsqueda y el filtro encuentran exactamente lo mismo que en v4 (RN13 a RN15 de v4). Solo cambia que buscan entre todos los services aunque la lista se vea de a páginas.
+- La búsqueda admite hasta 500 caracteres, los mismos que "Qué se hizo" (CL8 de v1): el campo no deja escribir más.
 - Las tarjetas grises son las 3 de RN9 de v4, con la forma de la tarjeta de cada lista, también al cambiar de página.
 - La pausa de unos 300 milisegundos de la búsqueda (RN7) es corta para que los resultados se sientan inmediatos y larga para no pedir una página por cada letra.
 - El máximo de 20 vehículos se controla con el total de la cuenta que llegó con la última página (RN7), no con los vehículos que muestra la página: con 20 vehículos, "Agregar vehículo" muestra "Llegaste al máximo de 20 vehículos." también desde la página 1, que muestra 12 (RN1 de v3, FR-016 de v4).

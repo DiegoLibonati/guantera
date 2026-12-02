@@ -31,7 +31,7 @@ La distancia del paginador a la línea del final de la pantalla sigue siendo `--
 
 ### `PagedList`
 
-`components/PagedList/` (nuevo). Es lo que comparten las dos listas (FR-004). Props: `page`, `pageCount`, `busy`, `onPageChange(page)` y `children`, que es lo que va en lugar de la lista: las tarjetas, las tarjetas grises, "No se pudo cargar.", "Sin resultados" o el estado vacío.
+`components/PagedList/` (nuevo). Es lo que comparten las dos listas (FR-004). Props: `page`, `pageCount`, `busy`, `onPageChange(page)`, `contentRef` (opcional, para que la pantalla pase el foco a `paged-list__content` desde Reintentar) y `children`, que es lo que va en lugar de la lista: las tarjetas, las tarjetas grises, "No se pudo cargar.", "Sin resultados" o el estado vacío.
 
 ```html
 <div class="paged-list">                                  <!-- columna con gap: var(--paginator-gap) -->
@@ -117,7 +117,7 @@ Mientras `recordsStatus` es `loading`, todo lo que no está dentro de `PagedList
 **Búsqueda y filtro** (research R10):
 
 - `query` y `year` (texto del `<select>`) son estado de `VehiclePage`, como en v4.
-- **Escribir**: cambia `query` y, 300 ms después de la última letra, si cambiaron las palabras (`searchTerms.toSearchTerms`), llama a `searchRecords(query, año)`. No mueve el foco ni la pantalla.
+- **Escribir**: cambia `query` y, 300 ms después de la última letra, si las palabras (`searchTerms.toSearchTerms`) son distintas de las de la última búsqueda que pidió la pantalla, llama a `searchRecords(query, año)`. Elegir un año y "Limpiar filtros" también actualizan esas palabras. No mueve el foco ni la pantalla.
 - **Elegir un año**: cancela la pausa y llama enseguida.
 - **"Limpiar filtros"**: vacía los dos, cancela la pausa, llama enseguida y pasa el foco a la búsqueda.
 - **Cuando llega una página**: el `<select>` toma `vehicle.year` (`""` si es `null`), así vuelve solo a "Todos los años" si el año se quedó sin services (CL10, CL16).
@@ -139,8 +139,9 @@ Mientras `recordsStatus` es `loading`, todo lo que no está dentro de `PagedList
   | `serviceNotFound`        | La ventana con "Página no encontrada" (v4)                                                                  |
   | `vehicleNotFound`        | "Mis vehículos" con `vehicleDeletedElsewhere`                                                               |
   | Sin conexión             | La ventana con `StateCard` "No se pudo cargar.", "Revisá tu conexión." y Reintentar (`record-retry`)        |
+  | Reintentar               | La ventana sigue abierta; el botón pasa a "Cargando…" con `aria-disabled` hasta que llega el service        |
 
-- **Corregir patente, Agregar vehículo, Eliminar tu cuenta**: sin cambios. Al cerrarlas, la página sigue igual (RN4).
+- **Corregir patente, Agregar vehículo, Eliminar tu cuenta**: sin cambios, salvo que "Agregar vehículo" sabe que se llegó al máximo por `vehicleList.vehicleCount` y no por los vehículos de la página (Assumptions de la spec). Al cerrarlas, la página sigue igual (RN4).
 
 ## Textos
 

@@ -30,7 +30,7 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 ## R1. Dónde se pagina y cómo se piden las páginas (FR-005, RN7, CL5)
 
 - **Decisión**: el server arma cada página. "Mis vehículos" pide 12 vehículos con `LIMIT 12 OFFSET (página − 1) × 12`, y la pantalla del vehículo pide 10 services con `LIMIT 10 OFFSET (página − 1) × 10`. Cada endpoint devuelve, en la misma sentencia, todo lo que la pantalla necesita para no contradecirse (RN7): la página aplicada, la cantidad de páginas y los totales. Cada cambio de página, búsqueda o filtro hace un pedido nuevo, también en "Mis vehículos" (aclaración del 2026-12-01).
-- **Por qué**: FR-005 pide que la primera página no dependa del total. Con 1.000 services, traer todo para mostrar 10 es lo que v5 viene a sacar. `OFFSET` es lo único que da "Página X de Y" y RN6 (mostrar la última página que exista) sin estado extra: la página 3 es siempre "los services 21 a 30 como están ahora" (CL5).
+- **Por qué**: FR-005 pide traer solo la página que se muestra. Con 1.000 services, traer todo para mostrar 10 es lo que v5 viene a sacar. `OFFSET` es lo único que da "Página X de Y" y RN6 (mostrar la última página que exista) sin estado extra: la página 3 es siempre "los services 21 a 30 como están ahora" (CL5).
 - **Alternativas descartadas**:
   - **Paginación por cursor** (`WHERE (date, km, id) < (...)`): no sabe en qué número de página está ni salta a la última que existe (RN6), y "Anterior" necesita otro cursor. `OFFSET` sobre unos miles de filas de un vehículo cuesta lo mismo con el índice de R5.
   - **Traer todo y paginar en el client**: no cumple FR-005 ni la aclaración del dueño sobre "Mis vehículos".
@@ -53,7 +53,7 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 
 - **Decisión**:
   - El client manda lo que se escribió (`query`), sin tocarlo. El server lo convierte en palabras con `searchHelper.toSearchTerms` (`server/src/helpers/search.helper.ts`), copia de `normalizeSearchText` y `toSearchTerms` del client: NFD, sin marcas `\p{M}`, minúsculas y separado por espacios. Es la convención de validación repetida, sin paquete compartido.
-  - "Qué se hizo" se normaliza en la misma sentencia con `lower(regexp_replace(normalize(work_done, NFD), '[̀-ͯ]', '', 'g') COLLATE "pg_c_utf8")`, y cada palabra tiene que aparecer con `strpos(…) > 0`. Las palabras viajan como `text[]` en un parámetro, nunca dentro del SQL. `strpos` no necesita escapar `%` ni `_`, como `LIKE`.
+  - "Qué se hizo" se normaliza en la misma sentencia con `lower(regexp_replace(normalize(work_done, NFD), '[̀-ͯ]', '', 'g') COLLATE "pg_c_utf8")`, y cada palabra tiene que aparecer con `strpos(…) > 0`. Las palabras viajan como `text[]` en un parámetro, nunca dentro del SQL. `strpos` no necesita escapar `%` ni `_`, como `LIKE`. La expresión está una sola vez, en `WORK_DONE_SEARCH_SQL` (`server/src/constants/vars.constant.ts`), así el DAO y el test de paridad usan la misma.
   - El año se filtra por rango de fechas (`date >= make_date(año, 1, 1) AND date < make_date(año + 1, 1, 1)`), que aprovecha el índice de R5.
   - `query` admite hasta 500 caracteres, los mismos de "Qué se hizo", y el campo de búsqueda los limita con `maxLength`. Una búsqueda más larga no puede encontrar nada distinto en textos de 500.
 - **Por qué es igual a v4**: "Qué se hizo" solo admite los caracteres de RN4 de v1 (`supported_characters.constant.ts`). En ese juego, NFD solo produce marcas de U+0300 a U+036F, y `pg_c_utf8` (colación del proveedor `builtin` de PostgreSQL 17 y 18) pasa a minúsculas con las tablas de Unicode, como `toLowerCase` y sin depender del idioma con el que se creó la base. Un test del server pasa cada carácter admitido, y textos de ejemplo, por la sentencia y por `searchHelper.normalizeSearchText`, y exige el mismo resultado (R15).
@@ -84,8 +84,8 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 ## R6. Estado del client (FR-007, FR-009, RN4, RN7, CL5, CL14)
 
 - **Decisión**:
-  - **`GuanteraProvider`** guarda la lista de "Mis vehículos" (`vehicleList`: página, cantidad de páginas, total y vehículos), la pantalla del vehículo (`vehicle`: la respuesta de `services/search`), la búsqueda que produjo esa respuesta (`recordsQuery`) y el estado de la lista de services (`recordsStatus`: `ready`, `loading` o `error`). La última vista pedida (`{ page, query, year }`) queda en una ref, para reintentar y para volver a pedirla después de guardar (R7).
-  - **Carreras**: cada pedido de services lleva un número. Cuando llega, si ya se pidió otro, se descarta. Así, escribir rápido, elegir un año mientras carga o guardar mientras se busca nunca muestran una respuesta vieja.
+  - **`GuanteraProvider`** guarda la lista de "Mis vehículos" (`vehicleList`: página, cantidad de páginas, total y vehículos), la pantalla del vehículo (`vehicle`: la respuesta de `services/search`), la búsqueda que produjo esa respuesta (`recordsQuery`) y el estado de la lista de services (`recordsStatus`: `ready`, `loading` o `error`). La última vista pedida (`{ page, query, year }`) queda en una ref, para reintentar. Después de guardar o eliminar se pide la vista que se ve (R7).
+  - **Carreras**: cada pedido de services lleva un número, y cada pedido de "Mis vehículos", el suyo. Cuando llega, si ya se pidió otro, se descarta. Así, escribir rápido, elegir un año mientras carga o guardar mientras se busca nunca muestran una respuesta vieja.
   - **Dónde vive cada cosa**: el número de página que se ve sale de la respuesta (`vehicle.page`, `vehicleList.page`). El texto de la búsqueda y el año elegido están en `VehiclePage`, como en v4. Ninguno va en la dirección (RN4, CL8): Atrás sale de la pantalla y actualizar vuelve a la 1.
   - **"Mis vehículos"**: `MyVehiclesPage` sigue con su estado de carga propio. Ninguna ventana de esa pantalla cambia la lista sin salir de ella, así que no hace falta más.
   - **Ventanas**: son rutas hijas, así que la pantalla de abajo no se vuelve a montar al abrirlas o cerrarlas, y la página no cambia (RN4).
@@ -95,7 +95,8 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 
 ## R7. Después de guardar o eliminar (RN5, CL7, CL17)
 
-- **Decisión**: `addRecord`, `updateRecord` y `deleteRecord` hacen el cambio y, si sale bien, vuelven a pedir la última vista con `services/search`, sin pasar a tarjetas grises. Recién cuando llega la página, actualizan la pantalla y devuelven `ok`. Mientras tanto, la ventana o la confirmación sigue con "Guardando…" o "Eliminando…". Después se cierra y aparece el aviso.
+- **Decisión**: `addRecord`, `updateRecord` y `deleteRecord` hacen el cambio y, si sale bien, vuelven a pedir la vista que se ve (`vehicle.page`, `recordsQuery` y `vehicle.year`) con `services/search`, sin pasar a tarjetas grises. Recién cuando llega la página, actualizan la pantalla y devuelven `ok`. Mientras tanto, la ventana o la confirmación sigue con "Guardando…" o "Eliminando…". Después se cierra y aparece el aviso.
+  - **La que se ve, no la última pedida**: cuando el server corrigió la página (RN6) o el año (CL10), la última vista pedida ya no es la que se ve. Pedirla otra vez movería la pantalla: con 31 services, después de eliminar el único de la página 4 se ve la 3, y al agregar uno se volvería a la 4 (RN5).
   - **Sin conexión**, en el cambio o en la página: "No se pudo guardar. Revisá tu conexión e intentá de nuevo." y ningún aviso, como en v4 (RN5). Reintentar no duplica nada: el alta repite su `requestId` (v2), y editar y eliminar dan lo mismo dos veces.
   - **`serviceNotFound` al editar**: vuelve a pedir la página antes de cerrar con "Este service fue eliminado desde otro dispositivo.", así la lista ya no lo muestra.
   - **Corregir la patente** cambia solo la patente en pantalla, como en v4: RN5 no pide volver a traer la página.
@@ -125,7 +126,7 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 
 ## R10. Búsqueda mientras se escribe (RN7, CL15)
 
-- **Decisión**: el campo se actualiza con cada letra. El pedido sale 300 ms después de la última letra (`SEARCH_DEBOUNCE_MS`), y solo si cambiaron las palabras: un espacio de más no pide nada. Elegir un año o tocar "Limpiar filtros" cancela la pausa pendiente y pide enseguida. Todos piden la página 1 (RN4). Buscar no mueve el foco ni la pantalla. Las respuestas viejas se descartan (R6).
+- **Decisión**: el campo se actualiza con cada letra. El pedido sale 300 ms después de la última letra (`SEARCH_DEBOUNCE_MS`), y solo si cambiaron las palabras respecto de la última búsqueda que pidió la pantalla, que se actualiza con la pausa, al elegir un año y al tocar "Limpiar filtros": un espacio de más no pide nada. Elegir un año o tocar "Limpiar filtros" cancela la pausa pendiente y pide enseguida. Todos piden la página 1 (RN4). Buscar no mueve el foco ni la pantalla. Las respuestas viejas se descartan (R6).
 - **Alternativa descartada**: cancelar los pedidos en curso con `AbortController`. Obliga a cambiar `apiService` y no ahorra casi nada: con la pausa, los pedidos son pocos y cortos.
 
 ## R11. "Editar service" fuera de la página que se ve (CL13, CL22 de v4)
@@ -135,7 +136,7 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
   - Si llega, se abre con los datos del service (CL13).
   - `serviceNotFound`: "Página no encontrada", como en v4.
   - `vehicleNotFound`: "Mis vehículos" con "Este vehículo fue eliminado desde otro dispositivo.".
-  - Sin conexión: la ventana se abre con "No se pudo cargar.", "Revisá tu conexión." y Reintentar (RN9 de v4).
+  - Sin conexión: la ventana se abre con "No se pudo cargar.", "Revisá tu conexión." y Reintentar (RN9 de v4). Reintentar deja la ventana abierta, con el botón en "Cargando…", hasta que llega el service.
 - **Alternativa descartada**: pedir el vehículo completo para encontrar un service: con 1.000 services, trae 1.000 para mostrar uno.
 
 ## R12. Privacidad de la búsqueda (FR-015)

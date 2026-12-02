@@ -124,7 +124,7 @@ Sin cambios. Ahora lo usa solo "Descargar libreta" (FR-008): la pantalla del veh
 
 ## Escrituras
 
-Sin cambios: `POST`, `PATCH` y `DELETE` de vehículos, y `POST`, `PUT` y `DELETE` de services, responden como en v4. Después de un cambio en un service, el client pide `services/search` con la misma vista (research R7).
+Sin cambios: `POST`, `PATCH` y `DELETE` de vehículos, y `POST`, `PUT` y `DELETE` de services, responden como en v4. Después de un cambio en un service, el client pide `services/search` con la vista que se ve (research R7).
 
 ## Consultas por endpoint
 

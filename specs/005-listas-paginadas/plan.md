@@ -22,7 +22,7 @@ v5 muestra "Mis vehículos" de a 12 y los services de cada vehículo de a 10, co
 - **Orden e índice**: el server ordena como RN6 de v1, con un índice nuevo en ese orden. Es la única migración, y no agrega datos (R5).
 - **Client**:
   - `GuanteraProvider` guarda la página que se ve y la última vista pedida, y descarta las respuestas viejas (R6).
-  - Guardar y eliminar vuelven a pedir la vista antes de cerrar la ventana (R7).
+  - Guardar y eliminar vuelven a pedir la vista que se ve antes de cerrar la ventana (R7).
   - `Paginator` y `PagedList` son comunes a las dos listas: disposición, foco, desplazamiento y anuncios (R8, R9).
   - La búsqueda espera 300 ms sin escribir (R10).
 - **Campo Email**: pasa a ser de texto con el teclado de email, por decisión del dueño al planificar (R14).
@@ -58,7 +58,7 @@ v5 muestra "Mis vehículos" de a 12 y los services de cada vehículo de a 10, co
 **Constraints**:
 
 - Sin N+1 y una cantidad fija de sentencias por endpoint: una por lectura (CLAUDE.md).
-- Cada página se pide al mostrarla, y la primera no depende del total (FR-005).
+- Cada página se pide al mostrarla y trae solo esa página (FR-005).
 - Lo que se escribe en la búsqueda no queda en ningún registro (FR-015).
 - La búsqueda encuentra exactamente lo mismo que en v4 (RN13–RN15 de v4).
 - La página no va en la dirección ni en el historial (RN4).
@@ -72,7 +72,7 @@ v5 muestra "Mis vehículos" de a 12 y los services de cada vehículo de a 10, co
 - **Client**:
   - Componentes: 2 nuevos (`Paginator`, `PagedList`) y 2 que cambian (`ServiceRecordFilters`, `TextField`).
   - Helpers: 1 nuevo (`searchTerms`) que reemplaza a `filterServiceRecords`, y una función que se borra (`sortServiceRecordsForList`).
-  - Pantallas que cambian: 6 (`MyVehiclesPage`, `VehiclePage`, `ServiceRecordFormPage` y las tres del Email).
+  - Pantallas que cambian: 7 (`MyVehiclesPage`, `AddVehiclePage`, `VehiclePage`, `ServiceRecordFormPage` y las tres del Email).
   - Además: `GuanteraProvider`, `VehicleRoute`, `vehicleService`, tipos, textos, constantes y `global.css`.
 - **Server**:
   - 1 migración.
@@ -144,6 +144,7 @@ Solo lo que cambia. El resto queda como en el [plan de v4](../004-diseno-busqued
 │   │   │   └── TextField/                      # inputMode "email"
 │   │   ├── pages/
 │   │   │   ├── MyVehiclesPage/                 # PagedList, vehicleList, máximo con vehicleCount
+│   │   │   ├── AddVehiclePage/                 # Máximo de 20 con vehicleCount
 │   │   │   ├── VehiclePage/                    # PagedList, búsqueda con pausa, año aplicado, datos de la respuesta
 │   │   │   ├── ServiceRecordFormPage/          # Pide el service si no está en la página (CL13)
 │   │   │   └── LoginPage/  SignupPage/  RecoverPasswordPage/   # Campo Email (R14)
@@ -163,9 +164,9 @@ Solo lo que cambia. El resto queda como en el [plan de v4](../004-diseno-busqued
     ├── src/daos/vehicle.dao.ts  service_record.dao.ts   # findMe(page), search, findById
     ├── src/schemas/me.schema.ts  service_record.schema.ts
     ├── src/helpers/search.helper.ts            # Nuevo (copia de searchTerms del client)
-    ├── src/constants/vars.constant.ts          # Tamaños de página y límites de la búsqueda
+    ├── src/constants/vars.constant.ts          # Tamaños de página, límites de la búsqueda y WORK_DONE_SEARCH_SQL
     ├── src/types/app.ts                        # Me, VehicleRecordsPage, ServiceSearch
-    ├── __tests__/routes/  helpers/             # me, service_record (search y get), search.helper, paridad
+    ├── __tests__/routes/  helpers/             # me, service_search (nuevo), service_record (get), search.helper con la paridad
     └── load/seed.ts  load-test.js              # Perfil de research R13
 ```
 
@@ -186,18 +187,19 @@ El detalle va en `tasks.md` (`/speckit-tasks`). Cada fase termina con los tests 
    - `POST /api/vehicles/:vehicleId/services/search`, con el test de paridad de la normalización y el del registro sin el texto buscado;
    - `GET /api/vehicles/:vehicleId/services/:serviceId`;
    - `seed.ts` y `load-test.js` con el perfil de R13.
-3. **Componentes**: `Paginator` y `PagedList`, con jest-axe; `ServiceRecordFilters` y `TextField` con sus cambios.
+3. **Componentes**: `Paginator` y `PagedList`, con jest-axe. `ServiceRecordFilters` cambia en la fase 4 y `TextField` en la 8, junto con las pantallas que los usan, así el type-check pasa al final de cada fase.
 4. **User Stories 1 y 2 (P1)**:
    - `vehicleService` y `GuanteraProvider` con `VehicleRecordsPage`, `changeRecordsPage`, `searchRecords`, `retryRecords` y el número de pedido;
+   - `addRecord`, `updateRecord` y `deleteRecord` vuelven a pedir la vista que se ve antes de devolver (research R7), porque con la lista de a páginas ya no se puede corregir la lista en el client como en v4;
    - `VehicleRoute` con la página 1;
-   - `VehiclePage` con `PagedList`, los valores de FR-007 tomados de la respuesta, la pausa de 300 ms, el año aplicado y la libreta sin cambios;
+   - `ServiceRecordFilters` con años numéricos y `maxLength`; `VehiclePage` con `PagedList`, los valores de FR-007 tomados de la respuesta, la pausa de 300 ms, el año aplicado y la libreta sin cambios;
    - la ventana de editar que pide su service (CL13).
    
    Es el producto mínimo de v5.
-5. **User Story 3 (P2)**: `vehicleList` y `showVehiclesPage` en el provider; `MyVehiclesPage` con `PagedList`, el botón que no se va al cambiar de página y el máximo de 20 con `vehicleCount`.
-6. **User Story 4 (P2)**: `addRecord`, `updateRecord` y `deleteRecord` vuelven a pedir la vista antes de devolver; `serviceNotFound` también; el error sin conexión en el cambio o en la página (research R7).
+5. **User Story 3 (P2)**: `vehicleList` y `showVehiclesPage` (con su propio número de pedido) en el provider; `MyVehiclesPage` con `PagedList` y el botón que no se va al cambiar de página; el máximo de 20 con `vehicleCount` en `MyVehiclesPage` y en `AddVehiclePage`.
+6. **User Story 4 (P2)**: los escenarios de US4 sobre la página al día que deja la fase 4; `serviceNotFound` también vuelve a pedir la vista que se ve, y se suma el error sin conexión al pedir la página después del cambio (research R7).
 7. **User Story 5 (P3)**: "No se pudo cargar." dentro de la lista con Reintentar de la misma página, CL9, CL14 y CL16, y los casos de dos dispositivos con los tests del provider.
-8. **Campo Email** (research R14): las tres pantallas sin sesión, con jest-axe sin excepciones.
+8. **Campo Email** (research R14): `TextField` con `inputMode="email"` y las tres pantallas sin sesión, con jest-axe sin excepciones.
 9. **Polish y cierre**:
    1. Lint, type-check, cobertura de 70 % o más y build en los dos paquetes, y la imagen de producción. `nplus1 scan` otra vez (T069). Un recorrido de un agente en Chrome de escritorio con lo que se pueda probar ahí: las dos listas a 320, 800 y 1280 px, "Slow 4G" y "Offline", y la cuenta `v4-agente@guantera.test` con AF 999 AA.
    2. README: el proxy del servidor no tiene que anotar cuerpos (FR-015), y el perfil nuevo de la prueba de carga.
@@ -206,7 +208,7 @@ El detalle va en `tasks.md` (`/speckit-tasks`). Cada fase termina con los tests 
       - `[005]` Listas paginadas en el server: `GET /api/me?page=N` (12 vehículos) y `POST /api/vehicles/:vehicleId/services/search` (10 services, con búsqueda y año) traen la página, los totales, `page` y `pageCount` en una sentencia. El server corrige la página que ya no existe y el año sin services, y el client no conoce los tamaños.
       - `[005]` Lo que el dueño escribe para buscar va en el cuerpo de un `POST`, nunca en la dirección ni en un registro. La normalización de "Qué se hizo" en SQL (`normalize` NFD, sin U+0300–U+036F, `lower` con `pg_c_utf8`) es igual a `searchHelper` y `searchTerms`, y la cuida un test de paridad.
       - `[005]` Toda lista paginada usa `PagedList` y `Paginator`. La página sale de la respuesta: no va en la dirección ni en el historial.
-      - `[005]` En `GuanteraProvider`, solo la respuesta más nueva de services cambia la pantalla. Después de guardar o eliminar un service, la ventana espera la misma vista otra vez.
+      - `[005]` En `GuanteraProvider`, solo la respuesta más nueva de services cambia la pantalla. Después de guardar o eliminar un service, la ventana espera la vista que se ve, pedida otra vez.
       - `[005]` Los campos de email son `type="text"` con `inputMode="email"` y `autoComplete="username"`.
       - La línea `[003]` de `GET /api/me` pasa a decir que trae una página, y que `GET /api/vehicles/:vehicleId`, con todos los services, queda para la libreta.
       - La línea `[004]` de `lastRecord` pasa a decir que la búsqueda y el filtro corren en el server desde `[005]`.
