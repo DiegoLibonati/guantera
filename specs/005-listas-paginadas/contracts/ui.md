@@ -1,0 +1,196 @@
+# Contrato: interfaz del client (cambios sobre v4)
+
+**Implementa**: FR-001–FR-004, FR-006, FR-007, FR-009–FR-013 · RN1, RN4–RN7 · CA1–CA19 · CL1–CL3, CL6–CL10, CL12–CL17 · **Decisiones**: [research R6–R11, R14](../research.md) · **Datos**: [data-model.md](../data-model.md#estado-del-client) · **Base**: [contracts/ui.md de v4](../../004-diseno-busqueda/contracts/ui.md)
+
+Sigue vigente todo el contrato de v4: sistema visual, rutas, ventanas, confirmaciones, avisos, estados, foco y accesibilidad. Este documento dice solo qué cambia y qué se agrega.
+
+## Sistema visual
+
+Dos variables nuevas por uso en `client/src/styles/global.css` (research R8). No cambian en los cortes:
+
+| Variable              | Valor            | Uso                                                      |
+| --------------------- | ---------------- | -------------------------------------------------------- |
+| `--paginator-gap`     | `var(--space-4)` | De la lista al paginador: 24 px (RN1)                    |
+| `--paginator-row-gap` | `var(--space-2)` | Entre las dos filas del paginador en el celular: 8 px    |
+
+La distancia del paginador a la línea del final de la pantalla sigue siendo `--footer-gap` (RN4 de v4).
+
+## Componentes
+
+### `Paginator`
+
+`components/Paginator/` (nuevo). Props: `page`, `pageCount`, `busy`, `onPrevious` y `onNext`.
+
+- **Con `pageCount` 1, no dibuja nada** (FR-003, CL1–CL3).
+- **"Anterior"** (`id="paginator-previous"`) y **"Siguiente"** (`id="paginator-next"`): `Action variant="secondary"`, sin ícono. "Anterior" no está en la página 1, y "Siguiente" no está en la última (RN1). Con `busy`, los dos llevan `ariaDisabled`: no responden y solo cambia el cursor, sin cambiar de color ni de texto (RN7).
+- **Texto**: `texts.pageStatus(groupThousands(page), groupThousands(pageCount))` en un `<p class="paginator__status" aria-live="polite" aria-atomic="true">`. Va en 14 px (`--font-size-sm`), con `--color-ink-muted` y `tabular-nums` (RN1).
+- **Disposición** (grilla con áreas, research R8):
+  - **Celular**: `"status status" / "previous next"`, con `--paginator-row-gap` entre filas. El texto, centrado; "Anterior", a la izquierda y "Siguiente", a la derecha, cada uno con el ancho de su texto.
+  - **Desde 40em**: una fila `"previous status next"`, columnas `1fr auto 1fr`. Los botones quedan en los bordes de la columna de contenido.
+  - **Siempre**: un botón que no está deja su celda vacía, y el otro no cambia de lado. Las celdas tienen `min-width: 0`, así con la letra al 200 % el texto de un botón pasa a dos renglones y nada se desplaza de costado (CL12).
+
+### `PagedList`
+
+`components/PagedList/` (nuevo). Es lo que comparten las dos listas (FR-004). Props: `page`, `pageCount`, `busy`, `onPageChange(page)` y `children`, que es lo que va en lugar de la lista: las tarjetas, las tarjetas grises, "No se pudo cargar.", "Sin resultados" o el estado vacío.
+
+```html
+<div class="paged-list">                                  <!-- columna con gap: var(--paginator-gap) -->
+  <div class="paged-list__content" tabindex="-1" aria-busy="…">…children…</div>
+  <Paginator … />
+</div>
+```
+
+- `paged-list__content` no se desmonta al cambiar lo de adentro, así el foco no se pierde.
+- Al tocar "Anterior" o "Siguiente", si `busy` es falso, `PagedList`:
+  1. Si el principio de `paged-list__content` está arriba o abajo de lo que se ve, lo sube con `scrollIntoView({ block: "start" })`, sin animación. Si ya está a la vista, la pantalla no se mueve (RN7).
+  2. Le pasa el foco con `focus({ preventScroll: true })`. Con Tab se sigue por la primera tarjeta de la página nueva (CA19).
+  3. Llama a `onPageChange(page − 1)` o `onPageChange(page + 1)`.
+- `aria-busy="true"` mientras `busy`.
+
+### Cambian
+
+| Componente             | Cambio                                                                                                                                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ServiceRecordFilters` | `years` pasa a `number[]` (cada opción, `String(year)`). `shown` y `total` reciben `matchCount` y `recordCount`. La búsqueda suma `maxLength={SEARCH_QUERY_MAX_CHARS}` (research R3). El resto, como en v4              |
+| `TextField`            | `inputMode` admite también `"email"`, y `type` queda solo en `"text"`, porque ningún campo usa ya `"email"` (research R14)                                                                                               |
+| `SkeletonList`         | Sin cambios: las mismas 3 tarjetas grises con la forma de cada lista, ahora también dentro de `PagedList` (Assumptions de la spec)                                                                                       |
+
+### Se borran
+
+- `helpers/filterServiceRecords.ts`: lo reemplaza `helpers/searchTerms.ts` (`searchTerms.normalizeSearchText` y `searchTerms.toSearchTerms`), porque filtra el server ([data-model.md](../data-model.md#búsqueda-de-lo-escrito-a-las-palabras)).
+- `sortServiceRecords.sortServiceRecordsForList`: ordena el server. Queda `sortServiceRecordsForLogbook`.
+
+## Rutas
+
+Sin cambios: la página no tiene dirección (RN4, CL8). Cambiar de página no toca el historial, así que Atrás sale de la pantalla como en v4. Abrir y cerrar ventanas no vuelve a montar la pantalla de abajo, y la página no cambia (FR-009).
+
+- **`VehicleRoute`**: `openVehicle` trae la página 1 (`services/search`). La patente conocida para el esqueleto sale de `vehicleList.vehicles`: después de actualizar, puede no estar si el vehículo es de la página 2, y el esqueleto va sin patente, como en v4 (CL23 de v4).
+- **`AccountRoute`**: sin cambios. Lee el `Me` nuevo.
+
+## Estado
+
+- **`GuanteraProvider`**: los campos y funciones de [data-model.md](../data-model.md#guanteraprovider). `vehicles` pasa a `vehicleList`. `vehicle` pasa a ser `VehicleRecordsPage`. Suma `recordsQuery`, `recordsStatus`, `showVehiclesPage`, `changeRecordsPage`, `searchRecords`, `retryRecords` y `getRecord`.
+- **Solo la respuesta más nueva cambia la pantalla** (research R6).
+- **`NoticeProvider`**: sin cambios. Cambiar de página llama a `clearAlert` en las dos pantallas (CL14).
+
+## Pantallas
+
+### "Mis vehículos" (`MyVehiclesPage`, FR-001)
+
+De arriba abajo, como en v4, con la lista dentro de `PagedList`:
+
+1. `<h1>` "Mis vehículos" y "Agregar vehículo".
+   - El botón aparece si `vehicleCount` es mayor que 0, y no se va al cambiar de página.
+   - La primera vez que se entra, mientras carga, no aparece, como en v4.
+   - Con `vehicleCount` en 20, muestra `vehicleLimitReached` en lugar de abrir la ventana (RN1 de v3).
+2. `ScreenAlert`.
+3. `PagedList` con `vehicleList.page`, `vehicleList.pageCount`, `busy` mientras carga una página y, adentro, según el estado:
+   - tarjetas grises (`SkeletonList variant="vehicle"`);
+   - "No se pudo cargar." con Reintentar (`my-vehicles-retry`), que vuelve a pedir la página que falló (RN7);
+   - "Sin vehículos";
+   - los `VehicleCard` de la página.
+4. Separador y "Eliminar cuenta".
+5. `<Outlet key={pathname} />`.
+
+Al entrar, siempre la página 1 (RN4). Al tocar "Anterior" o "Siguiente", `clearAlert`, `showVehiclesPage(page)` y las tarjetas grises solo en la lista: el título, el botón y el paginador quedan como estaban hasta que llega la página (RN7). Si falla, el paginador sigue mostrando la última página que se vio, y sus botones vuelven a responder.
+
+### Pantalla del vehículo (`VehiclePage`, FR-002)
+
+De arriba abajo, como en v4, con la lista dentro de `PagedList`:
+
+1. "← Mis vehículos".
+2. `<h1>` con la patente; debajo, `formatRecordCount(vehicle.recordCount)` y `formatLastRecord(vehicle.lastRecord)` (FR-007).
+3. "Agregar service" y "Descargar libreta", si `recordCount` es mayor que 0.
+4. `ServiceRecordFilters`, con `vehicle.years`. El contador y "Limpiar filtros" aparecen si hay búsqueda en `recordsQuery` o año en `vehicle.year`, y `matchCount` es mayor que 0 (como en v4, con lo que muestra la pantalla).
+5. `ScreenAlert` y `saveError`.
+6. `PagedList` con `vehicle.page`, `vehicle.pageCount` y `busy` si `recordsStatus` es `loading`. Adentro, según el estado:
+   - `loading`: `SkeletonList variant="service"`;
+   - `error`: "No se pudo cargar." con Reintentar (`records-retry`, `retryRecords`);
+   - `ready` sin services: "Sin services" con "Agregar service" (v4);
+   - `ready` con búsqueda o año y `matchCount` 0: "Sin resultados" con "Limpiar filtros" (v4);
+   - `ready`: los `ServiceRecordItem` de `vehicle.records`, en el orden en que llegan.
+7. Separador, "Corregir patente" y "Eliminar vehículo". La confirmación usa `formatDeleteVehicleText(vehicle.recordCount)` (FR-007).
+8. `<Outlet key={pathname} />` y las dos `ConfirmDialog`.
+
+Mientras `recordsStatus` es `loading`, todo lo que no está dentro de `PagedList` queda como estaba: la cantidad de services, el último service, los botones, la búsqueda, el filtro, el contador y el paginador (RN7).
+
+**Búsqueda y filtro** (research R10):
+
+- `query` y `year` (texto del `<select>`) son estado de `VehiclePage`, como en v4.
+- **Escribir**: cambia `query` y, 300 ms después de la última letra, si cambiaron las palabras (`searchTerms.toSearchTerms`), llama a `searchRecords(query, año)`. No mueve el foco ni la pantalla.
+- **Elegir un año**: cancela la pausa y llama enseguida.
+- **"Limpiar filtros"**: vacía los dos, cancela la pausa, llama enseguida y pasa el foco a la búsqueda.
+- **Cuando llega una página**: el `<select>` toma `vehicle.year` (`""` si es `null`), así vuelve solo a "Todos los años" si el año se quedó sin services (CL10, CL16).
+- **"Anterior" y "Siguiente"**: llaman a `changeRecordsPage`, que usa la búsqueda y el año de lo que se ve. No cancelan una pausa pendiente: si se escribió, al terminar la pausa se pide la página 1 de la búsqueda nueva.
+
+**Si el vehículo ya no está** (`vehicleNotFound` al cambiar de página, buscar, elegir un año o reintentar): `showAlert("vehicleDeletedElsewhere", "/")` y `navigate("/", { replace: true })`, como en v4 (CL9).
+
+**Descargar libreta**: sin cambios (FR-008). Sigue usando `fetchLatest`, que trae todos los services, sin importar la página, la búsqueda ni el año.
+
+## Ventanas
+
+- **Agregar service, Editar service y eliminar un service**: el botón sigue con "Guardando…" o "Eliminando…" hasta que la función del contexto devuelve, que es cuando ya llegó la página al día (research R7). Recién entonces se cierra, y aparece el aviso. La lista no pasa por las tarjetas grises (CL17). Sin conexión, en el cambio o en la página: `saveError` como en v4, y ningún aviso.
+- **Editar service fuera de la página** (research R11, CL13): si `vehicle.records` no tiene el service de `:id`, la ventana llama a `getRecord(id)`.
+
+  | Resultado de `getRecord` | Qué se ve                                                                                                   |
+  | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+  | Mientras espera          | La ventana no se abre; se ve la pantalla del vehículo                                                       |
+  | El service               | La ventana con sus datos, con el foco en Fecha, como en v4                                                  |
+  | `serviceNotFound`        | La ventana con "Página no encontrada" (v4)                                                                  |
+  | `vehicleNotFound`        | "Mis vehículos" con `vehicleDeletedElsewhere`                                                               |
+  | Sin conexión             | La ventana con `StateCard` "No se pudo cargar.", "Revisá tu conexión." y Reintentar (`record-retry`)        |
+
+- **Corregir patente, Agregar vehículo, Eliminar tu cuenta**: sin cambios. Al cerrarlas, la página sigue igual (RN4).
+
+## Textos
+
+### Se agregan
+
+En `client/src/constants/texts.ts`, copiados de la spec:
+
+| Clave        | Texto                                                        |
+| ------------ | ------------------------------------------------------------ |
+| `previousPage` | `Anterior`                                                 |
+| `nextPage`   | `Siguiente`                                                  |
+| `pageStatus` | `(page, pageCount) => \`Página ${page} de ${pageCount}\``    |
+
+Se reusan sin cambios `loading` ("Cargando…"), `loadErrorTitle` ("No se pudo cargar."), `loadErrorText` ("Revisá tu conexión."), `retry` ("Reintentar") y los de v4 para los avisos y "No se pudo guardar.".
+
+### Cambian y se sacan
+
+Ninguno.
+
+## Campo Email (research R14)
+
+En `LoginPage`, `SignupPage` y `RecoverPasswordPage`, el `TextField` del Email pasa de `type="email"` a:
+
+```text
+type="text" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+```
+
+La validación, los mensajes y el orden de los campos no cambian. jest-axe corre en las tres pantallas sin excepciones.
+
+## Foco
+
+Siguen las reglas de v4, más:
+
+| Situación                                  | Foco                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| "Anterior" o "Siguiente"                   | `paged-list__content` de esa pantalla, apenas se toca, sin esperar la página (RN7)          |
+| Buscar o elegir un año                     | Se queda donde estaba (en la búsqueda o en el filtro)                                      |
+| "Limpiar filtros"                          | La búsqueda (v4)                                                                           |
+| "Reintentar" de la lista                   | `paged-list__content`, porque el botón desaparece                                          |
+| Se cierra una ventana o confirmación       | Como en v4: el botón que la abrió o, si ya no está en la página, el `<h1>`                  |
+| Ventana de editar abierta después de pedir el service | Fecha, como en v4                                                               |
+
+## Accesibilidad
+
+- **Lector de pantalla**:
+  - "Página X de Y" se anuncia cuando llega una página nueva (región `polite` de `Paginator`, CA19). También cuando cambia por una búsqueda.
+  - "Cargando…" lo anuncia `SkeletonList` (`role="status"`), y el contador, su `role="status"` de v4.
+- **Teclado**: "Anterior" y "Siguiente" son botones de la secuencia normal, después de la lista y antes de la línea del final.
+- **Medidas**:
+  - Botones de `--control-height`: 48 px con pantalla táctil y 44 con mouse.
+  - A 320 px, el paginador va en dos filas sin desplazarse de costado (CA18), también con la letra al 200 % (CL12, SC-005).
+- **Contraste**: "Página X de Y" usa `--color-ink-muted` sobre `--color-paper`, que ya cumple 4,5:1 en v4.
+- **jest-axe**: en `Paginator`, `PagedList` (con cada estado adentro), las dos pantallas en las páginas 1, del medio y última, la ventana de editar en sus cinco estados y las tres pantallas con el Email nuevo.
