@@ -122,7 +122,8 @@ const LoginPage = (): JSX.Element => {
         <TextField
           id="login-email"
           label={texts.emailLabel}
-          type="email"
+          type="text"
+          inputMode="email"
           value={email}
           onChange={setEmail}
           error={errorText("email")}

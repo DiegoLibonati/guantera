@@ -72,8 +72,8 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 **Propósito**: confirmar que la rama parte de un estado sano y que PostgreSQL tiene lo que usa la búsqueda. v5 no suma dependencias (plan, Technical Context).
 
-- [ ] T001 Comprobar el punto de partida en la rama `005-listas-paginadas`, antes de cambiar nada: `npm run lint`, `npm run type-check` y `npm test` en `client/` (Node 22) y en `server/` (Node 24, con Docker corriendo). Si algo falla antes de empezar, se avisa al dueño y no se arregla dentro de esta lista sin que lo decida.
-- [ ] T002 [P] Comprobar en la base de tests (`server/test.docker-compose.yml`, puerto 5433) y en la de desarrollo (`dev.docker-compose.yml`) que PostgreSQL 18 acepta lo que usa la búsqueda (research R3), con `psql`:
+- [X] T001 Comprobar el punto de partida en la rama `005-listas-paginadas`, antes de cambiar nada: `npm run lint`, `npm run type-check` y `npm test` en `client/` (Node 22) y en `server/` (Node 24, con Docker corriendo). Si algo falla antes de empezar, se avisa al dueño y no se arregla dentro de esta lista sin que lo decida.
+- [X] T002 [P] Comprobar en la base de tests (`server/test.docker-compose.yml`, puerto 5433) y en la de desarrollo (`dev.docker-compose.yml`) que PostgreSQL 18 acepta lo que usa la búsqueda (research R3), con `psql`:
   - `SELECT normalize('Batería', NFD), lower('ÁÑ' COLLATE "pg_c_utf8"), strpos('cambio', 'bio');` responde sin error;
   - `SHOW server_encoding;` es `UTF8`.
 
@@ -89,28 +89,28 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Server: base
 
-- [ ] T003 [P] Test de la migración en `server/__tests__/migrations/migrate.test.ts`, que tiene que fallar antes de T004:
+- [X] T003 [P] Test de la migración en `server/__tests__/migrations/migrate.test.ts`, que tiene que fallar antes de T004:
   - después de migrar, `pg_indexes` tiene `services_vehicle_id_list_order_idx` sobre `services`, con la definición `(vehicle_id, date DESC, km DESC, id DESC)`;
   - la tabla de migraciones registra `0004_listas_paginadas.sql`, y volver a correr el runner no falla ni la aplica dos veces;
   - ninguna columna ni restricción de `services` cambia (`UNIQUE (vehicle_id, request_id)` sigue).
-- [ ] T004 Migración `server/migrations/0004_listas_paginadas.sql` con una sola sentencia, la de [data-model.md](./data-model.md#migración-0004): `CREATE INDEX services_vehicle_id_list_order_idx ON services (vehicle_id, date DESC, km DESC, id DESC);`. Sin comentarios y sin tocar `vehicles` (no mueve el contador).
-- [ ] T005 [P] Constantes en `server/src/constants/vars.constant.ts` (data-model.md, "Tamaños y reglas"):
+- [X] T004 Migración `server/migrations/0004_listas_paginadas.sql` con una sola sentencia, la de [data-model.md](./data-model.md#migración-0004): `CREATE INDEX services_vehicle_id_list_order_idx ON services (vehicle_id, date DESC, km DESC, id DESC);`. Sin comentarios y sin tocar `vehicles` (no mueve el contador).
+- [X] T005 [P] Constantes en `server/src/constants/vars.constant.ts` (data-model.md, "Tamaños y reglas"):
   - `VEHICLES_PAGE_SIZE = 12`, `RECORDS_PAGE_SIZE = 10`, `MAX_PAGE = 999_999`, `SEARCH_QUERY_MAX_CHARS = 500`, `MIN_SEARCH_YEAR = 1900` y `MAX_SEARCH_YEAR = 9999`;
   - `WORK_DONE_SEARCH_SQL`: el texto `lower(regexp_replace(normalize(s.work_done, NFD), '[̀-ͯ]', '', 'g') COLLATE "pg_c_utf8")`, con `̀` y `ͯ` escritos para que los lea PostgreSQL y no JavaScript (con `String.raw` o la barra doble), nunca como caracteres combinantes en el fuente. Es un dato fijo que se interpola en el SQL, nunca un valor del dueño (ver "Decisiones de esta lista").
-- [ ] T006 [P] Tipos en `server/src/types/app.ts` (contracts/api.md, "Objetos"):
+- [X] T006 [P] Tipos en `server/src/types/app.ts` (contracts/api.md, "Objetos"):
   - `Me` suma `vehicleCount: number`, `page: number` y `pageCount: number`;
   - `VehicleRecordsPage` con `id`, `plate`, `recordCount`, `lastRecord: LastRecord | null`, `years: number[]`, `year: number | null`, `matchCount`, `page`, `pageCount` y `records: ServiceRecord[]`;
   - `ServiceSearch` con `page: number`, `terms: string[]` y `year: number | null`, lo que recibe el DAO.
-- [ ] T007 [P] Tests de `searchHelper` en `server/__tests__/helpers/search.helper.test.ts`, que tienen que fallar antes de T008:
+- [X] T007 [P] Tests de `searchHelper` en `server/__tests__/helpers/search.helper.test.ts`, que tienen que fallar antes de T008:
   - **`normalizeSearchText`**: "Cambio de Batería" → "cambio de bateria"; "ÑANDÚ" → "nandu"; "Caño" → "cano"; mayúsculas con tilde y diéresis; un texto sin nada que cambiar queda igual.
   - **`toSearchTerms`**: "  aceite   filtro " → `["aceite", "filtro"]`; tabulaciones y saltos de línea separan igual que el espacio; `""` y `"   "` → `[]`; cada palabra sale normalizada.
   - Los mismos casos que T021 escribe para el client (validación repetida, sin paquete compartido).
   - **Paridad con PostgreSQL** (research R3 y R15), en un `describe` aparte: una sola sentencia con `runSql` de `server/__tests__/__mocks__/db.mock.ts`, `SELECT ${WORK_DONE_SEARCH_SQL} AS normalized FROM unnest($1::text[]) WITH ORDINALITY AS s (work_done, n) ORDER BY n`, con cada punto de código de `SUPPORTED_CODE_POINT_RANGES` y `SUPPORTED_EXTRA_CODE_POINTS` (`server/src/constants/supported_characters.constant.ts`) como un texto propio, más textos de ejemplo ("Cambio de batería", "Caño de escape", "Revisión ÑANDÚ Œuvre Æ ß"). El test comprueba que son 219 caracteres y que cada `normalized` es igual a `searchHelper.normalizeSearchText` del mismo texto.
-- [ ] T008 `server/src/helpers/search.helper.ts`: `export const searchHelper = { normalizeSearchText, toSearchTerms }`, copia de `normalizeSearchText` y `toSearchTerms` de `client/src/helpers/filterServiceRecords.ts` (NFD, sin `\p{M}`, minúsculas y separado por `/\s+/` sin vacíos). Si la paridad de T007 falla por algún carácter, se corrige `WORK_DONE_SEARCH_SQL`, nunca el helper, porque lo que encuentra la búsqueda tiene que ser igual a v4.
+- [X] T008 `server/src/helpers/search.helper.ts`: `export const searchHelper = { normalizeSearchText, toSearchTerms }`, copia de `normalizeSearchText` y `toSearchTerms` de `client/src/helpers/filterServiceRecords.ts` (NFD, sin `\p{M}`, minúsculas y separado por `/\s+/` sin vacíos). Si la paridad de T007 falla por algún carácter, se corrige `WORK_DONE_SEARCH_SQL`, nunca el helper, porque lo que encuentra la búsqueda tiene que ser igual a v4.
 
 ### Server: `GET /api/me?page=N`
 
-- [ ] T009 Tests en `server/__tests__/routes/me.route.test.ts` (contracts/api.md, `GET /api/me`), que tienen que fallar antes de T011. Siguen pasando los de v4 (`lastRecord`, desempates, cookie):
+- [X] T009 Tests en `server/__tests__/routes/me.route.test.ts` (contracts/api.md, `GET /api/me`), que tienen que fallar antes de T011. Siguen pasando los de v4 (`lastRecord`, desempates, cookie):
   - sin `page`, con 20 vehículos (`seedVehicles`): los 12 primeros en el orden en que se agregaron, `vehicleCount` 20, `page` 1 y `pageCount` 2 (CA1);
   - `?page=2` con 20: los 8 restantes, `page` 2 (CA2);
   - con 12 vehículos, `pageCount` 1; con 13, `pageCount` 2 y la página 2 con 1 (CA3, RN2);
@@ -121,8 +121,8 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
   - `400 invalidPayload` con `?page=0`, `?page=-1`, `?page=abc`, `?page=1.5`, `?page=1234567`, `?page=`, `?page=1&page=2` y cualquier otro parámetro (`?pagina=1`, `?q=aceite`);
   - S + 1 sentencias (2) con 0, 12, 13 y 20 vehículos de 100 services (`seedServices`), con y sin `?page=2` (contracts/api.md, "Consultas por endpoint");
   - aislamiento: la página 2 de una cuenta nunca trae vehículos de otra, aunque tengan la misma patente.
-- [ ] T010 [P] Esquemas en `server/src/schemas/me.schema.ts`: `MeQuery = Type.Object({ page: Type.Optional(Type.String({ pattern: "^[1-9][0-9]{0,5}$" })) }, { additionalProperties: false })` (con `coerceTypes: false` de `server/src/app.ts`, la consulta llega como texto) y `MeSchema` suma `vehicleCount`, `page` y `pageCount` como `Type.Integer()`. La serialización usa el esquema, así que un campo que falte en él no sale.
-- [ ] T011 `GET /api/me?page=N` en las cuatro capas (contracts/api.md, "Capas del server"):
+- [X] T010 [P] Esquemas en `server/src/schemas/me.schema.ts`: `MeQuery = Type.Object({ page: Type.Optional(Type.String({ pattern: "^[1-9][0-9]{0,5}$" })) }, { additionalProperties: false })` (con `coerceTypes: false` de `server/src/app.ts`, la consulta llega como texto) y `MeSchema` suma `vehicleCount`, `page` y `pageCount` como `Type.Integer()`. La serialización usa el esquema, así que un campo que falte en él no sale.
+- [X] T011 `GET /api/me?page=N` en las cuatro capas (contracts/api.md, "Capas del server"):
   - `server/src/routes/me.route.ts`: `app.get<{ Querystring: Static<typeof MeQuery> }>` con `schema.querystring: MeQuery`;
   - `server/src/controllers/me.controller.ts`: `page` es `idHelper.parseId(request.query.page)` o 1 si no vino; el resto como en v4 (renueva la cookie);
   - `server/src/services/vehicle.service.ts`: `getMe(account, page)`; sin filas → `sessionClosed`, como en v3;
@@ -130,7 +130,7 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Server: `POST /api/vehicles/:vehicleId/services/search`
 
-- [ ] T012 [P] Tests en `server/__tests__/routes/service_search.route.test.ts` (nuevo; contracts/api.md, `services/search`), con `beforeEach(resetDatabase)`, `seedAccountWithSession` y `send` de `server/__tests__/__mocks__/inject.mock.ts`, que tienen que fallar antes de T014. Los services con datos puntuales se cargan con `runSql`:
+- [X] T012 [P] Tests en `server/__tests__/routes/service_search.route.test.ts` (nuevo; contracts/api.md, `services/search`), con `beforeEach(resetDatabase)`, `seedAccountWithSession` y `send` de `server/__tests__/__mocks__/inject.mock.ts`, que tienen que fallar antes de T014. Los services con datos puntuales se cargan con `runSql`:
   - **Sin services**: `recordCount` 0, `lastRecord` `null`, `years` `[]`, `year` `null`, `matchCount` 0, `page` 1, `pageCount` 1 y `records` `[]`.
   - **Páginas y orden** (RN2, RN3): con 37 services, las páginas 1 a 4 traen 10, 10, 10 y 7, en orden `date DESC, km DESC, id DESC`; dos del mismo día van primero el de más km, y con el mismo día y los mismos km, el de mayor `id`. La página 1 son los 10 más recientes.
   - **FR-007**: `recordCount` 37, `lastRecord` con la fecha (`AAAA-MM-DD`) y los km del más reciente, y `years` de mayor a menor sin repetir. No cambian con la búsqueda, con el año ni con la página.
@@ -142,10 +142,10 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
   - **Forma**: la respuesta tiene exactamente las claves de `VehicleRecordsPage` y cada service, las cinco de `ServiceRecord`.
   - **Sentencias** (research R13): S + 1 (2) con 0, 10, 11 y 1.000 services, sin búsqueda, con búsqueda y con año.
   - **FR-015** (research R12): con `jest.spyOn(ServiceRecordDAO, "search").mockRejectedValueOnce(new Error("boom"))` y `query: "zzprivado"`, la respuesta es `500 internal`; ningún argumento de lo que se registró con `request.log.error` contiene "zzprivado" (espiar el `error` del logger: sobre el prototipo de los loggers hijos de `app.log` o con un `onRequest` del test que espíe `request.log.error`, el que funcione con pino) y `activity_log` tiene solo la fila `error`, sin el texto. Una búsqueda que sale bien no escribe en `activity_log`.
-- [ ] T013 [P] Esquemas en `server/src/schemas/service_record.schema.ts`:
+- [X] T013 [P] Esquemas en `server/src/schemas/service_record.schema.ts`:
   - `ServiceSearchBody = Type.Object({ page: Type.Integer({ minimum: 1, maximum: MAX_PAGE }), query: Type.String({ maxLength: SEARCH_QUERY_MAX_CHARS }), year: Type.Union([Type.Integer({ minimum: MIN_SEARCH_YEAR, maximum: MAX_SEARCH_YEAR }), Type.Null()]) }, { additionalProperties: false })`;
   - `VehicleRecordsPageSchema` con las claves de `VehicleRecordsPage`, `records: Type.Array(ServiceRecordSchema)` y `lastRecord` como en `VehicleSummarySchema` de `me.schema.ts`.
-- [ ] T014 `POST /api/vehicles/:vehicleId/services/search` en las cuatro capas:
+- [X] T014 `POST /api/vehicles/:vehicleId/services/search` en las cuatro capas:
   - `server/src/routes/service_record.route.ts`: `app.post` con `onRequest: [app.requireSession]`, `params: VehicleParams`, `body: ServiceSearchBody` y `response: { [SUCCESS_STATUS.ok]: VehicleRecordsPageSchema }`;
   - `server/src/controllers/service_record.controller.ts`: `search`, que responde `200` con la página o la falla con `replyHelper.sendFailure`, como los demás;
   - `server/src/services/service_record.service.ts`: `search(account, vehicleId, { page, query, year })` convierte `query` en `terms` con `searchHelper.toSearchTerms` y llama al DAO; `null` → `vehicleNotFound`. `query` no se rechaza por no estar normalizada: no se guarda (data-model.md, "Validación de los pedidos");
@@ -153,24 +153,24 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Server: `GET /api/vehicles/:vehicleId/services/:serviceId`
 
-- [ ] T015 [P] Tests en `server/__tests__/routes/service_record.route.test.ts`, en un `describe` nuevo, que tienen que fallar antes de T016 (contracts/api.md, `services/:serviceId`):
+- [X] T015 [P] Tests en `server/__tests__/routes/service_record.route.test.ts`, en un `describe` nuevo, que tienen que fallar antes de T016 (contracts/api.md, `services/:serviceId`):
   - `200` con las cinco claves de `ServiceRecord` y los valores guardados;
   - `404 vehicleNotFound` con el vehículo de otra cuenta o que no existe;
   - `404 serviceNotFound` con un service de otro vehículo de la misma cuenta o que no existe;
   - `400 invalidPayload` con `:vehicleId` o `:serviceId` `abc`, `0` o mayor que 2^53 − 1;
   - S + 1 sentencias (2) con 100 services.
-- [ ] T016 `GET /api/vehicles/:vehicleId/services/:serviceId` en las cuatro capas:
+- [X] T016 `GET /api/vehicles/:vehicleId/services/:serviceId` en las cuatro capas:
   - `server/src/routes/service_record.route.ts`: `app.get` con `params: ServiceParams` y `response: { [SUCCESS_STATUS.ok]: ServiceRecordSchema }`;
   - `ServiceRecordController.get`, `ServiceRecordService.get(account, vehicleId, serviceId)` (`vehicleFound` falso → `vehicleNotFound`; service nulo → `serviceNotFound`);
   - `ServiceRecordDAO.findById(vehicleId, accountId, serviceId, executor)` con el SQL de [data-model.md](./data-model.md#un-service--get-apivehiclesvehicleidservicesserviceid), que distingue vehículo y service en una sentencia, con el patrón de `update`.
 
 ### Server: prueba de carga
 
-- [ ] T017 [P] `server/load/seed.ts` con el perfil de research R13 y Assumptions de la spec, en la misma transacción y con las mismas sentencias de hoy:
+- [X] T017 [P] `server/load/seed.ts` con el perfil de research R13 y Assumptions de la spec, en la misma transacción y con las mismas sentencias de hoy:
   - en las 500 cuentas de 20 vehículos, el último que se agregó (el de mayor `id` de la cuenta, con la patente que empieza con `TA`) tiene 1.000 services, y los otros 19, 100; las cuentas de 1 vehículo siguen con 1 service: 1.450.500 en total;
   - para los 1.000 services: fechas de a 3 días desde el 01/01/2018 y kilómetros de a 150 (sin fechas futuras y dentro del `CHECK` de 2.000.000 km); uno de cada cinco "Qué se hizo" empieza con "Cambio de aceite"; todos siguen terminando con la patente;
   - sigue sin insertar en `vehicles` sin subir `vehicle_count` en la misma sentencia.
-- [ ] T018 [P] `server/load/load-test.js` (contracts/api.md, "Prueba de 1.000 dueños"), con la misma forma de etiquetas, umbrales y chequeos que ya usa el script:
+- [X] T018 [P] `server/load/load-test.js` (contracts/api.md, "Prueba de 1.000 dueños"), con la misma forma de etiquetas, umbrales y chequeos que ya usa el script:
   - **acciones nuevas**, cada una con su umbral `p(95)<1000`: `listPage` (`GET /api/me?page=2`), `vehiclePage` (página 1 del vehículo de 1.000 services, el último de la página 2), `nextPage` (dos veces la página siguiente), `search` ("aceite") y `year` (un año con services); solo en las cuentas de 20 vehículos;
   - **cambia**: `vehicle` pasa a ser `POST …/services/search` con `{ page: 1, query: "", year: null }`, con `Origin` y `Content-Type: application/json`; `create`, `edit` y `delete` suman la página al día que pide el client después (RN5), medidos juntos en un `Trend` propio con el mismo umbral;
   - **chequeos**: lo de cada respuesta es del dueño; cada página trae como máximo 12 vehículos o 10 services, en el orden de RN3; cada service termina con la patente de su vehículo; el vehículo de 1.000 services responde `pageCount` 100;
@@ -178,19 +178,19 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Client: base
 
-- [ ] T019 [P] Textos y constantes (contracts/ui.md, "Textos"):
+- [X] T019 [P] Textos y constantes (contracts/ui.md, "Textos"):
   1. Primero `client/__tests__/constants/texts.test.ts`, que tiene que fallar: `texts.previousPage` es "Anterior", `texts.nextPage` es "Siguiente" y `texts.pageStatus("1", "1.000")` es "Página 1 de 1.000".
   2. Después `client/src/constants/texts.ts` (`previousPage`, `nextPage` y `pageStatus: (page: string, pageCount: string) => \`Página ${page} de ${pageCount}\``, que recibe los números ya formateados con `groupThousands`) y `client/src/constants/vars.ts` (`SEARCH_DEBOUNCE_MS = 300` y `SEARCH_QUERY_MAX_CHARS = 500`).
-- [ ] T020 [P] Tipos y datos de prueba del client (data-model.md):
+- [X] T020 [P] Tipos y datos de prueba del client (data-model.md):
   - `client/src/types/app.ts`: `VehicleList` (`vehicleCount`, `page`, `pageCount`, `vehicles: VehicleSummary[]`), `Me extends VehicleList` con `email`, `RecordsView` (`page`, `query`, `year: number | null`) y `VehicleRecordsPage` (los campos de T006);
   - `client/src/types/states.ts`: `ListStatus = "loading" | "ready" | "error"`; `client/src/pages/MyVehiclesPage/MyVehiclesPage.tsx` importa este tipo en lugar del suyo;
   - `client/src/types/props.ts`: `PaginatorProps` (`page`, `pageCount`, `busy`, `onPrevious`, `onNext`) y `PagedListProps` (`page`, `pageCount`, `busy`, `onPageChange: (page: number) => void`, `contentRef?: React.RefObject<HTMLDivElement | null> | undefined` y `children`);
   - `client/__tests__/__mocks__/vehicle.mock.ts`: `createMockMe` suma `vehicleCount` (la cantidad de vehículos que recibe), `page` 1 y `pageCount` (`máx(1, ⌈cantidad / 12⌉)`); `createMockRecordsPage(records?, overrides?)` arma una `VehicleRecordsPage` coherente (por defecto con los services de `createMockVehicle()` en el orden de RN3, `recordCount`, `lastRecord`, `years`, `matchCount` y `pageCount` calculados, `page` 1 y `year` `null`).
-- [ ] T021 [P] Helper `searchTerms` (data-model.md, "Búsqueda: de lo escrito a las palabras"):
+- [X] T021 [P] Helper `searchTerms` (data-model.md, "Búsqueda: de lo escrito a las palabras"):
   1. Primero `client/__tests__/helpers/searchTerms.test.ts`, con los casos de `normalizeSearchText` y `toSearchTerms` de `client/__tests__/helpers/filterServiceRecords.test.ts` y los mismos de T007, que tiene que fallar.
   2. Después `client/src/helpers/searchTerms.ts`: `export const searchTerms = { normalizeSearchText, toSearchTerms }`, con el mismo código de `filterServiceRecords.ts`. `filterServiceRecords.ts` queda hasta que `VehiclePage` deja de usarlo (T044).
-- [ ] T022 [P] Variables nuevas en `client/src/styles/global.css` (contracts/ui.md, "Sistema visual"), junto a las demás distancias por uso y sin cambiar en los cortes: `--paginator-gap: var(--space-4)` (24 px, de la lista al paginador) y `--paginator-row-gap: var(--space-2)` (8 px, entre las dos filas del celular).
-- [ ] T023 [P] `scrollIntoView` de prueba en `client/__tests__/jest.setup.ts`, como los de `HTMLDialogElement`: `Element.prototype.scrollIntoView = function scrollIntoView(): void { return undefined; }`. No es un `jest.fn`, porque `resetMocks: true` de `client/jest.config.js` le borraría la implementación; los tests lo espían con `jest.spyOn`.
+- [X] T022 [P] Variables nuevas en `client/src/styles/global.css` (contracts/ui.md, "Sistema visual"), junto a las demás distancias por uso y sin cambiar en los cortes: `--paginator-gap: var(--space-4)` (24 px, de la lista al paginador) y `--paginator-row-gap: var(--space-2)` (8 px, entre las dos filas del celular).
+- [X] T023 [P] `scrollIntoView` de prueba en `client/__tests__/jest.setup.ts`, como los de `HTMLDialogElement`: `Element.prototype.scrollIntoView = function scrollIntoView(): void { return undefined; }`. No es un `jest.fn`, porque `resetMocks: true` de `client/jest.config.js` le borraría la implementación; los tests lo espían con `jest.spyOn`.
 
 **Checkpoint**: la API nueva responde y está probada, los dos paquetes pasan lint, type-check y tests, y la app de v4 sigue funcionando en el navegador (con más de 12 vehículos se ven los 12 primeros).
 
@@ -200,7 +200,7 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 **Propósito**: `Paginator` y `PagedList`, comunes a las dos listas (fase 3 del plan; research R8 y R9; contracts/ui.md, "Componentes"). No llevan etiqueta de historia porque los usan US1, US2, US3 y US5.
 
-- [ ] T024 [P] Tests de `Paginator` en `client/__tests__/components/Paginator.test.tsx`, que tienen que fallar antes de T026:
+- [X] T024 [P] Tests de `Paginator` en `client/__tests__/components/Paginator.test.tsx`, que tienen que fallar antes de T026:
   - con `pageCount` 1 no dibuja nada (FR-003, CL1–CL3);
   - en la página 1 de 4: "Página 1 de 4" y "Siguiente" (`id="paginator-next"`), sin "Anterior"; en la 4 de 4: "Anterior" (`id="paginator-previous"`), sin "Siguiente"; en la 2 de 4, los dos (RN1);
   - las tres celdas (`paginator__previous`, `paginator__status`, `paginator__next`) existen siempre que hay paginador, aunque un botón falte, así el otro no cambia de lado;
@@ -209,7 +209,7 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
   - tocar cada botón llama una vez a `onPrevious` u `onNext`;
   - con `busy`, los dos llevan `aria-disabled="true"`, mantienen su texto y tocarlos no llama a nada (RN7);
   - jest-axe en las páginas 1, del medio y última, y con `busy`.
-- [ ] T025 [P] Tests de `PagedList` en `client/__tests__/components/PagedList.test.tsx`, que tienen que fallar antes de T027:
+- [X] T025 [P] Tests de `PagedList` en `client/__tests__/components/PagedList.test.tsx`, que tienen que fallar antes de T027:
   - dibuja `children` dentro de `<div class="paged-list__content" tabindex="-1">` y el `Paginator` debajo; con `pageCount` 1, solo el contenido;
   - `aria-busy="true"` mientras `busy`, y no mientras no;
   - el `div` del contenido es el mismo nodo cuando cambian los `children` (de la lista a las tarjetas grises y de vuelta), así el foco no se pierde;
@@ -218,11 +218,11 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
   - con `busy`, tocar los botones no desplaza, no mueve el foco ni llama a `onPageChange`;
   - `contentRef`, si llega, apunta al `div` del contenido;
   - jest-axe con cada cosa adentro: una lista, `SkeletonList`, `StateCard` de error y el estado vacío.
-- [ ] T026 `client/src/components/Paginator/Paginator.tsx` y `Paginator.css` (contracts/ui.md, "Paginator"):
+- [X] T026 `client/src/components/Paginator/Paginator.tsx` y `Paginator.css` (contracts/ui.md, "Paginator"):
   - "Anterior" y "Siguiente" son `Action variant="secondary"` sin ícono, con `ariaDisabled={busy}` (`Action` ya no responde al clic con `ariaDisabled`);
   - el texto es `texts.pageStatus(groupThousands(page), groupThousands(pageCount))`;
   - CSS: grilla con áreas; en el celular, `grid-template-areas: "status status" "previous next"` con `row-gap: var(--paginator-row-gap)`, el texto centrado, "Anterior" con `justify-self: start` y "Siguiente" con `justify-self: end`, cada uno con el ancho de su texto; desde `@media (min-width: 40em)`, `"previous status next"` con columnas `1fr auto 1fr`; el texto con `font-size: var(--font-size-sm)`, `color: var(--color-ink-muted)` y `font-variant-numeric: tabular-nums`; todas las celdas con `min-width: 0`, así con la letra al 200 % el texto de un botón pasa a dos renglones y nada se desplaza de costado (CL12). Sin valores sueltos.
-- [ ] T027 `client/src/components/PagedList/PagedList.tsx` y `PagedList.css` (contracts/ui.md, "PagedList"; depende de T026):
+- [X] T027 `client/src/components/PagedList/PagedList.tsx` y `PagedList.css` (contracts/ui.md, "PagedList"; depende de T026):
   - un `div.paged-list` con `display: grid` y `gap: var(--paginator-gap)`, el contenido y el `Paginator`;
   - usa `contentRef` si llega, o un ref propio;
   - al tocar un botón, si no está `busy`: (1) si `getBoundingClientRect().top` del contenido es negativo o mayor que `window.innerHeight`, `scrollIntoView({ block: "start" })`; (2) `focus({ preventScroll: true })`; (3) `onPageChange`;
@@ -242,8 +242,8 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 > Se escriben primero y tienen que fallar antes de implementar.
 
-- [ ] T028 [P] [US1] Tests en `client/__tests__/services/vehicleService.test.ts`: `searchRecords(42, { page: 2, query: "aceite", year: 2019 })` llama a `ApiService.request("POST", "/vehicles/42/services/search", { page: 2, query: "aceite", year: 2019 })`; `getRecord(42, 7)` llama a `ApiService.request("GET", "/vehicles/42/services/7")`. La búsqueda nunca va en la dirección (FR-015).
-- [ ] T029 [P] [US1] Tests de la lista de services en `client/__tests__/contexts/GuanteraProvider.test.tsx` (data-model.md, "GuanteraProvider" y "Lista de services: qué pasa con cada evento"):
+- [X] T028 [P] [US1] Tests en `client/__tests__/services/vehicleService.test.ts`: `searchRecords(42, { page: 2, query: "aceite", year: 2019 })` llama a `ApiService.request("POST", "/vehicles/42/services/search", { page: 2, query: "aceite", year: 2019 })`; `getRecord(42, 7)` llama a `ApiService.request("GET", "/vehicles/42/services/7")`. La búsqueda nunca va en la dirección (FR-015).
+- [X] T029 [P] [US1] Tests de la lista de services en `client/__tests__/contexts/GuanteraProvider.test.tsx` (data-model.md, "GuanteraProvider" y "Lista de services: qué pasa con cada evento"):
   - `openVehicle(42)` pide `searchRecords(42, { page: 1, query: "", year: null })` y deja `vehicle` con la respuesta, `recordsQuery` `""` y `recordsStatus` `ready`; con `vehicle` ya en 42 (recién agregado), no pide nada;
   - `changeRecordsPage(2)` usa `recordsQuery` y `vehicle.year` de lo que se ve; mientras espera, `recordsStatus` es `loading` y `vehicle` no cambia; cuando llega, `ready` y la página nueva;
   - `searchRecords("aceite", 2019)` pide la página 1; `recordsQuery` pasa a "aceite" recién cuando llega la respuesta;
@@ -257,8 +257,8 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
   - `addVehicle` deja `vehicle` como una página vacía (`recordCount` 0, `lastRecord` `null`, `years` `[]`, `year` `null`, `matchCount` 0, `page` 1, `pageCount` 1, `records` `[]`);
   - `updatePlate` cambia solo `vehicle.plate`;
   - `fetchLatest` sigue pidiendo `GET /vehicles/:vehicleId`; si llega sin services, `vehicle` pasa a la página vacía con ese id y esa patente (R13 de v4); si no, `vehicle` no cambia.
-- [ ] T030 [P] [US1] Tests en `client/__tests__/router/VehicleRoute.test.tsx`: al entrar a `#/vehiculos/42`, `openVehicle` pide la página 1 sin búsqueda ni año, y mientras espera se ve `VehicleScreenSkeleton`; los finales de v4 (no encontrado, sin conexión con Reintentar) siguen igual.
-- [ ] T031 [P] [US1] Tests de las páginas en `client/__tests__/pages/VehiclePage.test.tsx`, con `createMockRecordsPage`:
+- [X] T030 [P] [US1] Tests en `client/__tests__/router/VehicleRoute.test.tsx`: al entrar a `#/vehiculos/42`, `openVehicle` pide la página 1 sin búsqueda ni año, y mientras espera se ve `VehicleScreenSkeleton`; los finales de v4 (no encontrado, sin conexión con Reintentar) siguen igual.
+- [X] T031 [P] [US1] Tests de las páginas en `client/__tests__/pages/VehiclePage.test.tsx`, con `createMockRecordsPage`:
   - con 37 services, 10 tarjetas en el orden en que llegan, "Página 1 de 4" y "Siguiente", sin "Anterior" (CA5); en la última página, "Anterior" y no "Siguiente";
   - "Siguiente" pide la página 2 con la búsqueda y el año que se ven; mientras espera, la lista muestra `SkeletonList` con "Cargando…" y quedan como estaban la patente, "37 services", el "Último", los botones, la búsqueda, el filtro, el contador y "Página 1 de 4"; los dos botones con `aria-disabled`, y un segundo toque no pide otra página (CA16, CA17); cuando llega, la página 2 y "Página 2 de 4";
   - al tocar "Siguiente", el foco pasa a `paged-list__content` (CA19);
@@ -266,21 +266,21 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
   - la cantidad, el "Último" y el texto de la confirmación para eliminar el vehículo salen de `recordCount` y `lastRecord`, no de los services de la página: en la página 4, con 7 services, se ve "37 services" y "También se borran sus 37 services. …" (CA12, FR-007);
   - "Descargar libreta" en la página 2 usa `fetchLatest`, arma la libreta con todos los services y la pantalla sigue en la página 2 sin pedir otra (CA13, FR-008, RN4);
   - jest-axe en las páginas 1, del medio y última, y mientras carga.
-- [ ] T032 [P] [US1] Tests en `client/__tests__/router/GuanteraRouter.test.tsx`, con `renderApp`:
+- [X] T032 [P] [US1] Tests en `client/__tests__/router/GuanteraRouter.test.tsx`, con `renderApp`:
   - en la página 3, abrir y cerrar "Corregir patente", y abrir la confirmación para eliminar un service y tocar "Cancelar", no piden otra página y siguen en la página 3 (escenario 8, RN4);
   - cambiar de página no cambia la dirección ni agrega entradas al historial (RN4, CL8);
   - en la página 3 a la que se llegó desde "Mis vehículos", Atrás muestra "Mis vehículos", y volver a entrar pide la página 1 (escenario 10);
   - volver a montar la app (actualizar) en la dirección del vehículo pide la página 1 (CA11);
   - actualizar con `#/vehiculos/42/services/7/editar` abierto, con el service 7 fuera de la página 1, abre la ventana con sus datos (pedidos con `getRecord`) y debajo se ve la página 1 (CL13).
-- [ ] T033 [P] [US1] Tests de CL13 en `client/__tests__/pages/ServiceRecordFormPage.test.tsx` (research R11; contracts/ui.md, "Ventanas"):
+- [X] T033 [P] [US1] Tests de CL13 en `client/__tests__/pages/ServiceRecordFormPage.test.tsx` (research R11; contracts/ui.md, "Ventanas"):
   - si el service está en `vehicle.records`, no pide nada y la ventana se abre con sus datos, como en v4;
   - si no está, pide `GET /vehicles/:vehicleId/services/:id`; mientras espera, no hay ventana; cuando llega, la ventana con Fecha, Kilometraje, Qué se hizo y Costo formateados y el foco en Fecha;
   - `serviceNotFound`: la ventana con "Página no encontrada" (v4);
   - `vehicleNotFound`: "Mis vehículos" con `vehicleDeletedElsewhere`;
   - sin conexión: la ventana con `StateCard` "No se pudo cargar.", "Revisá tu conexión." y Reintentar (`id="record-retry"`); Reintentar vuelve a pedir, con el botón en "Cargando…" y `aria-disabled` mientras espera, y si llega, la ventana con los datos;
   - jest-axe en los cinco estados.
-- [ ] T034 [P] [US2] Tests en `client/__tests__/components/ServiceRecordFilters.test.tsx` (contracts/ui.md, "Cambian"): `years` es `number[]` y cada opción tiene `value` `String(year)`; el contador recibe `shown` y `total` (lo que llega como `matchCount` y `recordCount`) y dice "Mostrando 15 de 37 services"; la búsqueda tiene `maxLength` 500. Lo demás, como en v4.
-- [ ] T035 [US2] Tests de la búsqueda en `client/__tests__/pages/VehiclePage.test.tsx` (después de T031, mismo archivo; research R10), con temporizadores falsos:
+- [X] T034 [P] [US2] Tests en `client/__tests__/components/ServiceRecordFilters.test.tsx` (contracts/ui.md, "Cambian"): `years` es `number[]` y cada opción tiene `value` `String(year)`; el contador recibe `shown` y `total` (lo que llega como `matchCount` y `recordCount`) y dice "Mostrando 15 de 37 services"; la búsqueda tiene `maxLength` 500. Lo demás, como en v4.
+- [X] T035 [US2] Tests de la búsqueda en `client/__tests__/pages/VehiclePage.test.tsx` (después de T031, mismo archivo; research R10), con temporizadores falsos:
   - escribir "aceite" letra por letra no pide nada hasta 300 ms después de la última letra, y después pide una sola vez `{ page: 1, query: "aceite", year: null }`; el foco sigue en la búsqueda y `scrollIntoView` no se llama (CL15, RN7);
   - un espacio de más después no pide nada (mismas palabras); volver, dentro de la pausa, a las palabras de la última búsqueda pedida tampoco;
   - buscar "aceite", tocar "Limpiar filtros" y volver a escribir "aceite" pide otra vez `{ page: 1, query: "aceite", year: null }`; con "ace" escrito, elegir un año y después agregar un espacio no hace un segundo pedido;
@@ -298,37 +298,37 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Implementación de User Stories 1 y 2
 
-- [ ] T036 [US1] `client/src/services/vehicleService.ts`: `searchRecords(vehicleId, view: RecordsView): Promise<ApiResult<VehicleRecordsPage>>` con `POST /vehicles/:vehicleId/services/search` y `view` como cuerpo, y `getRecord(vehicleId, id): Promise<ApiResult<ServiceRecord>>` con `GET /vehicles/:vehicleId/services/:id`. `getVehicle` queda para la libreta.
-- [ ] T037 [US1] `client/src/types/contexts.ts`: `GuanteraContext.vehicle` pasa a `VehicleRecordsPage | null`; suma `recordsQuery: string`, `recordsStatus: ListStatus`, `changeRecordsPage(page: number): Promise<OpenResult>`, `searchRecords(query: string, year: number | null): Promise<OpenResult>`, `retryRecords(): Promise<OpenResult>` y `getRecord(id: number): Promise<RecordResult>`, con `RecordResult = { ok: true; record: ServiceRecord } | { ok: false; reason: "network" | "sessionClosed" | "vehicleNotFound" | "serviceNotFound" }`. `LatestResult` sigue con `Vehicle`.
-- [ ] T038 [US1] `client/src/contexts/GuanteraContext/GuanteraProvider.tsx` (research R6 y R7; data-model.md, "GuanteraProvider"):
+- [X] T036 [US1] `client/src/services/vehicleService.ts`: `searchRecords(vehicleId, view: RecordsView): Promise<ApiResult<VehicleRecordsPage>>` con `POST /vehicles/:vehicleId/services/search` y `view` como cuerpo, y `getRecord(vehicleId, id): Promise<ApiResult<ServiceRecord>>` con `GET /vehicles/:vehicleId/services/:id`. `getVehicle` queda para la libreta.
+- [X] T037 [US1] `client/src/types/contexts.ts`: `GuanteraContext.vehicle` pasa a `VehicleRecordsPage | null`; suma `recordsQuery: string`, `recordsStatus: ListStatus`, `changeRecordsPage(page: number): Promise<OpenResult>`, `searchRecords(query: string, year: number | null): Promise<OpenResult>`, `retryRecords(): Promise<OpenResult>` y `getRecord(id: number): Promise<RecordResult>`, con `RecordResult = { ok: true; record: ServiceRecord } | { ok: false; reason: "network" | "sessionClosed" | "vehicleNotFound" | "serviceNotFound" }`. `LatestResult` sigue con `Vehicle`.
+- [X] T038 [US1] `client/src/contexts/GuanteraContext/GuanteraProvider.tsx` (research R6 y R7; data-model.md, "GuanteraProvider"):
   - estado: `vehicle` como `VehicleRecordsPage`, `recordsQuery` (`""`) y `recordsStatus` (`ready`); refs: la última vista pedida (`RecordsView`) y el número de pedido;
   - una función interna que pide una vista: sube el número, guarda la vista, pasa a `loading` solo si se le pide, y cuando llega la respuesta la descarta si el número ya no es el último (`{ ok: true }` sin cambiar nada); si sale bien, `vehicle`, `recordsQuery` y `ready`; sin conexión, `error` (solo si había pasado a `loading`); con otra falla, vuelve a `ready` y devuelve la razón (`toReadFailure` de `fail`);
   - `openVehicle` (página 1, sin `loading`, con `openingRef` como en v4), `changeRecordsPage`, `searchRecords` y `retryRecords` (con `loading`) y `getRecord`;
   - `addRecord`, `updateRecord` y `deleteRecord`: el cambio y, si sale bien, la vista que se ve (`{ page: vehicle.page, query: recordsQuery, year: vehicle.year }`) sin `loading`; la última vista pedida queda solo para `retryRecords`; devuelven `{ ok: true }` cuando llegó la página, o la razón si la página falla; se borran `updateVehicle` y `removeRecord`, que corregían la lista en el client;
   - `addVehicle` deja la página vacía y reinicia la vista y `recordsQuery`; `updatePlate` cambia solo `vehicle.plate`; `fetchLatest`, como dice T029;
   - `enterMyVehicles`, `endSession` y `reload` suben el número de pedido, así una respuesta que llega tarde se descarta.
-- [ ] T039 [US1] `client/src/router/VehicleRoute.tsx`: sigue llamando a `openVehicle(vehicleId)`, que ahora trae la página 1 (contracts/ui.md, "Rutas"); `VehiclePage` sigue con `key={vehicleId}`. La patente del esqueleto sigue saliendo de `vehicles` hasta la Fase 5.
-- [ ] T040 [US2] `client/src/components/ServiceRecordFilters/ServiceRecordFilters.tsx` y `client/src/types/props.ts` (`ServiceRecordFiltersProps.years: readonly number[]`): opciones con `value={String(year)}`, la búsqueda con `maxLength={SEARCH_QUERY_MAX_CHARS}`; `shown` y `total` sin cambiar de nombre. `VehiclePage` no compila hasta T041.
-- [ ] T041 [US1] `client/src/pages/VehiclePage/VehiclePage.tsx` y `VehiclePage.css`, la lista de a páginas (contracts/ui.md, "Pantalla del vehículo"):
+- [X] T039 [US1] `client/src/router/VehicleRoute.tsx`: sigue llamando a `openVehicle(vehicleId)`, que ahora trae la página 1 (contracts/ui.md, "Rutas"); `VehiclePage` sigue con `key={vehicleId}`. La patente del esqueleto sigue saliendo de `vehicles` hasta la Fase 5.
+- [X] T040 [US2] `client/src/components/ServiceRecordFilters/ServiceRecordFilters.tsx` y `client/src/types/props.ts` (`ServiceRecordFiltersProps.years: readonly number[]`): opciones con `value={String(year)}`, la búsqueda con `maxLength={SEARCH_QUERY_MAX_CHARS}`; `shown` y `total` sin cambiar de nombre. `VehiclePage` no compila hasta T041.
+- [X] T041 [US1] `client/src/pages/VehiclePage/VehiclePage.tsx` y `VehiclePage.css`, la lista de a páginas (contracts/ui.md, "Pantalla del vehículo"):
   - lee `vehicle`, `recordsQuery`, `recordsStatus` y `changeRecordsPage` del contexto; se borran `sortedRecords`, `searchTexts` y el filtrado en el client;
   - la cantidad es `formatRecordCount(vehicle.recordCount)`, el "Último" es `formatLastRecord(vehicle.lastRecord)` si no es `null`, "Agregar service", "Descargar libreta" y los filtros aparecen si `recordCount` es mayor que 0, y la confirmación usa `formatDeleteVehicleText(vehicle.recordCount)` (FR-007);
   - `ServiceRecordFilters` recibe `years={vehicle.years}`, `shown={vehicle.matchCount}`, `total={vehicle.recordCount}` y `filtering` cuando `searchTerms.toSearchTerms(recordsQuery)` tiene palabras o `vehicle.year` no es `null`;
   - la zona de la lista va dentro de `PagedList` con `page={vehicle.page}`, `pageCount={vehicle.pageCount}`, `busy={recordsStatus === "loading"}` y `onPageChange` que llama a `changeRecordsPage`; adentro: `SkeletonList variant="service"` mientras `loading`; "Sin services" con "Agregar service" si `recordCount` es 0; "Sin resultados" con "Limpiar filtros" si hay búsqueda o año y `matchCount` es 0; si no, los `ServiceRecordItem` de `vehicle.records` en el orden en que llegan;
   - `ScreenAlert`, `saveError`, la libreta, las confirmaciones, el foco en el `<h1>` y `<Outlet key={pathname} />`, como en v4;
   - `client/src/helpers/sortServiceRecords.ts` pierde `sortServiceRecordsForList` (ordena el server), y `client/__tests__/helpers/sortServiceRecords.test.ts` sus tests; queda `sortServiceRecordsForLogbook`.
-- [ ] T042 [US2] `client/src/pages/VehiclePage/VehiclePage.tsx`, la búsqueda y el filtro en el server (research R10; contracts/ui.md, "Búsqueda y filtro"):
+- [X] T042 [US2] `client/src/pages/VehiclePage/VehiclePage.tsx`, la búsqueda y el filtro en el server (research R10; contracts/ui.md, "Búsqueda y filtro"):
   - `query` y `year` (texto del `<select>`) siguen siendo estado de la pantalla;
   - escribir cambia `query` y reinicia una pausa de `SEARCH_DEBOUNCE_MS`; al terminar, si las palabras (`searchTerms.toSearchTerms(query).join(" ")`) son distintas de las de la última búsqueda que pidió la pantalla (un ref, que arranca en las de `recordsQuery`), llama a `searchRecords(query, año)` y actualiza el ref;
   - elegir un año cancela la pausa, llama enseguida y guarda en el ref las palabras de lo escrito; "Limpiar filtros" vacía los dos, cancela la pausa, llama enseguida con `""` y `null`, deja el ref vacío y pasa el foco a la búsqueda;
   - cuando llega una página nueva (otro objeto `vehicle`), el `<select>` toma `vehicle.year` (`""` si es `null`), con el patrón de ajustar el estado durante el render que ya usa v4, no con un efecto (CL10, CL16);
   - la pausa se cancela al desmontar.
-- [ ] T043 [US1] `client/src/pages/ServiceRecordFormPage/ServiceRecordFormPage.tsx` (research R11): en modo `edit`, si `vehicle.records` no tiene el service de `:id` (con `parseRouteId`; un id inválido va directo a "Página no encontrada"), lo pide con `getRecord`:
+- [X] T043 [US1] `client/src/pages/ServiceRecordFormPage/ServiceRecordFormPage.tsx` (research R11): en modo `edit`, si `vehicle.records` no tiene el service de `:id` (con `parseRouteId`; un id inválido va directo a "Página no encontrada"), lo pide con `getRecord`:
   - mientras espera, no dibuja nada;
   - si llega, la ventana con `toFormValues(record)` y el foco en Fecha;
   - `serviceNotFound`: la ventana con "Página no encontrada", como hoy;
   - `vehicleNotFound`: `showAlert("vehicleDeletedElsewhere", "/")` y `navigate("/", { replace: true })`;
   - sin conexión: la ventana con `StateCard` (`WifiOff`, `texts.loadErrorTitle`, `texts.loadErrorText`) y Reintentar (`id="record-retry"`, `pending` con `pendingLabel={texts.loading}` mientras vuelve a pedir).
-- [ ] T044 [US2] Borrar `client/src/helpers/filterServiceRecords.ts` y `client/__tests__/helpers/filterServiceRecords.test.ts`, que ya no usa nadie (contracts/ui.md, "Se borran"). `grep -rn "filterServiceRecords\|sortServiceRecordsForList" client/src client/__tests__` no encuentra nada.
+- [X] T044 [US2] Borrar `client/src/helpers/filterServiceRecords.ts` y `client/__tests__/helpers/filterServiceRecords.test.ts`, que ya no usa nadie (contracts/ui.md, "Se borran"). `grep -rn "filterServiceRecords\|sortServiceRecordsForList" client/src client/__tests__` no encuentra nada.
 
 **Checkpoint**: MVP de v5. La pantalla de un vehículo pagina de a 10, busca y filtra en el server con la pausa, y guarda, edita y elimina con la página al día. "Mis vehículos" sigue sin paginador.
 
@@ -342,13 +342,13 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Tests para User Story 3
 
-- [ ] T045 [P] [US3] Tests en `client/__tests__/services/vehicleService.test.ts`: `getMe()` llama a `GET /me` y `getMe(2)` a `GET /me?page=2`.
-- [ ] T046 [P] [US3] Tests de la lista de vehículos en `client/__tests__/contexts/GuanteraProvider.test.tsx`:
+- [X] T045 [P] [US3] Tests en `client/__tests__/services/vehicleService.test.ts`: `getMe()` llama a `GET /me` y `getMe(2)` a `GET /me?page=2`.
+- [X] T046 [P] [US3] Tests de la lista de vehículos en `client/__tests__/contexts/GuanteraProvider.test.tsx`:
   - `reload` y `enterMyVehicles` dejan `vehicleList` (`vehicleCount`, `page`, `pageCount`, `vehicles`) con la página 1; `enterMyVehicles` sigue usando la lista del arranque (`freshList`) sin pedir otra vez;
   - `showVehiclesPage(2)` pide `getMe(2)` y reemplaza `vehicleList`; sin conexión devuelve `{ ok: false, reason: "network" }` y `vehicleList` no cambia;
   - una respuesta de `showVehiclesPage` que llega después de otro pedido de la lista (otra página o `enterMyVehicles`) se descarta;
   - `endSession` deja `vehicleList` vacía.
-- [ ] T047 [P] [US3] Tests en `client/__tests__/pages/MyVehiclesPage.test.tsx` (contracts/ui.md, "Mis vehículos"):
+- [X] T047 [P] [US3] Tests en `client/__tests__/pages/MyVehiclesPage.test.tsx` (contracts/ui.md, "Mis vehículos"):
   - con 20 vehículos, los 12 de la página 1 y "Página 1 de 2", con "Siguiente" y sin "Anterior" (CA1); "Siguiente" pide la página 2 y muestra los 8 con "Página 2 de 2" (CA2);
   - con 12 o menos, sin paginador (CA3);
   - la primera vez, mientras carga, tarjetas grises sin "Agregar vehículo" (v4); al cambiar de página, el título, "Agregar vehículo" y el paginador quedan como estaban, con tarjetas grises solo en la lista y los botones con `aria-disabled`;
@@ -356,9 +356,9 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
   - con `vehicleCount` 20, en la página 1 (que muestra 12), "Agregar vehículo" muestra "Llegaste al máximo de 20 vehículos." y no abre la ventana (escenario 8);
   - si la página 2 no llega, "No se pudo cargar." con Reintentar (`my-vehicles-retry`) en la lista, el paginador sigue en "Página 1 de 2" con los botones que vuelven a responder, y Reintentar pide otra vez la página 2 y pasa el foco a `paged-list__content` (RN7);
   - jest-axe en las páginas 1 y 2, mientras carga y con el error.
-- [ ] T048 [P] [US3] Test en `client/__tests__/pages/AddVehiclePage.test.tsx`: con `vehicleCount` 20 y solo 12 vehículos en `vehicleList.vehicles`, la ventana se trata como llena, igual que en v4 con 20 (Assumptions de la spec).
-- [ ] T049 [P] [US3] Test en `client/__tests__/router/VehicleRoute.test.tsx`: la patente del esqueleto sale de `vehicleList.vehicles`; si el vehículo no está en la página que se tiene (por ejemplo, es de la página 2 después de actualizar), el esqueleto va sin patente (CL23 de v4).
-- [ ] T050 [P] [US3] Tests en `client/__tests__/router/GuanteraRouter.test.tsx`:
+- [X] T048 [P] [US3] Test en `client/__tests__/pages/AddVehiclePage.test.tsx`: con `vehicleCount` 20 y solo 12 vehículos en `vehicleList.vehicles`, la ventana se trata como llena, igual que en v4 con 20 (Assumptions de la spec).
+- [X] T049 [P] [US3] Test en `client/__tests__/router/VehicleRoute.test.tsx`: la patente del esqueleto sale de `vehicleList.vehicles`; si el vehículo no está en la página que se tiene (por ejemplo, es de la página 2 después de actualizar), el esqueleto va sin patente (CL23 de v4).
+- [X] T050 [P] [US3] Tests en `client/__tests__/router/GuanteraRouter.test.tsx`:
   - con 12 vehículos, agregar el 13 abre su pantalla con "Vehículo agregado."; "← Mis vehículos" pide la página 1 y se ve "Página 1 de 2" (CA4, RN5);
   - en la página 2, entrar a un vehículo y volver con "← Mis vehículos" muestra la página 1 (escenario 6);
   - en la página 2, entrar a un vehículo y eliminarlo muestra la página 1 con "Vehículo eliminado." (escenario 7);
@@ -367,16 +367,16 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Implementación de User Story 3
 
-- [ ] T051 [US3] `client/src/services/vehicleService.ts`: `getMe(page?: number)`, con `/me` sin `page` y `/me?page=N` con `page`.
-- [ ] T052 [US3] `client/src/types/contexts.ts` y `client/src/contexts/GuanteraContext/GuanteraProvider.tsx`: `vehicles` pasa a `vehicleList: VehicleList` (vacía: `vehicleCount` 0, `page` 1, `pageCount` 1, `vehicles` `[]`); `reload` y `enterMyVehicles` la llenan con la página 1; suma `showVehiclesPage(page: number): Promise<ListResult>` con su propio número de pedido, que también suben `enterMyVehicles` y `endSession`.
-- [ ] T053 [US3] `client/src/pages/MyVehiclesPage/MyVehiclesPage.tsx` y `MyVehiclesPage.css` (contracts/ui.md, "Mis vehículos"; data-model.md, "Mis vehículos"):
+- [X] T051 [US3] `client/src/services/vehicleService.ts`: `getMe(page?: number)`, con `/me` sin `page` y `/me?page=N` con `page`.
+- [X] T052 [US3] `client/src/types/contexts.ts` y `client/src/contexts/GuanteraContext/GuanteraProvider.tsx`: `vehicles` pasa a `vehicleList: VehicleList` (vacía: `vehicleCount` 0, `page` 1, `pageCount` 1, `vehicles` `[]`); `reload` y `enterMyVehicles` la llenan con la página 1; suma `showVehiclesPage(page: number): Promise<ListResult>` con su propio número de pedido, que también suben `enterMyVehicles` y `endSession`.
+- [X] T053 [US3] `client/src/pages/MyVehiclesPage/MyVehiclesPage.tsx` y `MyVehiclesPage.css` (contracts/ui.md, "Mis vehículos"; data-model.md, "Mis vehículos"):
   - el estado `ListStatus`, un indicador de que la lista ya llegó una vez y un ref con la página pedida por última vez;
   - "Agregar vehículo" aparece si `vehicleList.vehicleCount` es mayor que 0 y la lista ya llegó una vez, y no se va al cambiar de página ni con el error de una página; `handleAdd` compara `vehicleCount` con `MAX_VEHICLES`;
   - la lista va dentro de `PagedList` con `vehicleList.page`, `vehicleList.pageCount`, `busy` mientras carga y un `contentRef`; adentro, las tarjetas grises, "No se pudo cargar." con Reintentar, "Sin vehículos" o los `VehicleCard`;
   - cambiar de página: `loading` y `showVehiclesPage(page)`; Reintentar pasa el foco al contenido y pide la página pedida por última vez (la primera vez, `enterMyVehicles`, como hoy);
   - los estilos de la lista de tarjetas siguen en la clase de la lista, dentro de `PagedList`. Sin valores sueltos.
-- [ ] T054 [P] [US3] `client/src/pages/AddVehiclePage/AddVehiclePage.tsx`: `full` sale de `vehicleList.vehicleCount >= MAX_VEHICLES` (ver "Decisiones de esta lista").
-- [ ] T055 [P] [US3] `client/src/router/VehicleRoute.tsx`: la patente conocida sale de `vehicleList.vehicles`.
+- [X] T054 [P] [US3] `client/src/pages/AddVehiclePage/AddVehiclePage.tsx`: `full` sale de `vehicleList.vehicleCount >= MAX_VEHICLES` (ver "Decisiones de esta lista").
+- [X] T055 [P] [US3] `client/src/router/VehicleRoute.tsx`: la patente conocida sale de `vehicleList.vehicles`.
 
 **Checkpoint**: las dos listas paginan con el mismo paginador. US1, US2 y US3 se pueden probar por separado.
 
@@ -390,27 +390,27 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Tests para User Story 4
 
-- [ ] T056 [P] [US4] Tests en `client/__tests__/contexts/GuanteraProvider.test.tsx` (research R7):
+- [X] T056 [P] [US4] Tests en `client/__tests__/contexts/GuanteraProvider.test.tsx` (research R7):
   - `updateRecord` con `serviceNotFound` pide la vista que se ve antes de devolver `{ ok: false, reason: "serviceNotFound" }`, así la lista ya no lo muestra;
   - si el cambio sale bien pero la página no llega por falta de conexión, devuelve `{ ok: false, reason: "network" }` y la pantalla queda como estaba; con `vehicleNotFound` en la página, `{ ok: false, reason: "vehicleNotFound" }`;
   - un guardado mientras llega una búsqueda: solo la respuesta más nueva cambia la pantalla.
-- [ ] T057 [P] [US4] Tests en `client/__tests__/pages/ServiceRecordFormPage.test.tsx` (verificación de T038):
+- [X] T057 [P] [US4] Tests en `client/__tests__/pages/ServiceRecordFormPage.test.tsx` (verificación de T038):
   - con la página al día todavía sin llegar (`deferred()` de `searchRecords`), el botón sigue en "Guardando…", la ventana abierta y sin aviso; cuando llega, la ventana se cierra y aparece "Service guardado." o "Service actualizado." (escenario 9, CL17);
   - si la página no llega, "No se pudo guardar. Revisá tu conexión e intentá de nuevo." con lo escrito y sin aviso;
   - con `serviceNotFound`, "Este service fue eliminado desde otro dispositivo." y la lista ya sin ese service.
-- [ ] T058 [P] [US4] Tests en `client/__tests__/pages/VehiclePage.test.tsx`, con respuestas armadas como las devolvería el server:
+- [X] T058 [P] [US4] Tests en `client/__tests__/pages/VehiclePage.test.tsx`, con respuestas armadas como las devolvería el server:
   - en la página 1, agregar un service con la fecha de hoy muestra "Service guardado." y el service arriba de todo (escenario 1); en la página 3, editar un service sin cambiar la fecha deja la página 3 con el service cambiado en su lugar y "Service actualizado." (escenario 3, CA9);
   - eliminar un service: "Eliminando…" hasta que llega la página, sin tarjetas grises en la lista, y después "Service eliminado." con la página nueva (escenarios 5 y 9);
   - en la última página con un solo service, eliminarlo muestra la página anterior, que trae la respuesta (escenario 6, RN6);
   - con 11 services, eliminar uno quita el paginador (escenario 7, CL3);
   - editar un service que se va de la página: deja de verse y aparece "Service actualizado." (escenario 4, CL7); con "aceite" en la página 2 de 2 y un solo service que deja de decir "aceite", se ve la página 1 de los resultados (escenario 8);
   - al cerrarse la ventana o la confirmación, el foco va al botón que la abrió o, si ya no está en la página, al `<h1>` (v4).
-- [ ] T059 [P] [US4] Tests en `server/__tests__/routes/service_search.route.test.ts` (verificación de T014): con 37 services, después de agregar uno con la fecha de hoy, la página 3 empieza con el que era el último de la página 2 (escenario 2); después de eliminar uno de la página 2, el último de la página 2 es el que era el primero de la página 3 (escenario 5); con 31 services, eliminar el único de la página 4 y pedir la página 4 responde la 3 (escenario 6).
+- [X] T059 [P] [US4] Tests en `server/__tests__/routes/service_search.route.test.ts` (verificación de T014): con 37 services, después de agregar uno con la fecha de hoy, la página 3 empieza con el que era el último de la página 2 (escenario 2); después de eliminar uno de la página 2, el último de la página 2 es el que era el primero de la página 3 (escenario 5); con 31 services, eliminar el único de la página 4 y pedir la página 4 responde la 3 (escenario 6).
 
 ### Implementación de User Story 4
 
-- [ ] T060 [US4] `client/src/contexts/GuanteraContext/GuanteraProvider.tsx`: `updateRecord` con `serviceNotFound` pide la vista que se ve (sin `loading`) antes de devolver la falla; en las tres escrituras, la falla de la página después del cambio devuelve `network`, `vehicleNotFound` o `sessionClosed` sin cambiar la pantalla.
-- [ ] T061 [US4] Correr T057 y T058. Si alguno falla, es un bug de `client/src/pages/ServiceRecordFormPage/ServiceRecordFormPage.tsx` o de `client/src/pages/VehiclePage/VehiclePage.tsx`: se corrige con ese test, que falló antes, y se anota en esta tarea qué se cambió.
+- [X] T060 [US4] `client/src/contexts/GuanteraContext/GuanteraProvider.tsx`: `updateRecord` con `serviceNotFound` pide la vista que se ve (sin `loading`) antes de devolver la falla; en las tres escrituras, la falla de la página después del cambio devuelve `network`, `vehicleNotFound` o `sessionClosed` sin cambiar la pantalla. Quedó hecho junto con T038 (Fase 4), para no perder el comportamiento de v4 con `serviceNotFound`; los tests de T056 lo verifican.
+- [X] T061 [US4] Correr T057 y T058. Si alguno falla, es un bug de `client/src/pages/ServiceRecordFormPage/ServiceRecordFormPage.tsx` o de `client/src/pages/VehiclePage/VehiclePage.tsx`: se corrige con ese test, que falló antes, y se anota en esta tarea qué se cambió. Resultado: T057 y T058 pasaron de entrada, sin cambios en las pantallas.
 
 **Checkpoint**: US4 completa; las escrituras dejan la página al día, también con `serviceNotFound` y sin conexión.
 
@@ -424,23 +424,23 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Tests para User Story 5
 
-- [ ] T062 [P] [US5] Tests en `client/__tests__/pages/VehiclePage.test.tsx`:
+- [X] T062 [P] [US5] Tests en `client/__tests__/pages/VehiclePage.test.tsx`:
   - si "Siguiente" falla sin conexión, en la lista se ve `StateCard` con "No se pudo cargar.", "Revisá tu conexión." y Reintentar (`id="records-retry"`); el paginador sigue en la página que se veía y sus botones responden; Reintentar llama a `retryRecords`, pasa el foco a `paged-list__content` y, si llega, muestra la página pedida (escenario 2, CL6);
   - `vehicleNotFound` al cambiar de página, al buscar, al elegir un año o al reintentar: "Mis vehículos" con "Este vehículo fue eliminado desde otro dispositivo." y la dirección reemplazada (escenario 6, CL9);
   - con un mensaje fijo a la vista, "Siguiente" llama a `clearAlert` (CL14);
   - una página que llega con `recordCount` 27, `pageCount` 3 y otros `years` actualiza juntos "27 services", el "Último", las opciones del filtro, el contador y "Página 3 de 3" (escenario 3, CL16);
   - jest-axe con el error en la lista.
-- [ ] T063 [P] [US5] Tests en `client/__tests__/pages/MyVehiclesPage.test.tsx`: con un mensaje fijo a la vista, "Siguiente" llama a `clearAlert` (CL14); si la página 2 pedida llega como la página 1 con 11 vehículos y `pageCount` 1, se ven los 11 sin paginador (escenario 4, RN6).
-- [ ] T064 [P] [US5] Tests en `client/__tests__/contexts/GuanteraProvider.test.tsx`: `retryRecords` después de una búsqueda que falló repite esa búsqueda con su página y su año; si responde `vehicleNotFound`, devuelve esa razón.
-- [ ] T065 [P] [US5] Tests en `server/__tests__/routes/service_search.route.test.ts` (verificación de T014): con 37 services, pedir la página 1, agregar uno con la fecha de hoy y pedir la página 2: la página 2 empieza con el que era el último de la página 1 (escenario 5, CL5); con 37, eliminar 10 y pedir la página 4 responde la 3, con `recordCount` 27 y `pageCount` 3 (escenario 3, CL4).
+- [X] T063 [P] [US5] Tests en `client/__tests__/pages/MyVehiclesPage.test.tsx`: con un mensaje fijo a la vista, "Siguiente" llama a `clearAlert` (CL14); si la página 2 pedida llega como la página 1 con 11 vehículos y `pageCount` 1, se ven los 11 sin paginador (escenario 4, RN6).
+- [X] T064 [P] [US5] Tests en `client/__tests__/contexts/GuanteraProvider.test.tsx`: `retryRecords` después de una búsqueda que falló repite esa búsqueda con su página y su año; si responde `vehicleNotFound`, devuelve esa razón.
+- [X] T065 [P] [US5] Tests en `server/__tests__/routes/service_search.route.test.ts` (verificación de T014): con 37 services, pedir la página 1, agregar uno con la fecha de hoy y pedir la página 2: la página 2 empieza con el que era el último de la página 1 (escenario 5, CL5); con 37, eliminar 10 y pedir la página 4 responde la 3, con `recordCount` 27 y `pageCount` 3 (escenario 3, CL4).
 
 ### Implementación de User Story 5
 
-- [ ] T066 [US5] `client/src/pages/VehiclePage/VehiclePage.tsx`:
+- [X] T066 [US5] `client/src/pages/VehiclePage/VehiclePage.tsx`:
   - dentro de `PagedList`, con `recordsStatus` `error`, `StateCard` (`WifiOff`, `texts.loadErrorTitle`, `texts.loadErrorText`) con Reintentar (`id="records-retry"`, variante `secondary`), que llama a `clearAlert`, pasa el foco al contenido (`contentRef`) y llama a `retryRecords`;
   - `changeRecordsPage`, `searchRecords` y `retryRecords` con `vehicleNotFound` llaman a `goToMyVehiclesDeletedElsewhere` (CL9);
   - cambiar de página llama a `clearAlert` antes de `changeRecordsPage` (CL14).
-- [ ] T067 [US5] `client/src/pages/MyVehiclesPage/MyVehiclesPage.tsx`: cambiar de página llama a `clearAlert` antes de `showVehiclesPage` (CL14).
+- [X] T067 [US5] `client/src/pages/MyVehiclesPage/MyVehiclesPage.tsx`: cambiar de página llama a `clearAlert` antes de `showVehiclesPage` (CL14).
 
 **Checkpoint**: las cinco historias funcionan; los estados de espera y de error quedan dentro de la lista.
 
@@ -450,10 +450,10 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 **Propósito**: el Email de iniciar sesión, crear cuenta y recuperar la contraseña pasa a ser un campo de texto con el teclado de email, marcado como nombre de usuario (fase 8 del plan; research R14; contracts/ui.md, "Campo Email"). Lo que se acepta y los mensajes no cambian.
 
-- [ ] T068 [P] Test en `client/__tests__/components/TextField.test.tsx`: con `inputMode="email"`, el `<input>` lleva `inputmode="email"` y `type="text"`. Tiene que fallar antes de T070 (hoy `inputMode` admite solo `numeric` y `decimal`).
-- [ ] T069 [P] Tests en `client/__tests__/pages/LoginPage.test.tsx`, `client/__tests__/pages/SignupPage.test.tsx` y `client/__tests__/pages/RecoverPasswordPage.test.tsx`: el Email tiene `type="text"`, `inputmode="email"`, `autocomplete="username"`, `autocapitalize="none"`, `autocorrect="off"` y `spellcheck="false"`; la validación y los mensajes siguen iguales; jest-axe sin excepciones en las tres. Tienen que fallar antes de T071.
-- [ ] T070 `client/src/types/props.ts` y `client/src/components/TextField/TextField.tsx`: `TextFieldProps.inputMode` suma `"email"` y `type` queda solo en `"text"`, porque ningún campo usa ya `"email"` (contracts/ui.md, "Cambian").
-- [ ] T071 `client/src/pages/LoginPage/LoginPage.tsx`, `client/src/pages/SignupPage/SignupPage.tsx` y `client/src/pages/RecoverPasswordPage/RecoverPasswordPage.tsx`: el `TextField` del Email pasa de `type="email"` a `type="text" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}`.
+- [X] T068 [P] Test en `client/__tests__/components/TextField.test.tsx`: con `inputMode="email"`, el `<input>` lleva `inputmode="email"` y `type="text"`. Tiene que fallar antes de T070 (hoy `inputMode` admite solo `numeric` y `decimal`).
+- [X] T069 [P] Tests en `client/__tests__/pages/LoginPage.test.tsx`, `client/__tests__/pages/SignupPage.test.tsx` y `client/__tests__/pages/RecoverPasswordPage.test.tsx`: el Email tiene `type="text"`, `inputmode="email"`, `autocomplete="username"`, `autocapitalize="none"`, `autocorrect="off"` y `spellcheck="false"`; la validación y los mensajes siguen iguales; jest-axe sin excepciones en las tres. Tienen que fallar antes de T071.
+- [X] T070 `client/src/types/props.ts` y `client/src/components/TextField/TextField.tsx`: `TextFieldProps.inputMode` suma `"email"` y `type` queda solo en `"text"`, porque ningún campo usa ya `"email"` (contracts/ui.md, "Cambian").
+- [X] T071 `client/src/pages/LoginPage/LoginPage.tsx`, `client/src/pages/SignupPage/SignupPage.tsx` y `client/src/pages/RecoverPasswordPage/RecoverPasswordPage.tsx`: el `TextField` del Email pasa de `type="email"` a `type="text" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}`.
 
 **Checkpoint**: las tres pantallas sin sesión pasan jest-axe sin excepciones, con el mismo comportamiento.
 
@@ -465,10 +465,10 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 
 ### Controles automáticos y del agente
 
-- [ ] T072 [P] Controles del client (quickstart.md, "Controles automáticos"), en `client/`: `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`. Anotar el peso con gzip del chunk inicial y del de la libreta, que tiene que seguir fuera del inicial.
-- [ ] T073 [P] Controles del server, en `server/`: `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`.
-- [ ] T074 [P] Ningún valor suelto en los estilos (CLAUDE.md, [004]): `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgb\(" client/src --include=*.css` solo encuentra `client/src/styles/global.css`; `Paginator.css`, `PagedList.css` y los `.css` que cambiaron usan solo variables; ningún `.css` tiene comentarios.
-- [ ] T075 Imagen de producción, con un nombre de proyecto aparte para no tocar la de desarrollo: levantar `prod.docker-compose.yml` con `--build` y el `.env` de desarrollo; un `POST /api/vehicles/<id>/services/search` a través del nginx del client responde la página; el registro de nginx muestra la ruta sin el cuerpo ni el texto buscado (FR-015); la CSP y los encabezados siguen como en v4.
+- [X] T072 [P] Controles del client (quickstart.md, "Controles automáticos"), en `client/`: `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`. Anotar el peso con gzip del chunk inicial y del de la libreta, que tiene que seguir fuera del inicial.
+- [X] T073 [P] Controles del server, en `server/`: `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`.
+- [X] T074 [P] Ningún valor suelto en los estilos (CLAUDE.md, [004]): `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgb\(" client/src --include=*.css` solo encuentra `client/src/styles/global.css`; `Paginator.css`, `PagedList.css` y los `.css` que cambiaron usan solo variables; ningún `.css` tiene comentarios.
+- [X] T075 Imagen de producción, con un nombre de proyecto aparte para no tocar la de desarrollo: levantar `prod.docker-compose.yml` con `--build` y el `.env` de desarrollo; un `POST /api/vehicles/<id>/services/search` a través del nginx del client responde la página; el registro de nginx muestra la ruta sin el cuerpo ni el texto buscado (FR-015); la CSP y los encabezados siguen como en v4.
 - [ ] T076 `nplus1 scan` otra vez (T069 de 003; research R16). Si sigue sin ver las rutas con `prefix: "/api"`, se anota como en v3 y v4, y el N+1 lo siguen controlando ESLint y los tests que cuentan sentencias (las de T009, T012 y T015).
 - [ ] T077 Recorrido de un agente en Chrome de escritorio con lo que se puede probar ahí (fase 9.1 del plan):
   - con `dev.docker-compose.yml`, Mailpit y la cuenta `v4-agente@guantera.test` con AF 999 AA (1.000 services); se suman en la base de desarrollo, con las sentencias de quickstart.md ("Datos de prueba"), los 37 services de AB 123 CD y una cuenta de 20 vehículos (subiendo `vehicle_count` en la misma sentencia);
@@ -476,7 +476,7 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
   - "Slow 4G" y "Offline" de DevTools si el agente puede usarlos; si no, `docker pause` y `docker stop` del server, como en 004;
   - se recorren V1–V7, V10 y V11 de quickstart.md en la computadora y a 320 px, y axe-core en las dos pantallas en las páginas 1, del medio y última;
   - lo que se verificó se anota al final de esta lista, como en el cierre de 004; lo que falle se corrige con un test que falle antes.
-- [ ] T078 [P] `README.md`:
+- [X] T078 [P] `README.md`:
   - en el despliegue: el proxy inverso del servidor no tiene que anotar los cuerpos de los pedidos, porque `POST /api/vehicles/:vehicleId/services/search` lleva lo que el dueño escribe para buscar (FR-015, research R12);
   - en "Prueba de carga": el perfil nuevo (en las cuentas de 20 vehículos, uno de 1.000 services; 1.450.500 services en total), las acciones nuevas (`listPage`, `vehiclePage`, `nextPage`, `search`, `year`) con su umbral de 1 s, guardar, editar y eliminar con la página al día, y el chequeo de que ninguna página trae services de otro vehículo.
 
@@ -532,7 +532,7 @@ Cada una según su fila en [tasks.md de v4](../004-diseno-busqueda/tasks.md#veri
 
 ### Mantenimiento
 
-- [ ] T119 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta feature, una línea por decisión, con referencia a la spec (p. ej. '[003] …'). No agregar entradas por agregar: solo información transversal y relevante para futuras features. Candidatas (del plan):
+- [X] T119 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta feature, una línea por decisión, con referencia a la spec (p. ej. '[003] …'). No agregar entradas por agregar: solo información transversal y relevante para futuras features. Candidatas (del plan):
   - `[005]` Listas paginadas en el server: `GET /api/me?page=N` (12 vehículos) y `POST /api/vehicles/:vehicleId/services/search` (10 services, con búsqueda y año) traen la página, los totales, `page` y `pageCount` en una sentencia. El server corrige la página que ya no existe y el año sin services, y el client no conoce los tamaños.
   - `[005]` Lo que el dueño escribe para buscar va en el cuerpo de un `POST`, nunca en la dirección ni en un registro. La normalización de "Qué se hizo" en SQL (`WORK_DONE_SEARCH_SQL`: `normalize` NFD, sin U+0300–U+036F, `lower` con `pg_c_utf8`) es igual a `searchHelper` y `searchTerms`, y la cuida un test de paridad.
   - `[005]` Toda lista paginada usa `PagedList` y `Paginator`. La página sale de la respuesta: no va en la dirección ni en el historial.
@@ -547,6 +547,48 @@ Cada una según su fila en [tasks.md de v4](../004-diseno-busqueda/tasks.md#veri
   - las filas de 002, 003 y 004 si cambia su estado;
   - las notas `002 -> 005`, `003 -> 005` y `004 -> 005`, con lo que haya cambiado al implementar;
   - el fuera de alcance acumulado.
+
+**Implementación (2026-12-02)**: T001–T075, T078 y T119 hechas por un agente en la rama `005-listas-paginadas`, sin commitear. T076 y T077 quedan sin hacer (abajo). T079–T118 quedan para el dueño.
+
+- **Controles (T072–T075)**:
+  - `client/`: lint, type-check (también el de los tests) y build pasan; 1.305 tests; cobertura (sentencias / ramas / funciones / líneas) 97,79 / 90,20 / 99,45 / 98,89 %.
+  - Peso con gzip: chunk inicial `index-*.js` 104,75 kB (103,20 kB en v4) y CSS 4,32 kB (3,72 kB en v4). El de la libreta, `logbookPdfService-*.js`, sigue afuera del inicial: 573,01 kB.
+  - `server/`: lint, type-check, build y 496 tests pasan; cobertura 96,34 / 89,04 / 96,64 / 96,98 %.
+  - T074: ningún color fuera de `global.css` y ningún comentario en los `.css`; `Paginator.css` y `PagedList.css` usan solo variables. El paso "Sin comentarios" de `.github/workflows/ci.yml`, corrido en local, pasa.
+  - T075: la imagen de producción, con el proyecto `guantera-v5-check` y un `.env` de desarrollo temporal (borrados al terminar, con sus volúmenes e imágenes). Con una cuenta sembrada por SQL (25 services), `POST /api/vehicles/1/services/search` a través del nginx del client responde la página (con "zanahoria": 8 de 25; la página 9 responde la 3 de 3) y `GET /api/me` trae `vehicleCount`, `page` y `pageCount`. El registro de nginx muestra solo `"POST /api/vehicles/1/services/search"`, y "zanahoria" no aparece en ningún registro de Docker ni en `activity_log`. La CSP y los encabezados, iguales que en v4 (`client/nginx.conf` no cambió).
+  - Un test de `DeleteAccountPage` falló una vez por tiempo en una corrida completa del client con la máquina cargada, y pasó en las corridas siguientes y solo.
+- **T076**: no se pudo correr: `nplus1` no estuvo disponible en la sesión del agente. Como en v3 y v4, el N+1 lo controlan ESLint (`no-await-in-loop` y la regla de DAOs) y los tests que cuentan sentencias (T009, T012 y T015). Queda para el dueño.
+- **T077**: no se hizo: el agente no tenía navegador en esta sesión. Lo que se puede probar sin navegador quedó cubierto con los tests de las fases 4 a 8 (con jest-axe en las páginas 1, del medio y última de las dos listas, mientras carga y con el error) y con T075. Queda para el dueño, junto con V1–V12.
+- **Cambios de orden respecto de la lista**: el pedido de la vista que se ve después de `serviceNotFound` (T060) se hizo en la Fase 4, junto con T038, para no perder el comportamiento de v4; T056 lo verifica. La ventana de editar suma la prop `buttonRef` en `Action`, para que Reintentar reciba el foco al abrirse (T043).
+
+---
+
+## Phase 10: Pedidos del dueño en la prueba (2026-12-02)
+
+**Propósito**: al probar la implementación, el dueño pidió dos cambios (aclaraciones del 2026-12-02 en spec.md): al cambiar de página, la pantalla vuelve arriba de todo, y al actualizar o al abrir un enlace copiado se sigue en la misma página. Cambian RN4, RN7, CL8, CL13, los escenarios 4 y 9 de la User Story 1 y el 9 de la User Story 3.
+
+El primer intento para actualizar (T122 a T125: la pestaña recordaba la página en `sessionStorage`) no funcionó en el navegador, porque el segundo efecto de `StrictMode` borraba la vista antes de usarla, y no servía para un enlace. T129 a T135 lo reemplazan con la página en la dirección.
+
+- [X] T120 [P] Tests de `PagedList` en `client/__tests__/components/PagedList.test.tsx`: al tocar "Anterior" o "Siguiente" llama a `window.scrollTo({ top: 0, left: 0, behavior: "instant" })`, también con el principio de la lista a la vista, y ya no a `scrollIntoView`; el orden sigue siendo desplazar, foco y `onPageChange`, y nada mientras `busy`. `window.scrollTo` de prueba en `client/__tests__/jest.setup.ts`, porque jsdom no lo implementa.
+- [X] T121 `client/src/components/PagedList/PagedList.tsx`: `window.scrollTo` en lugar del `scrollIntoView` condicional (RN7).
+- [X] T122 _(Reemplazada por T129 a T135: se borró.)_ [P] Tests de `client/__tests__/services/viewMemoryService.test.ts`: guarda y lee la vista de "Mis vehículos" y la del vehículo, guarda solo la última, `null` la borra, ignora lo que no tiene la forma esperada y no falla si el navegador no deja leer o escribir. `jest.setup.ts` limpia `sessionStorage` antes de cada test.
+- [X] T123 _(Reemplazada por T129 a T135: se borró.)_ `client/src/services/viewMemoryService.ts` (`recall` y `save`), el tipo `RememberedView` en `client/src/types/app.ts` y `VIEW_MEMORY_KEY` en `client/src/constants/vars.ts`.
+- [X] T124 _(Reemplazada por T129 a T135: se borró.)_ Tests del provider (describe "remembering the view for a refresh" en `client/__tests__/contexts/GuanteraProvider.test.tsx`, con `ViewMemoryService` mockeado) y del router (`client/__tests__/router/GuanteraRouter.test.tsx`, con el `sessionStorage` de jsdom): actualizar en la página 3 sigue en la 3 con un solo pedido; el año elegido se mantiene; con "aceite" escrito se ve la página 1 sin filtros y el texto no queda en `sessionStorage`; con "Editar service" abierto, la ventana se abre sobre la página 3 sin `getRecord`; en la página 2 de "Mis vehículos" sigue en la 2 con `getMe(2)`; después de entrar a un vehículo, "Mis vehículos" vuelve a la 1. El test de CA11 que esperaba la página 1 pasa a esperar la 3, y el de CL13 queda para una pestaña que no recuerda nada.
+- [X] T125 _(Reemplazada por T129 a T135: se borró.)_ `client/src/contexts/GuanteraContext/GuanteraProvider.tsx`: lee la vista una vez al montarse; `reload` pide la página recordada de "Mis vehículos"; `openVehicle` abre la página y el año recordados del mismo vehículo; `enterMyVehicles` y abrir otro vehículo la descartan; cada página que se muestra se guarda (nada en la página 1 sin año ni con algo escrito en la búsqueda), y agregar un vehículo y terminar la sesión la borran.
+- [X] T126 Controles del client: lint, type-check (también el de los tests), tests con cobertura y build.
+  - Resultado: 1.349 tests; cobertura (sentencias / ramas / funciones / líneas) 97,85 / 90,72 / 99,46 / 98,92 %; chunk inicial `index-*.js` 105,13 kB con gzip (104,75 kB antes del cambio) y la libreta igual, 573,01 kB.
+  - En la primera corrida completa, con la máquina cargada, un test de `VehiclePage` (escenario 2 de la User Story 5, CL6) pasó el límite de 5 s. Solo tarda 0,7 s, y el archivo solo y la corrida completa siguiente pasaron enteros.
+- [X] T127 _(Reemplazada por T136.)_ Verificación del dueño del primer intento: al actualizar seguía en la página 1, y pidió la página en la dirección.
+- [X] T128 Mantenimiento del primer intento: spec.md (aclaraciones del 2026-12-02, RN4, RN7, CL13, escenarios 4 y 9 de la User Story 1 y fuera de alcance), research.md (R6 y R9), contracts/ui.md, quickstart.md (V1 y V11), CLAUDE.md y `specs/README.md`. T135 lo reescribe.
+- [X] T129 Borrar `client/src/services/viewMemoryService.ts`, su test, `RememberedView`, `VIEW_MEMORY_KEY`, el código del provider que lo usaba y la limpieza de `sessionStorage` de `jest.setup.ts`.
+- [X] T130 [P] Tests de `listAddress` en `client/__tests__/helpers/listAddress.test.ts` (leer `?pagina=N&anio=AAAA` en cualquier orden; la página 1 o sin año fuera de los límites del server o con otro formato; escribir `""`, `?pagina=2`, `?anio=2019` y `?pagina=3&anio=2019`), de `goBack` con el `search` en `client/__tests__/hooks/useRouter.test.tsx` y de `useListAddress` en `client/__tests__/hooks/useListAddress.test.tsx` (`ask` con `replace` y el `state`; corrige con la vista que se ve sin agregar pasos; espera a que se cierren la ventana y la confirmación; avisa solo los cambios que vienen de afuera, no al montarse).
+- [X] T131 Tests del provider (describe "views from the address": `openVehicle` con página y año, `enterMyVehicles(2)` pide la 2 y la 1 usa la primera lista, `showRecords`, `retryRecords` después de `showRecords`), de `client/__tests__/pages/VehiclePage.test.tsx` (describe "page and year in the address": abrir `?pagina=3` y `?anio=2019` con un solo pedido, corregir `?pagina=9` a `?pagina=4`, limpiar `?pagina=abc&anio=hoy`, el año y "Limpiar filtros", la búsqueda que nunca va, las ventanas con la página, la dirección que cambia desde afuera y eliminar el único service de la última página; el test de CL8 pasa a esperar `?pagina=2`) y del router (`renderAppStrict`, con `StrictMode` como `src/index.tsx`: montar en `/vehiculos/42?pagina=3` y `/?pagina=2`, la dirección copiada, la búsqueda que no queda en la dirección, corregir `/?pagina=5`, Atrás a la página 2 de "Mis vehículos", "Agregar vehículo" y "Eliminar tu cuenta" con la página, y la dirección de "Mis vehículos" que cambia desde afuera). Fallaron 26 antes de implementar.
+- [X] T132 `client/src/helpers/listAddress.ts`, `client/src/hooks/useListAddress.tsx`, `ListView` en `client/src/types/app.ts`, `UseListAddress` y `UseListAddressOptions` en `client/src/types/hooks.ts`, y `PAGE_PARAM`, `YEAR_PARAM`, `MAX_PAGE`, `MIN_SEARCH_YEAR` y `MAX_SEARCH_YEAR` en `client/src/constants/vars.ts`. `goBack(fallback)` en `client/src/hooks/useRouter.tsx` va al `fallback` con el `search` de la ventana.
+- [X] T133 `GuanteraProvider`: `enterMyVehicles(page = 1)`, `openVehicle(vehicleId, view?)` y `showRecords(view)`. `VehicleRoute` abre la página y el año de la dirección. `VehiclePage` y `MyVehiclesPage` usan `useListAddress` y suman su `search` a las direcciones de sus ventanas.
+- [X] T134 Controles del client: lint, type-check (también el de los tests), tests con cobertura y build.
+  - Resultado: 1.365 tests; cobertura (sentencias / ramas / funciones / líneas) 97,98 / 90,87 / 99,47 / 98,94 %; chunk inicial `index-*.js` 105,60 kB con gzip y la libreta igual, 573,01 kB. El server no cambia.
+- [X] T135 Mantenimiento: spec.md (aclaración del 2026-12-02, RN4, CL8, CL13, escenario 9 de las User Stories 1 y 3, Key Entities y fuera de alcance), research.md (R6 y los tests), data-model.md, contracts/ui.md, quickstart.md (V1, V3 y V11), CLAUDE.md y `specs/README.md`.
+- [ ] T136 Verificación del dueño: escenarios 4 y 9 de V1 (con F5 y con la dirección copiada en otra pestaña, también con 2019 elegido y con "aceite" escrito), el 9 de V3 y V11 de quickstart.md, en el celular y en la computadora.
 
 ---
 

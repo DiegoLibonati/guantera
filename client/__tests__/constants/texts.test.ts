@@ -153,6 +153,19 @@ describe("texts", () => {
     });
   });
 
+  describe("v5 texts", () => {
+    it.each([
+      ["previousPage", "Anterior"],
+      ["nextPage", "Siguiente"],
+    ] as const)("should have the exact text for %s", (key, expected) => {
+      expect(texts[key]).toBe(expected);
+    });
+
+    it("should build pageStatus with the numbers already formatted", () => {
+      expect(texts.pageStatus("1", "1.000")).toBe("Página 1 de 1.000");
+    });
+  });
+
   describe("waits", () => {
     it.each([
       ["saving", "Guardando…"],

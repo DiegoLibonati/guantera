@@ -19,6 +19,7 @@ export interface ActionProps extends DefaultProps {
   ariaControls?: string | undefined;
   pending?: boolean | undefined;
   pendingLabel?: string | undefined;
+  buttonRef?: React.Ref<HTMLButtonElement> | undefined;
   onClick?: React.MouseEventHandler<HTMLButtonElement> | undefined;
 }
 
@@ -65,8 +66,8 @@ export interface TextFieldProps {
   error?: string | undefined;
   prefix?: string | undefined;
   suffix?: string | undefined;
-  type?: "text" | "email" | undefined;
-  inputMode?: "numeric" | "decimal" | undefined;
+  type?: "text" | undefined;
+  inputMode?: "numeric" | "decimal" | "email" | undefined;
   autoCapitalize?: string | undefined;
   autoCorrect?: string | undefined;
   spellCheck?: boolean | undefined;
@@ -131,7 +132,7 @@ export interface ServiceRecordFiltersProps {
   query: string;
   onQueryChange: (query: string) => void;
   year: string;
-  years: readonly string[];
+  years: readonly number[];
   onYearChange: (year: string) => void;
   filtering: boolean;
   shown: number;
@@ -148,4 +149,21 @@ export interface ServiceRecordItemProps {
 
 export interface ServiceRecordFormPageProps {
   mode: "new" | "edit";
+}
+
+export interface PaginatorProps {
+  page: number;
+  pageCount: number;
+  busy: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+}
+
+export interface PagedListProps {
+  page: number;
+  pageCount: number;
+  busy: boolean;
+  onPageChange: (page: number) => void;
+  contentRef?: React.RefObject<HTMLDivElement | null> | undefined;
+  children: React.ReactNode;
 }

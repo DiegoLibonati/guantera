@@ -235,5 +235,15 @@ describe("AddVehiclePage", () => {
       expect(screen.queryByLabelText("Patente")).not.toBeInTheDocument();
       expect(currentPath()).toBe("/");
     });
+
+    it("should take the window as full with vehicleCount 20 and only the 12 of page 1 (Assumptions)", async () => {
+      const me = createMockMe(createMockFullVehicleList());
+      expect(me.vehicles).toHaveLength(12);
+      mockedService.getMe.mockResolvedValue(apiOk(me));
+      renderAt(["/", "/vehiculos/nuevo"]);
+      expect(await screen.findByRole("alert")).toHaveTextContent(limitReached);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(mockedService.addVehicle).not.toHaveBeenCalled();
+    });
   });
 });

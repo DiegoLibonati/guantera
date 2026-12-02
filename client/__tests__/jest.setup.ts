@@ -27,3 +27,11 @@ URL.createObjectURL = function createObjectURL(): string {
 URL.revokeObjectURL = function revokeObjectURL(): void {
   return undefined;
 };
+
+Element.prototype.scrollIntoView = function scrollIntoView(): void {
+  return undefined;
+};
+
+window.scrollTo = function scrollTo(): void {
+  return undefined;
+};

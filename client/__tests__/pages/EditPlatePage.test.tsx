@@ -16,6 +16,7 @@ import {
   createMockVehicle,
   deferred,
 } from "@tests/__mocks__/vehicle.mock";
+import { serveVehicles } from "@tests/__mocks__/vehicleServer.mock";
 
 jest.mock("@/services/vehicleService");
 
@@ -49,13 +50,17 @@ const typePlate = async (plate: string): Promise<void> => {
 describe("EditPlatePage", () => {
   beforeEach(() => {
     mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-    mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
+    serveVehicles([createMockVehicle(), { id: 57, plate: "A 123 BCD", records: [] }]);
   });
 
   describe("with the open vehicle", () => {
     it("should be a window over the vehicle with the plate and the focus in Patente", async () => {
       await renderPage();
-      expect(mockedService.getVehicle).toHaveBeenCalledWith(42);
+      expect(mockedService.searchRecords).toHaveBeenCalledWith(42, {
+        page: 1,
+        query: "",
+        year: null,
+      });
       const window = screen.getByRole("dialog", { name: "Corregir patente" });
       expect(
         within(window).getByRole("heading", { level: 2, name: "Corregir patente" })
@@ -81,7 +86,7 @@ describe("EditPlatePage", () => {
         await screen.findByRole("heading", { level: 1, name: "AC 456 DE" })
       ).toBeInTheDocument();
       expect(await screen.findByText("Patente corregida.")).toBeInTheDocument();
-      expect(mockedService.getVehicle).toHaveBeenCalledTimes(1);
+      expect(mockedService.searchRecords).toHaveBeenCalledTimes(1);
     });
 
     it("should show Guardando… and ignore another tap while waiting", async () => {
@@ -155,9 +160,6 @@ describe("EditPlatePage", () => {
     });
 
     it("should save the same plate written another way without a message (CL9)", async () => {
-      mockedService.getVehicle.mockResolvedValue(
-        apiOk({ id: 57, plate: "A 123 BCD", records: [] })
-      );
       mockedService.updatePlate.mockResolvedValue(apiOk({ id: 57, plate: "A 123 BCD" }));
       await renderPage(["/vehiculos/57", "/vehiculos/57/patente/corregir"]);
       await typePlate("a-123-bcd");
@@ -203,7 +205,7 @@ describe("EditPlatePage", () => {
   });
 
   it("should show the not found page for a vehicle that is not in the account", async () => {
-    mockedService.getVehicle.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
+    mockedService.searchRecords.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
     renderApp(["/vehiculos/42/patente/corregir"]);
     expect(
       await screen.findByRole("heading", { level: 1, name: "No encontramos lo que buscás." })

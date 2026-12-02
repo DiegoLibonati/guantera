@@ -140,6 +140,8 @@ export const texts = {
   confirmLinkExpired: "Venció o ya se usó. Iniciá sesión para pedir uno nuevo.",
   requestNewLink: "Pedir un enlace nuevo",
   savePassword: "Guardar contraseña",
+  previousPage: "Anterior",
+  nextPage: "Siguiente",
 
   recordHeading: (n: number): string => `Service N.º ${n}`,
   recordCount: (n: number): string =>
@@ -156,6 +158,7 @@ export const texts = {
   lastRecord: (date: string, km: string): string => `Último: ${date} · ${km}`,
   deleteRecordText: (date: string, km: string): string => `${date} · ${km}. No se puede deshacer.`,
   deleteVehicleTitle: (plate: string): string => `¿Eliminar ${plate}?`,
+  pageStatus: (page: string, pageCount: string): string => `Página ${page} de ${pageCount}`,
   deleteVehicleRecords: (n: string): string =>
     `También se borran sus ${n} services. No se puede deshacer. Si querés una copia, descargá la libreta antes.`,
 } as const;

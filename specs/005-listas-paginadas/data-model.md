@@ -18,6 +18,7 @@ v5 no agrega datos: las tablas y columnas de v3 siguen igual, y la página no se
 | Año elegido                                        | `year` pedido; `year` aplicado en la respuesta (R4)          | `year` en `VehiclePage` (texto del `<select>`); `vehicle.year`, el aplicado   |
 | Vista (página + búsqueda + año)                    | Cuerpo de `services/search`                                  | `RecordsView`; la última pedida, en una ref de `GuanteraProvider`             |
 | Estado de la lista mientras espera (RN7)           | —                                                            | `recordsStatus` (`loading`, `ready`, `error`) y el estado de `MyVehiclesPage` |
+| Página y año de la dirección (RN4, 2026-12-02)     | `?page=N` y el cuerpo de `services/search`, sin cambios      | `ListView` (`{ page, year }`), `?pagina=N&anio=AAAA` con `listAddress` y `useListAddress` |
 
 ## Tamaños y reglas
 
@@ -225,11 +226,12 @@ toSearchTerms(búsqueda)    = normalizeSearchText(búsqueda) separado por espaci
 | `recordsStatus`                     | `ready`, `loading` o `error`, del último pedido de services                                                                                                                               |
 | ref de la última vista              | La última `RecordsView` pedida, para reintentar (research R6)                                                                                                                             |
 | número de pedido                    | Sube con cada pedido de services; una respuesta con un número viejo se descarta                                                                                                          |
-| `enterMyVehicles()`                 | Página 1 de "Mis vehículos", o la que trajo el arranque (`freshList`, como en v3)                                                                                                         |
+| `enterMyVehicles(page = 1)`         | Esa página de "Mis vehículos", la de la dirección (cambio del 2026-12-02). En la página 1 usa la que trajo el arranque (`freshList`, como en v3)                                           |
 | `showVehiclesPage(page)`            | Pide esa página de "Mis vehículos" y, si llega, reemplaza `vehicleList`. Tiene su propio número de pedido, que también suben `enterMyVehicles` y `endSession`: una página que llega tarde se descarta |
-| `openVehicle(vehicleId)`            | Página 1 sin búsqueda ni año, salvo que `vehicle` ya sea ese vehículo (recién agregado)                                                                                                   |
+| `openVehicle(vehicleId, view?)`     | La página y el año de la dirección (`ListView`), sin búsqueda; sin `view`, la página 1 sin año. No pide nada si `vehicle` ya es ese vehículo (recién agregado)                             |
 | `changeRecordsPage(page)`           | Esa página, con `recordsQuery` y `vehicle.year` (la vista que se ve). Pasa a `loading`                                                                                                     |
 | `searchRecords(query, year)`        | Página 1 con esa búsqueda y ese año. Pasa a `loading`                                                                                                                                     |
+| `showRecords(view)`                 | Esa `RecordsView`, cuando la dirección cambia mientras se ve la pantalla (cambio del 2026-12-02). Pasa a `loading`                                                                         |
 | `retryRecords()`                    | La última vista pedida otra vez. Pasa a `loading`                                                                                                                                         |
 | `getRecord(id)`                     | Un service, para la ventana de editar (research R11)                                                                                                                                      |
 | `addRecord`, `updateRecord`, `deleteRecord` | El cambio y después la vista que se ve (`vehicle.page`, `recordsQuery`, `vehicle.year`), sin pasar a `loading`; devuelven `ok` cuando llegó la página (research R7)               |
@@ -237,13 +239,14 @@ toSearchTerms(búsqueda)    = normalizeSearchText(búsqueda) separado por espaci
 | `updatePlate`                       | Cambia solo `vehicle.plate`, como en v4                                                                                                                                                   |
 | `fetchLatest`                       | Sin cambios: `GET /api/vehicles/:vehicleId` para la libreta. Si el vehículo llega sin services, `vehicle` pasa a la página vacía (R13 de v4)                                              |
 
-`changeRecordsPage`, `searchRecords`, `retryRecords` y `openVehicle` devuelven `{ ok: true }` o `{ ok: false, reason: "network" | "sessionClosed" | "vehicleNotFound" }`, como `OpenResult` de v3. Una respuesta descartada devuelve `{ ok: true }` y no cambia nada.
+`changeRecordsPage`, `searchRecords`, `showRecords`, `retryRecords` y `openVehicle` devuelven `{ ok: true }` o `{ ok: false, reason: "network" | "sessionClosed" | "vehicleNotFound" }`, como `OpenResult` de v3. Una respuesta descartada devuelve `{ ok: true }` y no cambia nada.
 
 ### Lista de services: qué pasa con cada evento
 
 | Evento                                   | `recordsStatus` mientras espera | Vista pedida                                     | Después                                                                    |
 | ---------------------------------------- | ------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------- |
-| Entrar a la pantalla (`VehicleRoute`)    | — (esqueleto de la pantalla)    | página 1, sin búsqueda, sin año                  | `VehiclePage` con `ready`                                                  |
+| Entrar a la pantalla (`VehicleRoute`)    | — (esqueleto de la pantalla)    | página y año de la dirección, sin búsqueda       | `VehiclePage` con `ready`; la dirección se corrige si el server corrigió la página |
+| La dirección cambia (Atrás, Adelante o editarla) | `loading`               | página y año de la dirección, sin búsqueda       | `ready`; la búsqueda queda vacía                                           |
 | "Anterior" o "Siguiente"                 | `loading`                       | página ± 1, con la búsqueda y el año que se ven  | `ready`; anuncia "Página X de Y"                                           |
 | Dejar de escribir 300 ms                 | `loading`                       | página 1, búsqueda escrita, año elegido          | `ready`; el contador se anuncia como en v4                                 |
 | Elegir un año                            | `loading`                       | página 1, búsqueda escrita, año nuevo            | `ready`                                                                    |
@@ -256,4 +259,4 @@ toSearchTerms(búsqueda)    = normalizeSearchText(búsqueda) separado por espaci
 
 ### "Mis vehículos"
 
-`MyVehiclesPage` guarda su estado (`loading`, `ready`, `error`) y la página que pidió por última vez, para que Reintentar vuelva a pedir esa misma (RN7). La primera vez que entra, `loading` muestra las tarjetas grises sin el botón "Agregar vehículo", como en v4. Al cambiar de página, el botón sigue en su lugar y las tarjetas grises van solo en la lista. El máximo de 20 se controla con `vehicleList.vehicleCount`, no con los vehículos de la página (Assumptions de la spec).
+`MyVehiclesPage` guarda su estado (`loading`, `ready`, `error`) y la página que pidió por última vez, para que Reintentar vuelva a pedir esa misma (RN7). Al montarse pide la página de la dirección, y la mantiene al día con `useListAddress` (cambio del 2026-12-02). La primera vez que entra, `loading` muestra las tarjetas grises sin el botón "Agregar vehículo", como en v4. Al cambiar de página, el botón sigue en su lugar y las tarjetas grises van solo en la lista. El máximo de 20 se controla con `vehicleList.vehicleCount`, no con los vehículos de la página (Assumptions de la spec).

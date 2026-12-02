@@ -42,7 +42,7 @@ La distancia del paginador a la línea del final de la pantalla sigue siendo `--
 
 - `paged-list__content` no se desmonta al cambiar lo de adentro, así el foco no se pierde.
 - Al tocar "Anterior" o "Siguiente", si `busy` es falso, `PagedList`:
-  1. Si el principio de `paged-list__content` está arriba o abajo de lo que se ve, lo sube con `scrollIntoView({ block: "start" })`, sin animación. Si ya está a la vista, la pantalla no se mueve (RN7).
+  1. Lleva la pantalla arriba de todo con `window.scrollTo({ top: 0, left: 0, behavior: "instant" })`, sin animación, aunque el principio de `paged-list__content` ya esté a la vista (RN7, cambio del 2026-12-02).
   2. Le pasa el foco con `focus({ preventScroll: true })`. Con Tab se sigue por la primera tarjeta de la página nueva (CA19).
   3. Llama a `onPageChange(page − 1)` o `onPageChange(page + 1)`.
 - `aria-busy="true"` mientras `busy`.
@@ -62,14 +62,17 @@ La distancia del paginador a la línea del final de la pantalla sigue siendo `--
 
 ## Rutas
 
-Sin cambios: la página no tiene dirección (RN4, CL8). Cambiar de página no toca el historial, así que Atrás sale de la pantalla como en v4. Abrir y cerrar ventanas no vuelve a montar la pantalla de abajo, y la página no cambia (FR-009).
+Las rutas no cambian, pero la página va en la dirección (cambio del 2026-12-02, RN4, research R6): `#/?pagina=2` en "Mis vehículos" y `#/vehiculos/42?pagina=3&anio=2019` en un vehículo. La página 1 sin año no agrega nada, y el texto de la búsqueda nunca va (FR-015). Cambiar de página, elegir un año o buscar reemplaza la dirección (`replace`) sin tocar el historial, así que Atrás sale de la pantalla como en v4 (CL8). Abrir y cerrar ventanas no vuelve a montar la pantalla de abajo, y la página no cambia (FR-009).
 
-- **`VehicleRoute`**: `openVehicle` trae la página 1 (`services/search`). La patente conocida para el esqueleto sale de `vehicleList.vehicles`: después de actualizar, puede no estar si el vehículo es de la página 2, y el esqueleto va sin patente, como en v4 (CL23 de v4).
+- **`listAddress`** (helper): `readListView(search)` devuelve `{ page, year }` (`ListView`), con la página 1 o sin año si el valor no entra en los límites del server (página 1..999.999, año 1900..9999); `toListSearch(view)` la escribe (`""`, `?pagina=2`, `?anio=2019` o `?pagina=3&anio=2019`).
+- **`useListAddress({ path, shown, onAddressChange })`** (hook): devuelve `{ address, ask }`. `ask(view)` reemplaza la dirección con esa vista. Cuando cambia `shown` (la vista que se ve, armada desde la respuesta), corrige la dirección si es otra (RN6, CL10), pero solo en `path` y sin `state.confirm`: con una ventana o una confirmación abierta espera a que se cierre. Si la dirección cambia por otra cosa que `ask` o la corrección (Atrás, Adelante o editarla), llama a `onAddressChange(view)`. Al montarse no la llama: la vista inicial la pide la ruta.
+- **Ventanas**: `navigate` a una ventana suma el `search` de la pantalla (`/vehiculos/42/services/nuevo?pagina=2`, `/vehiculos/nuevo?pagina=2`, `/eliminar-cuenta?pagina=2`), y `goBack(fallback)` va a `fallback` con el `search` de la ventana cuando no hay historial.
+- **`VehicleRoute`**: `openVehicle(vehicleId, readListView(search))` trae la página y el año de la dirección (`services/search`) y vuelve a correr si cambian, sin pedir nada cuando el vehículo ya está abierto. La patente conocida para el esqueleto sale de `vehicleList.vehicles`: después de actualizar, puede no estar si el vehículo es de la página 2, y el esqueleto va sin patente, como en v4 (CL23 de v4).
 - **`AccountRoute`**: sin cambios. Lee el `Me` nuevo.
 
 ## Estado
 
-- **`GuanteraProvider`**: los campos y funciones de [data-model.md](../data-model.md#guanteraprovider). `vehicles` pasa a `vehicleList`. `vehicle` pasa a ser `VehicleRecordsPage`. Suma `recordsQuery`, `recordsStatus`, `showVehiclesPage`, `changeRecordsPage`, `searchRecords`, `retryRecords` y `getRecord`.
+- **`GuanteraProvider`**: los campos y funciones de [data-model.md](../data-model.md#guanteraprovider). `vehicles` pasa a `vehicleList`. `vehicle` pasa a ser `VehicleRecordsPage`. Suma `recordsQuery`, `recordsStatus`, `showVehiclesPage`, `changeRecordsPage`, `searchRecords`, `retryRecords` y `getRecord`. Desde el 2026-12-02, `enterMyVehicles(page = 1)`, `openVehicle(vehicleId, view?)` y `showRecords(view)` para la vista de la dirección.
 - **Solo la respuesta más nueva cambia la pantalla** (research R6).
 - **`NoticeProvider`**: sin cambios. Cambiar de página llama a `clearAlert` en las dos pantallas (CL14).
 
@@ -92,7 +95,7 @@ De arriba abajo, como en v4, con la lista dentro de `PagedList`:
 4. Separador y "Eliminar cuenta".
 5. `<Outlet key={pathname} />`.
 
-Al entrar, siempre la página 1 (RN4). Al tocar "Anterior" o "Siguiente", `clearAlert`, `showVehiclesPage(page)` y las tarjetas grises solo en la lista: el título, el botón y el paginador quedan como estaban hasta que llega la página (RN7). Si falla, el paginador sigue mostrando la última página que se vio, y sus botones vuelven a responder.
+Al entrar, la página de la dirección: `enterMyVehicles(page)`, leída una vez al montarse (RN4). Con `useListAddress` en `/`: la vista que se ve es `{ page: vehicleList.page, year: null }` desde que llegó la primera lista, y si la dirección cambia desde afuera, `clearAlert` y `showVehiclesPage(page)`. Al tocar "Anterior" o "Siguiente", `clearAlert`, `ask({ page, year: null })`, `showVehiclesPage(page)` y las tarjetas grises solo en la lista: el título, el botón y el paginador quedan como estaban hasta que llega la página (RN7). Si falla, el paginador sigue mostrando la última página que se vio, y sus botones vuelven a responder.
 
 ### Pantalla del vehículo (`VehiclePage`, FR-002)
 
@@ -122,6 +125,7 @@ Mientras `recordsStatus` es `loading`, todo lo que no está dentro de `PagedList
 - **"Limpiar filtros"**: vacía los dos, cancela la pausa, llama enseguida y pasa el foco a la búsqueda.
 - **Cuando llega una página**: el `<select>` toma `vehicle.year` (`""` si es `null`), así vuelve solo a "Todos los años" si el año se quedó sin services (CL10, CL16).
 - **"Anterior" y "Siguiente"**: llaman a `changeRecordsPage`, que usa la búsqueda y el año de lo que se ve. No cancelan una pausa pendiente: si se escribió, al terminar la pausa se pide la página 1 de la búsqueda nueva.
+- **La dirección** (cambio del 2026-12-02): `useListAddress` en `/vehiculos/:vehicleId`. La vista que se ve es `{ page: vehicle.page, year: vehicle.year }`, o la página 1 con ese año si hay búsqueda en `recordsQuery`, porque el texto nunca va en la dirección (FR-015). Buscar, elegir un año y "Limpiar filtros" llaman a `ask({ page: 1, year })`; "Anterior" y "Siguiente", a `ask({ page, year: vehicle.year })`, o la página 1 si hay búsqueda. Si la dirección cambia desde afuera, cancela la pausa, `clearAlert`, vacía la búsqueda, toma el año de la dirección y llama a `showRecords({ page, query: "", year })`.
 
 **Si el vehículo ya no está** (`vehicleNotFound` al cambiar de página, buscar, elegir un año o reintentar): `showAlert("vehicleDeletedElsewhere", "/")` y `navigate("/", { replace: true })`, como en v4 (CL9).
 

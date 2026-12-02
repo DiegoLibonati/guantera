@@ -26,9 +26,39 @@ export interface VehicleSummary {
   lastRecord: LastRecord | null;
 }
 
-export interface Me {
-  email: string;
+export interface VehicleList {
+  vehicleCount: number;
+  page: number;
+  pageCount: number;
   vehicles: VehicleSummary[];
+}
+
+export interface Me extends VehicleList {
+  email: string;
+}
+
+export interface RecordsView {
+  page: number;
+  query: string;
+  year: number | null;
+}
+
+export interface ListView {
+  page: number;
+  year: number | null;
+}
+
+export interface VehicleRecordsPage {
+  id: number;
+  plate: string;
+  recordCount: number;
+  lastRecord: LastRecord | null;
+  years: number[];
+  year: number | null;
+  matchCount: number;
+  page: number;
+  pageCount: number;
+  records: ServiceRecord[];
 }
 
 export type FieldErrorKey =

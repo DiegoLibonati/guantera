@@ -30,7 +30,29 @@ export interface VehicleSummary {
 
 export interface Me {
   email: string;
+  vehicleCount: number;
+  page: number;
+  pageCount: number;
   vehicles: VehicleSummary[];
+}
+
+export interface VehicleRecordsPage {
+  id: number;
+  plate: string;
+  recordCount: number;
+  lastRecord: LastRecord | null;
+  years: number[];
+  year: number | null;
+  matchCount: number;
+  page: number;
+  pageCount: number;
+  records: ServiceRecord[];
+}
+
+export interface ServiceSearch {
+  page: number;
+  terms: string[];
+  year: number | null;
 }
 
 export type EmailKind = "confirm" | "reset";

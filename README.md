@@ -72,6 +72,8 @@ Los tests del server levantan su propio PostgreSQL con Docker (`server/test.dock
 
 El HTTPS lo pone el proxy inverso del servidor, delante de `client:3000`, y tiene que redirigir `http://` a `https://`.
 
+Ese proxy no tiene que anotar los cuerpos de los pedidos en su registro: `POST /api/vehicles/:vehicleId/services/search` lleva en el cuerpo lo que el dueño escribe para buscar, y eso no puede quedar guardado en ningún registro. El nginx del client anota el método y la ruta, nunca el cuerpo.
+
 ### Copias de seguridad
 
 - Con `BACKUP_ENABLED=true`, el contenedor `backup` hace una copia al arrancar y después una cada 24 horas, y borra las que tienen más de 30 días.
@@ -116,7 +118,7 @@ En el entorno de prueba, armado igual que producción:
    LOAD_PASSWORD=<contraseña> npm run load:seed
    ```
 
-   Primero borra las cuentas `carga-*` que hayan quedado de otra corrida, así se puede volver a correr. Después crea las cuentas con el perfil de v3: la mitad tiene 1 vehículo con 1 service, y la otra mitad, 20 vehículos con 100 services cada uno, unos 1.000.500 services en total.
+   Primero borra las cuentas `carga-*` que hayan quedado de otra corrida, así se puede volver a correr. Después crea las cuentas con el perfil de v5: la mitad tiene 1 vehículo con 1 service, y la otra mitad, 20 vehículos, 19 con 100 services y uno con 1.000, en total 1.450.500 services.
 
 2. Correr k6 desde una máquina de la misma red:
 
@@ -124,7 +126,14 @@ En el entorno de prueba, armado igual que producción:
    docker run --rm -i -e BASE_URL=https://<dominio> -e LOAD_PASSWORD=<contraseña> grafana/k6 run - < server/load/load-test.js
    ```
 
-   Son 1.000 dueños durante 10 minutos, con 30 segundos entre acciones. Los umbrales: p95 menor a 1 segundo para iniciar sesión, ver "Mis vehículos", abrir un vehículo, cargar, editar y eliminar un service, y agregar y eliminar un vehículo; p95 menor a 3 segundos para la libreta; ningún pedido fallido y todos los chequeos bien, incluido que nadie reciba datos de otra cuenta ni services de otro vehículo. Si algún umbral no se cumple, k6 termina con error. Guardá el resumen como evidencia.
+   Son 1.000 dueños durante 10 minutos, con 30 segundos entre acciones. Los umbrales:
+
+   - p95 menor a 1 segundo para iniciar sesión, ver "Mis vehículos" y su página 2 (`listPage`), abrir un vehículo, ver la página 1 del vehículo de 1.000 services (`vehiclePage`), pasar a la página siguiente (`nextPage`), buscar (`search`), filtrar por año (`year`), y agregar y eliminar un vehículo;
+   - p95 menor a 1 segundo para cargar, editar y eliminar un service, tanto el pedido solo como el pedido más la página al día que se pide después (`write_with_page`);
+   - p95 menor a 3 segundos para la libreta;
+   - ningún pedido fallido y todos los chequeos bien, incluido que nadie reciba datos de otra cuenta y que ninguna página traiga services de otro vehículo.
+
+   Si algún umbral no se cumple, k6 termina con error. Guardá el resumen como evidencia.
 
 3. Borrar las cuentas de prueba:
 

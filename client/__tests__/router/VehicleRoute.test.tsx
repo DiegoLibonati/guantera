@@ -7,7 +7,7 @@ import type { JSX } from "react";
 import type { RenderResult } from "@testing-library/react";
 import type { NavigateFunction } from "react-router";
 import type { ApiResult } from "@/types/api";
-import type { Vehicle } from "@/types/app";
+import type { VehicleRecordsPage } from "@/types/app";
 import type { GuanteraContext } from "@/types/contexts";
 
 import { AccountRoute } from "@/router/AccountRoute";
@@ -23,7 +23,8 @@ import {
   apiNetworkError,
   apiOk,
   createMockMe,
-  createMockVehicle,
+  createMockRecordsPage,
+  createMockVehicleSummaryList,
   deferred,
 } from "@tests/__mocks__/vehicle.mock";
 
@@ -84,6 +85,8 @@ const renderWithNavigation = (path: string): RenderResult =>
     [path]
   );
 
+const FIRST_VIEW = { page: 1, query: "", year: null };
+
 const findVehicle = (plate = "AB 123 CD"): Promise<HTMLElement> =>
   screen.findByRole("heading", { level: 1, name: plate });
 
@@ -103,12 +106,13 @@ beforeEach(() => {
 });
 
 describe("VehicleRoute", () => {
-  it("should show the skeleton with the plate known from Mis vehículos while getVehicle has not answered (CL23)", async () => {
-    mockedService.getVehicle.mockReturnValue(deferred<ApiResult<Vehicle>>().promise);
+  it("should ask for page 1 without search nor year and show the skeleton with the known plate while it waits (CL23)", async () => {
+    mockedService.searchRecords.mockReturnValue(deferred<ApiResult<VehicleRecordsPage>>().promise);
     const { container } = renderRoute("/vehiculos/42");
     await waitFor(() => {
-      expect(mockedService.getVehicle).toHaveBeenCalledWith(42);
+      expect(mockedService.searchRecords).toHaveBeenCalledWith(42, FIRST_VIEW);
     });
+    expect(mockedService.getVehicle).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Mis vehículos" })).toBeInTheDocument();
     expect(screen.getByText("AB 123 CD")).toHaveClass("plate", "plate--lg");
     expect(container.querySelectorAll(".skeleton-list--service .skeleton-list__card")).toHaveLength(
@@ -118,10 +122,10 @@ describe("VehicleRoute", () => {
   });
 
   it("should show a gray plate for a vehicle that is not in the list (CL23)", async () => {
-    mockedService.getVehicle.mockReturnValue(deferred<ApiResult<Vehicle>>().promise);
+    mockedService.searchRecords.mockReturnValue(deferred<ApiResult<VehicleRecordsPage>>().promise);
     const { container } = renderRoute("/vehiculos/99");
     await waitFor(() => {
-      expect(mockedService.getVehicle).toHaveBeenCalledWith(99);
+      expect(mockedService.searchRecords).toHaveBeenCalledWith(99, FIRST_VIEW);
     });
     expect(container.querySelector(".vehicle-screen-skeleton__plate")).toHaveAttribute(
       "aria-hidden",
@@ -130,39 +134,68 @@ describe("VehicleRoute", () => {
     expect(screen.queryByText("AB 123 CD")).not.toBeInTheDocument();
   });
 
-  it("should show Cargando… while getVehicle has not answered and then the child", async () => {
-    const pending = deferred<ApiResult<Vehicle>>();
-    mockedService.getVehicle.mockReturnValue(pending.promise);
-    renderRoute("/vehiculos/42");
+  it.each([
+    [12, "AA 012 AA"],
+    [13, null],
+  ])(
+    "should take the plate of the skeleton from the page of Mis vehículos that is known, for vehicle %s (CL23 de v4)",
+    async (vehicleId, plate) => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockVehicleSummaryList(13))));
+      mockedService.searchRecords.mockReturnValue(
+        deferred<ApiResult<VehicleRecordsPage>>().promise
+      );
+      const { container } = renderRoute(`/vehiculos/${vehicleId}`);
+      await waitFor(() => {
+        expect(mockedService.searchRecords).toHaveBeenCalledWith(vehicleId, FIRST_VIEW);
+      });
+      if (plate) {
+        expect(screen.getByText(plate)).toHaveClass("plate", "plate--lg");
+      } else {
+        expect(container.querySelector(".vehicle-screen-skeleton__plate")).toHaveAttribute(
+          "aria-hidden",
+          "true"
+        );
+        expect(screen.queryByText(/^AA /)).not.toBeInTheDocument();
+      }
+    }
+  );
+
+  it("should show Cargando… while page 1 has not arrived and then the screen with that page", async () => {
+    const pending = deferred<ApiResult<VehicleRecordsPage>>();
+    mockedService.searchRecords.mockReturnValue(pending.promise);
+    const { container } = renderRoute("/vehiculos/42");
     await waitFor(() => {
-      expect(mockedService.getVehicle).toHaveBeenCalledWith(42);
+      expect(mockedService.searchRecords).toHaveBeenCalledWith(42, FIRST_VIEW);
     });
+    expect(container.querySelector(".vehicle-screen-skeleton")).toBeInTheDocument();
     expect(screen.getByText("Cargando…").closest('[role="status"]')).not.toBeNull();
     await act(async () => {
-      pending.resolve(apiOk(createMockVehicle()));
+      pending.resolve(apiOk(createMockRecordsPage()));
       await pending.promise;
     });
     expect(await findVehicle()).toBeInTheDocument();
+    expect(container.querySelector(".vehicle-screen-skeleton")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("should show the not found page without any data on 404 (CL8, CL13)", async () => {
-    mockedService.getVehicle.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
+    mockedService.searchRecords.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
     renderRoute("/vehiculos/42");
     await expectNotFound();
   });
 
   it.each(["/vehiculos/abc", "/vehiculos/0"])(
-    "should show the not found page for %s without calling getVehicle",
+    "should show the not found page for %s without asking for the services",
     async (path) => {
       renderRoute(path);
       await expectNotFound();
-      expect(mockedService.getVehicle).not.toHaveBeenCalled();
+      expect(mockedService.searchRecords).not.toHaveBeenCalled();
     }
   );
 
   it("should show the state No se pudo cargar. with Reintentar without connection, and retry", async () => {
-    mockedService.getVehicle.mockResolvedValueOnce(apiNetworkError());
-    mockedService.getVehicle.mockResolvedValueOnce(apiOk(createMockVehicle()));
+    mockedService.searchRecords.mockResolvedValueOnce(apiNetworkError());
+    mockedService.searchRecords.mockResolvedValueOnce(apiOk(createMockRecordsPage()));
     const { container } = renderRoute("/vehiculos/42");
     expect(
       await screen.findByRole("heading", { level: 2, name: "No se pudo cargar." })
@@ -173,7 +206,8 @@ describe("VehicleRoute", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await findVehicle()).toBeInTheDocument();
-    expect(mockedService.getVehicle).toHaveBeenCalledTimes(2);
+    expect(mockedService.searchRecords).toHaveBeenCalledTimes(2);
+    expect(mockedService.searchRecords).toHaveBeenLastCalledWith(42, FIRST_VIEW);
   });
 
   it("should not request anything when the vehicle is already open after addVehicle", async () => {
@@ -187,11 +221,11 @@ describe("VehicleRoute", () => {
       await navigateTo?.("/vehiculos/7");
     });
     expect(await findVehicle("AC 456 DE")).toBeInTheDocument();
-    expect(mockedService.getVehicle).not.toHaveBeenCalled();
+    expect(mockedService.searchRecords).not.toHaveBeenCalled();
   });
 
   it("should draw VehiclePage with the windows of the vehicle over it, without asking again", async () => {
-    mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
+    mockedService.searchRecords.mockResolvedValue(apiOk(createMockRecordsPage()));
     renderWithNavigation("/vehiculos/42");
     const heading = await findVehicle();
     await act(async () => {
@@ -204,13 +238,17 @@ describe("VehicleRoute", () => {
     });
     expect(screen.queryByText("hija")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBe(heading);
-    expect(mockedService.getVehicle).toHaveBeenCalledTimes(1);
+    expect(mockedService.searchRecords).toHaveBeenCalledTimes(1);
   });
 
   it("should start another vehicle from scratch", async () => {
-    mockedService.getVehicle.mockImplementation((id) =>
+    mockedService.searchRecords.mockImplementation((id) =>
       Promise.resolve(
-        apiOk(id === 57 ? { id: 57, plate: "A 123 BCD", records: [] } : createMockVehicle())
+        apiOk(
+          id === 57
+            ? createMockRecordsPage([], { id: 57, plate: "A 123 BCD" })
+            : createMockRecordsPage()
+        )
       )
     );
     renderWithNavigation("/vehiculos/42");
@@ -223,7 +261,7 @@ describe("VehicleRoute", () => {
   });
 
   it("should go to Iniciá sesión with the notice on sessionClosed", async () => {
-    mockedService.getVehicle.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
+    mockedService.searchRecords.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
     renderRoute("/vehiculos/42");
     expect(await screen.findByText('pública {"notice":"sessionClosed"}')).toBeInTheDocument();
   });

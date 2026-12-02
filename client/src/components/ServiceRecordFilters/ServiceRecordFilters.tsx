@@ -8,6 +8,7 @@ import Action from "@/components/Action/Action";
 import { formatFilterCount } from "@/helpers/formatFilterCount";
 
 import { texts } from "@/constants/texts";
+import { SEARCH_QUERY_MAX_CHARS } from "@/constants/vars";
 
 import "@/components/ServiceRecordFilters/ServiceRecordFilters.css";
 
@@ -36,6 +37,7 @@ const ServiceRecordFilters = ({
           placeholder={texts.searchLabel}
           enterKeyHint="search"
           autoComplete="off"
+          maxLength={SEARCH_QUERY_MAX_CHARS}
           value={query}
           onChange={(event) => {
             onQueryChange(event.target.value);
@@ -54,7 +56,7 @@ const ServiceRecordFilters = ({
         >
           <option value="">{texts.allYears}</option>
           {years.map((option) => (
-            <option key={option} value={option}>
+            <option key={option} value={String(option)}>
               {option}
             </option>
           ))}

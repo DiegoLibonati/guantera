@@ -4,6 +4,7 @@ import type {
   NewServiceRecordBody,
   ServiceParams,
   ServiceRecordBody,
+  ServiceSearchBody,
 } from "@/schemas/service_record.schema";
 import type { VehicleParams } from "@/schemas/vehicle.schema";
 
@@ -24,7 +25,12 @@ type UpdateRequest = FastifyRequest<{
   Body: Static<typeof ServiceRecordBody>;
 }>;
 
-type DeleteRequest = FastifyRequest<{ Params: Static<typeof ServiceParams> }>;
+type ServiceRequest = FastifyRequest<{ Params: Static<typeof ServiceParams> }>;
+
+type SearchRequest = FastifyRequest<{
+  Params: Static<typeof VehicleParams>;
+  Body: Static<typeof ServiceSearchBody>;
+}>;
 
 const ServiceRecordController = {
   create: async (request: CreateRequest, reply: FastifyReply): Promise<void> => {
@@ -42,6 +48,35 @@ const ServiceRecordController = {
     await reply
       .code(result.value.created ? SUCCESS_STATUS.created : SUCCESS_STATUS.ok)
       .send(result.value.record);
+  },
+
+  search: async (request: SearchRequest, reply: FastifyReply): Promise<void> => {
+    const vehicleId = idHelper.parseId(request.params.vehicleId);
+    if (vehicleId === null) {
+      await replyHelper.sendInvalidPayload(reply);
+      return;
+    }
+    const result = await ServiceRecordService.search(request.account!, vehicleId, request.body);
+    if (!result.ok) {
+      await replyHelper.sendFailure(reply, result);
+      return;
+    }
+    await reply.code(SUCCESS_STATUS.ok).send(result.value);
+  },
+
+  get: async (request: ServiceRequest, reply: FastifyReply): Promise<void> => {
+    const vehicleId = idHelper.parseId(request.params.vehicleId);
+    const serviceId = idHelper.parseId(request.params.serviceId);
+    if (vehicleId === null || serviceId === null) {
+      await replyHelper.sendInvalidPayload(reply);
+      return;
+    }
+    const result = await ServiceRecordService.get(request.account!, vehicleId, serviceId);
+    if (!result.ok) {
+      await replyHelper.sendFailure(reply, result);
+      return;
+    }
+    await reply.code(SUCCESS_STATUS.ok).send(result.value);
   },
 
   update: async (request: UpdateRequest, reply: FastifyReply): Promise<void> => {
@@ -64,7 +99,7 @@ const ServiceRecordController = {
     await reply.code(SUCCESS_STATUS.ok).send(result.value);
   },
 
-  delete: async (request: DeleteRequest, reply: FastifyReply): Promise<void> => {
+  delete: async (request: ServiceRequest, reply: FastifyReply): Promise<void> => {
     const vehicleId = idHelper.parseId(request.params.vehicleId);
     const serviceId = idHelper.parseId(request.params.serviceId);
     if (vehicleId === null || serviceId === null) {

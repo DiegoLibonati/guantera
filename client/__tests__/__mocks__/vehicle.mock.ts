@@ -1,5 +1,16 @@
 import type { ApiErrorBody, ApiResult } from "@/types/api";
-import type { LastRecord, Me, ServiceRecord, Vehicle, VehicleSummary } from "@/types/app";
+import type {
+  LastRecord,
+  Me,
+  RecordsView,
+  ServiceRecord,
+  Vehicle,
+  VehicleList,
+  VehicleRecordsPage,
+  VehicleSummary,
+} from "@/types/app";
+
+import { searchTerms } from "@/helpers/searchTerms";
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -72,10 +83,111 @@ export const createMockFullVehicleList = (): VehicleSummary[] =>
     })
   );
 
-export const createMockMe = (vehicles: VehicleSummary[] = createMockVehicleSummaries()): Me => ({
-  email: "ana@mail.com",
-  vehicles,
-});
+export const createMockMe = (
+  vehicles: VehicleSummary[] = createMockVehicleSummaries(),
+  page = 1
+): Me => {
+  const pageCount = Math.max(1, Math.ceil(vehicles.length / 12));
+  const shown = Math.min(Math.max(page, 1), pageCount);
+  return {
+    email: "ana@mail.com",
+    vehicleCount: vehicles.length,
+    page: shown,
+    pageCount,
+    vehicles: vehicles.slice((shown - 1) * 12, shown * 12),
+  };
+};
+
+export const createMockVehicleList = (vehicles: VehicleSummary[], page = 1): VehicleList => {
+  const {
+    vehicleCount,
+    page: shown,
+    pageCount,
+    vehicles: pageVehicles,
+  } = createMockMe(vehicles, page);
+  return { vehicleCount, page: shown, pageCount, vehicles: pageVehicles };
+};
+
+export const createMockVehicleSummaryList = (count: number): VehicleSummary[] =>
+  Array.from({ length: count }, (_, index) =>
+    createMockVehicleSummary({
+      id: index + 1,
+      plate: `AA ${String(index + 1).padStart(3, "0")} AA`,
+      recordCount: index % 3,
+    })
+  );
+
+export const isNewerRecord = (a: ServiceRecord, b: ServiceRecord): number => {
+  if (a.date !== b.date) return a.date > b.date ? -1 : 1;
+  if (a.km !== b.km) return b.km - a.km;
+  return b.id - a.id;
+};
+
+export const createMockRecordsPage = (
+  records: ServiceRecord[] = [...createMockRecords()].sort(isNewerRecord),
+  overrides: Partial<VehicleRecordsPage> = {}
+): VehicleRecordsPage => {
+  const latest = [...records].sort(isNewerRecord)[0];
+  return {
+    id: 42,
+    plate: "AB 123 CD",
+    recordCount: records.length,
+    lastRecord: latest ? { date: latest.date, km: latest.km } : null,
+    years: [...new Set(records.map((record) => Number(record.date.slice(0, 4))))].sort(
+      (a, b) => b - a
+    ),
+    year: null,
+    matchCount: records.length,
+    page: 1,
+    pageCount: Math.max(1, Math.ceil(records.length / 10)),
+    records,
+    ...overrides,
+  };
+};
+
+export const pageFrom = (vehicle: Vehicle, view: RecordsView): VehicleRecordsPage => {
+  const sorted = [...vehicle.records].sort(isNewerRecord);
+  const years = [...new Set(sorted.map((record) => Number(record.date.slice(0, 4))))].sort(
+    (a, b) => b - a
+  );
+  const yearFound = view.year !== null && years.includes(view.year);
+  const year = yearFound ? view.year : null;
+  const terms = searchTerms.toSearchTerms(view.query);
+  const matches = sorted.filter(
+    (record) =>
+      (year === null || record.date.startsWith(`${year}-`)) &&
+      terms.every((term) => searchTerms.normalizeSearchText(record.workDone).includes(term))
+  );
+  const pageCount = Math.max(1, Math.ceil(matches.length / 10));
+  const page = view.year !== null && !yearFound ? 1 : Math.min(view.page, pageCount);
+  const latest = sorted[0];
+  return {
+    id: vehicle.id,
+    plate: vehicle.plate,
+    recordCount: sorted.length,
+    lastRecord: latest ? { date: latest.date, km: latest.km } : null,
+    years,
+    year,
+    matchCount: matches.length,
+    page,
+    pageCount,
+    records: matches.slice((page - 1) * 10, page * 10),
+  };
+};
+
+export const createMockRecords37 = (): ServiceRecord[] =>
+  Array.from({ length: 37 }, (_, index) => {
+    const n = index + 1;
+    const year = 2015 + Math.floor(index / 4);
+    const month = String((index % 4) * 3 + 1).padStart(2, "0");
+    return {
+      id: n,
+      date: `${year}-${month}-10`,
+      km: n * 5000,
+      workDone: n % 5 === 1 || n % 5 === 3 ? `Cambio de aceite ${n}` : `Service ${n}`,
+      costCents: null,
+    };
+  });
 
 export const apiOk = <T>(data: T, status = 200): ApiResult<T> => ({ ok: true, status, data });
 

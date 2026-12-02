@@ -1,0 +1,47 @@
+.paginator {
+  display: grid;
+  grid-template-areas:
+    "status status"
+    "previous next";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  row-gap: var(--paginator-row-gap);
+  column-gap: var(--space-3);
+  align-items: center;
+}
+
+.paginator__previous,
+.paginator__status,
+.paginator__next {
+  min-width: 0;
+}
+
+.paginator__previous {
+  grid-area: previous;
+  justify-self: start;
+}
+
+.paginator__status {
+  grid-area: status;
+  justify-self: center;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.paginator__next {
+  grid-area: next;
+  justify-self: end;
+}
+
+.paginator__previous > .action,
+.paginator__next > .action {
+  max-width: 100%;
+}
+
+@media (min-width: 40em) {
+  .paginator {
+    grid-template-areas: "previous status next";
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}

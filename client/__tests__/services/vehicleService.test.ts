@@ -1,7 +1,12 @@
 import ApiService from "@/services/apiService";
 import VehicleService from "@/services/vehicleService";
 
-import { apiOk, createMockMe, createMockVehicle } from "@tests/__mocks__/vehicle.mock";
+import {
+  apiOk,
+  createMockMe,
+  createMockRecordsPage,
+  createMockVehicle,
+} from "@tests/__mocks__/vehicle.mock";
 
 jest.mock("@/services/apiService");
 
@@ -23,12 +28,47 @@ describe("VehicleService", () => {
     expect(mockRequest).toHaveBeenCalledWith("GET", "/me");
   });
 
+  it("getMe should call GET /me?page=N with a page (FR-001)", async () => {
+    const result = apiOk(createMockMe());
+    mockRequest.mockResolvedValue(result);
+
+    expect(await VehicleService.getMe(2)).toBe(result);
+    expect(mockRequest).toHaveBeenCalledWith("GET", "/me?page=2");
+  });
+
   it("getVehicle should call GET /vehicles/:id and return the result unchanged", async () => {
     const result = apiOk(createMockVehicle());
     mockRequest.mockResolvedValue(result);
 
     expect(await VehicleService.getVehicle(42)).toBe(result);
     expect(mockRequest).toHaveBeenCalledWith("GET", "/vehicles/42");
+  });
+
+  it("searchRecords should call POST /vehicles/:id/services/search with the view as the body (FR-015)", async () => {
+    const result = apiOk(createMockRecordsPage());
+    mockRequest.mockResolvedValue(result);
+
+    expect(await VehicleService.searchRecords(42, { page: 2, query: "aceite", year: 2019 })).toBe(
+      result
+    );
+    expect(mockRequest).toHaveBeenCalledWith("POST", "/vehicles/42/services/search", {
+      page: 2,
+      query: "aceite",
+      year: 2019,
+    });
+  });
+
+  it("searchRecords should never put the search in the path", async () => {
+    await VehicleService.searchRecords(42, { page: 1, query: "zzprivado", year: null });
+    expect(mockRequest.mock.calls[0]?.[1]).toBe("/vehicles/42/services/search");
+  });
+
+  it("getRecord should call GET /vehicles/:id/services/:serviceId and return the result unchanged", async () => {
+    const result = apiOk(createMockVehicle().records[0]);
+    mockRequest.mockResolvedValue(result);
+
+    expect(await VehicleService.getRecord(42, 7)).toBe(result);
+    expect(mockRequest).toHaveBeenCalledWith("GET", "/vehicles/42/services/7");
   });
 
   it("addVehicle should call POST /vehicles with the requestId and the plate", async () => {

@@ -23,8 +23,8 @@ const isVehicleConflict = (error: unknown): boolean =>
   dbErrorHelper.isUniqueViolation(error, VEHICLE_REQUEST_KEY);
 
 const VehicleService = {
-  getMe: async (account: SessionAccount): Promise<Result<Me>> => {
-    const me = await VehicleDAO.findMe(account.id);
+  getMe: async (account: SessionAccount, page: number): Promise<Result<Me>> => {
+    const me = await VehicleDAO.findMe(account.id, page);
     if (me === null) return { ok: false, code: ERROR_CODES.sessionClosed };
     return { ok: true, value: me };
   },

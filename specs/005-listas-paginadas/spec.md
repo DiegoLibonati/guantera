@@ -20,11 +20,18 @@ Preguntas hechas antes de redactar la spec, a pedido del dueño.
 
 - Q: Al guardar un vehículo nuevo, v3 abre su pantalla con el aviso "Vehículo agregado." (FR-002 de v3), pero la descripción (RN5 y CA4) decía que se muestra la última página de "Mis vehículos". ¿Qué pasa al agregar un vehículo? → A: Se abre la pantalla del vehículo nuevo, como en v3 y v4, lista para cargar su primer service. Al volver a "Mis vehículos" se ve la página 1 (RN4), y el vehículo nuevo queda en la última página. Queda en RN5 y CA4.
 - Q: Con los botones secundarios de RN5 de v4, "Anterior" (105 px), "Siguiente" (115 px) y "Página 1 de 4" (91 px) suman 311 px sin contar los espacios, y un celular de 320 px deja 288 px útiles. ¿Cómo entra el paginador en el celular? → A: En dos filas: "Página X de Y" centrado arriba y, debajo, "Anterior" a la izquierda y "Siguiente" a la derecha, como botones secundarios. Desde la tablet, en una sola fila. Queda en RN1 y CA18.
-- Q: La página no tiene dirección propia. Estando en la página 3 de un vehículo, ¿qué hace Atrás del navegador o del celular? → A: Sale de la pantalla, como hoy: cambiar de página no agrega pasos al historial. Queda en RN4 y CL8.
+- Q: La página no tiene dirección propia. Estando en la página 3 de un vehículo, ¿qué hace Atrás del navegador o del celular? → A: Sale de la pantalla, como hoy: cambiar de página no agrega pasos al historial. Queda en RN4 y CL8. (Desde el 2026-12-02 la página va en la dirección, pero sigue sin agregar pasos al historial: ver Session 2026-12-02.)
 - Q: "Mis vehículos" tiene como máximo 20 vehículos, que hoy llegan todos en un solo pedido. ¿Cada página se pide al cambiar, o se pasa de página al instante con los que ya llegaron? → A: Se pide cada página, igual que los services: al entrar llegan solo los 12 primeros, y cada cambio de página muestra las tarjetas grises y trae la página como está en ese momento. Así las dos listas se comportan igual (RF4) y RN6 vale también para los vehículos. El dueño lo prefiere así también para no traer todo de una vez si algún día la cuenta admite más vehículos. Queda en RN6 y RN7.
 - Q: (durante `/speckit-clarify`) Cuando llega una página nueva, ¿la cantidad de services, el "Último", las opciones del filtro por año y el contador "Mostrando X de Y" se actualizan junto con ella? → A: Sí. Cada página que llega actualiza todo lo que depende de la lista, así la pantalla nunca se contradice: si desde otro dispositivo se eliminaron 10 de 37 services, "Página 3 de 3" aparece junto con "27 services". En "Mis vehículos" se actualiza el total de vehículos, que usan el paginador y el aviso del máximo de 20. Queda en FR-007, RN7, CL16 y el escenario 3 de la User Story 5.
 - Q: (durante `/speckit-clarify`) Después de guardar o eliminar un service, mientras se vuelve a pedir la página al día, ¿qué se ve? → A: La ventana o la confirmación sigue abierta, con "Guardando…" o "Eliminando…", hasta que llega la página al día. Recién ahí se cierra, con la lista ya actualizada y el aviso, sin tarjetas grises. Así la lista no parpadea ni muestra datos viejos, como en v4. Guardar, editar y eliminar siguen tardando menos de 1 segundo (RN8 de v2). Queda en RN5, RN7, RN8, CL17 y el escenario 9 de la User Story 4.
 - Q: (durante `/speckit-plan`) Desde v2, el Email de iniciar sesión, crear cuenta y recuperar la contraseña es un campo de email marcado como nombre de usuario, para que los gestores de contraseñas guarden el email junto con la contraseña. Las herramientas de accesibilidad lo marcan, porque HTML reserva el nombre de usuario para los campos de texto. ¿Cómo se marca en v5? → A: Como campo de texto con el teclado de email del celular, marcado como nombre de usuario y sin mayúscula automática ni corrector. Los gestores de contraseñas siguen guardando el email junto con la contraseña, el celular sigue mostrando el teclado de email y el HTML es válido. Lo que se acepta y los mensajes no cambian. Queda en Assumptions.
+
+### Session 2026-12-02
+
+Pedidos del dueño al probar la implementación en el navegador.
+
+- Q: Al tocar "Siguiente" abajo de todo, la pantalla sube solo hasta el principio de la lista y queda en el medio. ¿A dónde tiene que ir? → A: Arriba de todo, sin animación, también si el principio de la lista ya está a la vista. Queda en RN7 y en el escenario 4 de la User Story 1.
+- Q: Al actualizar la pantalla, o al abrir un enlace copiado, se vuelve a la página 1. ¿Se puede seguir en la misma? → A: Sí, con la página en la dirección: `#/?pagina=2` en "Mis vehículos" y `#/vehiculos/42?pagina=3&anio=2019` en la pantalla de un vehículo, que también lleva el año elegido. La página 1 sin año no agrega nada. Cambiar de página, elegir un año o buscar reemplaza la dirección sin agregar pasos al historial, así que Atrás sigue saliendo de la pantalla (CL8). Lo que se escribe en la búsqueda nunca va en la dirección (FR-015): mientras se busca, la dirección lleva solo el año, y al actualizar se ve la página 1 con ese año y sin búsqueda. Las ventanas llevan en su dirección la página de la pantalla de abajo. Atrás desde un vehículo vuelve a la página de "Mis vehículos" desde la que se entró; "← Mis vehículos", las tarjetas y el inicio de sesión siguen llevando a la página 1. Queda en RN4, CL8, CL13, el escenario 9 de la User Story 1 y el 9 de la User Story 3. (Primero se probó que la pestaña recordara la página sin ponerla en la dirección: no servía para pasar el enlace, y en el navegador volvía a la página 1.)
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -56,12 +63,12 @@ Usos reales:
 1. **Dado** AB 123 CD con 37 services, **cuando** se abre su pantalla, **entonces** se ven los 10 más recientes y, debajo, el paginador con "Página 1 de 4" y "Siguiente", sin "Anterior". _(CA5, RN1, RN3)_
 2. **Dado** esa pantalla, **cuando** se toca "Siguiente" tres veces, **entonces** se ve "Página 4 de 4" con los 7 services más antiguos, "Anterior" y sin "Siguiente". _(CA5, RN2)_
 3. **Dado** un vehículo con 10 services, **cuando** se abre su pantalla, **entonces** se ven los 10 y no se ve el paginador. Con 11 services se ve "Página 1 de 2", y la página 2 tiene 1 service. _(CA6, CL1)_
-4. **Dado** la página 1 en el celular, desplazada hasta el paginador, **cuando** se toca "Siguiente", **entonces** la pantalla sube hasta el principio de la lista y se ven los services de la página 2. _(CA15, RN7)_
+4. **Dado** la página 1 en el celular, desplazada hasta el paginador, **cuando** se toca "Siguiente", **entonces** la pantalla vuelve arriba de todo y se ven los services de la página 2. _(CA15, RN7)_
 5. **Dado** la página 1, **cuando** se toca dos veces seguidas "Siguiente", **entonces** se pasa a la página 2 y no a la 3. _(CA17, RN7)_
 6. **Dado** la computadora, **cuando** se recorre la pantalla con la tecla Tab y se activa "Siguiente", **entonces** se llega a "Anterior" y a "Siguiente", el lector de pantalla anuncia "Página 2 de 4" y el foco pasa al principio de la lista. _(CA19, RN7)_
 7. **Dado** un celular de 320 px de ancho en la página 2 de 4, **cuando** se mira el paginador, **entonces** "Página 2 de 4" está centrado arriba y, debajo, "Anterior" a la izquierda y "Siguiente" a la derecha, sin desplazarse de costado. En la tablet y en la computadora, los tres van en una sola fila. _(CA18, RN1)_
 8. **Dado** la página 3, **cuando** se abre y se cierra la ventana "Corregir patente", o se abre la confirmación para eliminar un service y se toca "Cancelar", **entonces** se sigue en la página 3. _(RN4)_
-9. **Dado** la página 3, **cuando** se actualiza la pantalla, **entonces** se ve la página 1. _(CA11, RN4)_
+9. **Dado** la página 3, que se ve en la dirección como `#/vehiculos/42?pagina=3`, **cuando** se actualiza la pantalla o se abre esa dirección en otra pestaña o en otro dispositivo de la misma cuenta, **entonces** se sigue viendo la página 3. _(CA11, RN4, aclaración del 2026-12-02)_
 10. **Dado** la página 3 de AB 123 CD, a la que se llegó desde "Mis vehículos", **cuando** se toca Atrás del navegador o del celular, **entonces** se ve "Mis vehículos", y al volver a entrar a AB 123 CD se ve la página 1. _(RN4, CL8)_
 11. **Dado** la página 4, **cuando** se mira la pantalla y después se vuelve a "Mis vehículos", **entonces** la pantalla y la tarjeta del vehículo siguen mostrando "37 services" y como "Último" el service más reciente. _(CA12, FR-007)_
 12. **Dado** la página 2, **cuando** se descarga la libreta, **entonces** incluye los 37 services del vehículo. _(CA13, FR-008)_
@@ -107,6 +114,7 @@ Usos reales:
 6. **Dado** la página 2 de "Mis vehículos", **cuando** se entra a un vehículo y se vuelve con "← Mis vehículos", **entonces** se ve la página 1. _(RN4)_
 7. **Dado** la página 2 de "Mis vehículos", **cuando** se entra a un vehículo y se lo elimina, **entonces** se ve la página 1 de "Mis vehículos" con el aviso "Vehículo eliminado.". _(RN5)_
 8. **Dado** una cuenta con 20 vehículos, en la página 1, que muestra 12, **cuando** se toca "Agregar vehículo", **entonces** aparece "Llegaste al máximo de 20 vehículos." y no se abre la ventana. _(RN1 de v3, FR-016 de v4)_
+9. **Dado** la página 2 de "Mis vehículos", que se ve en la dirección como `#/?pagina=2`, **cuando** se actualiza la pantalla, o se entra a un vehículo y se toca Atrás del navegador o del celular, **entonces** se ve la página 2. _(RN4, aclaración del 2026-12-02)_
 
 ---
 
@@ -162,12 +170,12 @@ Los casos CL1 a CL7 son los de la descripción. Del CL8 en adelante salen de las
 - **CL5** — Desde otro dispositivo se agrega un service mientras se pasa de página: cada página muestra los services como están en el momento de pedirla, así que un service puede pasar a la página siguiente y verse al final de una y al principio de la otra (RN7).
 - **CL6** — Se pierde la conexión al cambiar de página: en la lista se ve el estado "No se pudo cargar." de RN9 de v4, y "Reintentar" vuelve a pedir esa misma página (RN7).
 - **CL7** — Se edita un service y su nueva fecha lo lleva a otra página: deja de verse en la página actual y aparece "Service actualizado." (RN5).
-- **CL8** — Se toca Atrás del navegador o del celular en la página 3: se sale de la pantalla, como en v4. Las páginas no quedan en el historial (RN4).
+- **CL8** — Se toca Atrás del navegador o del celular en la página 3: se sale de la pantalla, como en v4. Las páginas no quedan en el historial: la dirección lleva solo la página que se ve (RN4).
 - **CL9** — El vehículo se eliminó desde otro dispositivo y se cambia de página, se busca o se elige un año: se vuelve a "Mis vehículos" con "Este vehículo fue eliminado desde otro dispositivo.", fijo hasta la próxima acción (RN5 de v3, FR-016 de v4).
 - **CL10** — Se elimina el único service del año elegido mientras se ve la página 2 de los resultados: el filtro vuelve a "Todos los años" (CL3 de v4) y se ve la página 1 (RN4).
 - **CL11** — El vehículo tiene 1.000 services: hay 100 páginas. Desde 10.000 services, los números llevan punto de miles: "Página 1 de 1.000" (RN1).
 - **CL12** — La letra del navegador está al 200 % en un celular de 320 px: el paginador puede ocupar más renglones, pero nada se corta, se tapa ni se desplaza de costado (RN1, CL25 de v4).
-- **CL13** — Se actualiza la pantalla con la ventana "Editar service" abierta, para un service que estaba en la página 3: la ventana se vuelve a abrir con los datos de ese service (CL22 de v4), y debajo se ve la página 1 (RN4).
+- **CL13** — Se actualiza la pantalla con la ventana "Editar service" abierta, para un service que estaba en la página 3: la ventana se vuelve a abrir con los datos de ese service (CL22 de v4), y debajo se ve la página 3, que está en la dirección de la ventana (RN4). Si la dirección no tiene la página, como una guardada en v4, debajo se ve la página 1.
 - **CL14** — Hay un mensaje fijo a la vista, como "Este service fue eliminado desde otro dispositivo.", y se cambia de página: el mensaje desaparece, porque cambiar de página es la próxima acción (RN7, FR-016 de v4).
 - **CL15** — Se escribe rápido en la búsqueda: los resultados se piden al dejar de escribir por un momento y no con cada letra. Mientras tanto, el foco sigue en la búsqueda y la pantalla no se mueve (RN7).
 - **CL16** — Desde otro dispositivo se agregan o eliminan services y se cambia de página: junto con la página llegan al día la cantidad de services, el "Último", las opciones del filtro y el contador (RN7). Si el año elegido se quedó sin services, el filtro vuelve a "Todos los años" y se ve la página 1 (RN4, RN14 de v4).
@@ -258,13 +266,15 @@ Todo lo de v1 a v4 se mantiene igual, salvo lo de esta tabla.
 
 #### RN4. Qué página se ve
 
-- La página no tiene dirección propia y no se recuerda (fuera de alcance).
+- La página va en la dirección (aclaración del 2026-12-02): `?pagina=N` desde la página 2 y, en la pantalla de un vehículo, `?anio=AAAA` con el año elegido. La página 1 sin año no agrega nada. Al actualizar la pantalla o al abrir la dirección en otra pestaña o en otro dispositivo de la misma cuenta, se ve esa página con ese año.
+- Lo que se escribe en la búsqueda nunca va en la dirección (FR-015): mientras se busca, la dirección lleva solo el año. Al actualizar se ve la página 1 con ese año y sin búsqueda.
+- Si la página de la dirección ya no existe, se ve la última y la dirección se corrige (RN6). Una página o un año que no se entienden (`?pagina=abc`, `?anio=hoy`) se ven como la página 1 sin año y se sacan de la dirección. Si la dirección cambia mientras se ve la pantalla, se ve esa página sin búsqueda.
 - Se vuelve a la página 1:
-  - Al entrar a "Mis vehículos" o a la pantalla de un vehículo, de cualquier forma: con "← Mis vehículos", con "Guantera" del encabezado, al tocar una tarjeta, al iniciar sesión o con Atrás del navegador o del celular.
-  - Al actualizar la pantalla.
+  - Al entrar a "Mis vehículos" o a la pantalla de un vehículo con "← Mis vehículos", con "Guantera" del encabezado, al tocar una tarjeta o al iniciar sesión.
   - Al escribir en la búsqueda, al cambiar el año o al tocar "Limpiar filtros". También cuando el filtro vuelve solo a "Todos los años" porque el año elegido se quedó sin services (CL10, RN14 de v4).
-- La página no cambia al abrir y cerrar una ventana (Agregar vehículo, Eliminar tu cuenta, Agregar service, Editar service, Corregir patente) o una confirmación, ni al descargar la libreta.
-- Cambiar de página no agrega pasos al historial del navegador: Atrás sale de la pantalla, como en v4, y no vuelve a la página anterior (aclaración del 2026-12-01, CL8).
+- Atrás del navegador o del celular vuelve a la dirección anterior con su página: desde la pantalla de un vehículo, a la página de "Mis vehículos" desde la que se entró.
+- La página no cambia al abrir y cerrar una ventana (Agregar vehículo, Eliminar tu cuenta, Agregar service, Editar service, Corregir patente) o una confirmación, ni al descargar la libreta. La ventana lleva en su dirección la página y el año de la pantalla de abajo.
+- Cambiar de página, elegir un año o buscar reemplaza la dirección sin agregar pasos al historial del navegador: Atrás sale de la pantalla, como en v4, y no vuelve a la página anterior (aclaraciones del 2026-12-01 y del 2026-12-02, CL8).
 
 #### RN5. Después de agregar, editar o eliminar
 
@@ -289,7 +299,7 @@ Todo lo de v1 a v4 se mantiene igual, salvo lo de esta tabla.
 
 - Cada página se pide en el momento de mostrarla y muestra la lista como está entonces (CL5). En "Mis vehículos" también, aunque la cuenta tenga como máximo 20 vehículos (aclaración del 2026-12-01).
 - Al tocar "Anterior" o "Siguiente":
-  - La pantalla sube hasta el principio de la lista, sin animación. Si el principio de la lista ya está a la vista, la pantalla no se mueve.
+  - La pantalla vuelve arriba de todo, sin animación, aunque el principio de la lista ya esté a la vista (aclaración del 2026-12-02).
   - El foco pasa al principio de la lista, así con Tab se sigue por la primera tarjeta de la página nueva.
   - Cuando llega la página, el paginador se actualiza y el lector de pantalla anuncia "Página X de Y".
 - Mientras la lista espera una página (al cambiar de página, al buscar, al elegir un año, al tocar "Limpiar filtros" y al tocar "Reintentar"; después de agregar, editar o eliminar un service no, porque espera la ventana, RN5):
@@ -332,7 +342,7 @@ Siguen vigentes todos los textos de v1 a v4. v5 suma estos:
 ### Key Entities
 
 - **Cuenta, vehículo, service, sesión, enlaces, copia de seguridad y entrada del registro de actividad**: los mismos de v4. v5 no agrega ningún dato.
-- **Página**: una parte de una lista, de hasta 12 vehículos o 10 services, en el orden de RN3. No se guarda en la cuenta, en el dispositivo ni en la dirección: vive en la pantalla mientras se usa (RN4).
+- **Página**: una parte de una lista, de hasta 12 vehículos o 10 services, en el orden de RN3. No se guarda en la cuenta ni en el dispositivo: va en la dirección de la pantalla, junto con el año elegido del vehículo (RN4).
 - **Resultados de la búsqueda y el filtro**: los services del vehículo que cumplen RN13 a RN15 de v4, buscados entre todos y mostrados de a páginas. Como en v4, no se guardan.
 
 ## Success Criteria _(mandatory)_
@@ -366,8 +376,8 @@ Siguen vigentes todos los textos de v1 a v4. v5 suma estos:
 - Números de página para saltar a una página puntual, o botones de primera y última página.
 - Elegir cuántos vehículos o services se ven por página.
 - Desplazamiento infinito o botón "Cargar más".
-- Recordar la página al volver a una pantalla o al actualizar.
+- Recordar la página al volver a entrar a una pantalla con "← Mis vehículos", con "Guantera" o con una tarjeta (con Atrás, al actualizar y con un enlace copiado sí se ve, porque está en la dirección, RN4), y poner en la dirección o recordar lo que se escribió en la búsqueda.
 - Paginar la libreta o cambiar su contenido.
 - Cambiar los tiempos de la libreta.
 - Paginar cualquier otra lista.
-- Todo lo que ya estaba fuera de alcance en v1, v2, v3 y v4: pagos y planes, más de 20 vehículos por cuenta, ponerle un nombre o apodo a un vehículo, ordenar, buscar o filtrar vehículos, un selector para pasar de un vehículo a otro sin volver a "Mis vehículos", recordar el último vehículo que se vio, mover un service de un vehículo a otro, una libreta con varios vehículos, compartir un vehículo con otra cuenta, usar Guantera sin conexión o sin cuenta, iniciar sesión con Google, Facebook u otros servicios, verificación en dos pasos, cambiar el email de la cuenta, cambiar la contraseña sin la recuperación por email, ver o cerrar las sesiones de otros dispositivos (salvo al crear una contraseña nueva o al eliminar la cuenta), pedir otros datos personales, pasar a la cuenta los datos de v1, transferir el historial de una patente a otra cuenta, ver los cambios de otro dispositivo sin actualizar la pantalla, una página de privacidad o de términos, avisos por email de inicios de sesión o cambios de contraseña, importar datos, otros datos del vehículo o del service, recordatorios, totales, estadísticas o comparaciones, buscar en otros datos del service además de "Qué se hizo", filtrar por rango de fechas, kilometraje o costo, ordenar los services de otra forma, recordar la búsqueda o el filtro, descargar una libreta solo con los services filtrados, modo oscuro, elegir colores o temas, logo, ilustraciones o fotos, elementos 3D, parallax, sonidos o animaciones decorativas, compartir la libreta desde la app, verificar la patente en un registro oficial, otros idiomas o monedas y la accesibilidad de la libreta PDF.
+- Todo lo que ya estaba fuera de alcance en v1, v2, v3 y v4: pagos y planes, más de 20 vehículos por cuenta, ponerle un nombre o apodo a un vehículo, ordenar, buscar o filtrar vehículos, un selector para pasar de un vehículo a otro sin volver a "Mis vehículos", recordar el último vehículo que se vio, mover un service de un vehículo a otro, una libreta con varios vehículos, compartir un vehículo con otra cuenta, usar Guantera sin conexión o sin cuenta, iniciar sesión con Google, Facebook u otros servicios, verificación en dos pasos, cambiar el email de la cuenta, cambiar la contraseña sin la recuperación por email, ver o cerrar las sesiones de otros dispositivos (salvo al crear una contraseña nueva o al eliminar la cuenta), pedir otros datos personales, pasar a la cuenta los datos de v1, transferir el historial de una patente a otra cuenta, ver los cambios de otro dispositivo sin actualizar la pantalla, una página de privacidad o de términos, avisos por email de inicios de sesión o cambios de contraseña, importar datos, otros datos del vehículo o del service, recordatorios, totales, estadísticas o comparaciones, buscar en otros datos del service además de "Qué se hizo", filtrar por rango de fechas, kilometraje o costo, ordenar los services de otra forma, recordar la búsqueda o el filtro (salvo el año, que va en la dirección de la pantalla del vehículo, RN4), descargar una libreta solo con los services filtrados, modo oscuro, elegir colores o temas, logo, ilustraciones o fotos, elementos 3D, parallax, sonidos o animaciones decorativas, compartir la libreta desde la app, verificar la patente en un registro oficial, otros idiomas o monedas y la accesibilidad de la libreta PDF.

@@ -22,11 +22,11 @@ import "@/pages/AddVehiclePage/AddVehiclePage.css";
 const ADD_VEHICLE_OPENERS = ["add-vehicle", "empty-add-vehicle"] as const;
 
 const AddVehiclePage = (): JSX.Element | null => {
-  const { vehicles, addVehicle } = useGuanteraContext();
+  const { vehicleList, addVehicle } = useGuanteraContext();
   const { showToast, showAlert, clearAlert } = useNoticeContext();
   const { goBack } = useRouter();
   const navigate = useNavigate();
-  const [full] = useState(() => vehicles.length >= MAX_VEHICLES);
+  const [full] = useState(() => vehicleList.vehicleCount >= MAX_VEHICLES);
   const [requestId] = useState(() => createRequestId());
   const [plate, setPlate] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);

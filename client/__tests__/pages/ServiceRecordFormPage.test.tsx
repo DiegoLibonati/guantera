@@ -5,7 +5,7 @@ import { axe } from "jest-axe";
 import type { RenderResult } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import type { ApiResult } from "@/types/api";
-import type { ServiceRecord, ServiceRecordData, Vehicle } from "@/types/app";
+import type { ServiceRecord, ServiceRecordData, Vehicle, VehicleRecordsPage } from "@/types/app";
 
 import VehicleService from "@/services/vehicleService";
 
@@ -17,9 +17,12 @@ import {
   apiOk,
   createMockEmptyVehicle,
   createMockMe,
+  createMockRecords37,
+  createMockRecordsPage,
   createMockVehicle,
   deferred,
 } from "@tests/__mocks__/vehicle.mock";
+import { serveVehicles } from "@tests/__mocks__/vehicleServer.mock";
 
 jest.mock("@/services/vehicleService");
 
@@ -84,26 +87,11 @@ const findList = (): Promise<HTMLElement> => screen.findByRole("list");
 
 const mockVehicle = (vehicle: Vehicle): void => {
   mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-  mockedService.getVehicle.mockResolvedValue(apiOk(vehicle));
-};
-
-let nextId = 100;
-
-const echoAdd = (): void => {
-  mockedService.addRecord.mockImplementation((_vehicleId, _requestId, data) =>
-    Promise.resolve(apiOk({ id: nextId++, ...data }, 201))
-  );
-};
-
-const echoUpdate = (): void => {
-  mockedService.updateRecord.mockImplementation((_vehicleId, id, data) =>
-    Promise.resolve(apiOk({ id, ...data }))
-  );
+  serveVehicles([vehicle]);
 };
 
 describe("ServiceRecordFormPage", () => {
   beforeEach(() => {
-    nextId = 100;
     jest.useFakeTimers({ now: new Date(2026, 10, 28, 12, 0, 0), advanceTimers: true });
   });
 
@@ -114,7 +102,6 @@ describe("ServiceRecordFormPage", () => {
   describe("new record", () => {
     beforeEach(() => {
       mockVehicle(createMockEmptyVehicle());
-      echoAdd();
     });
 
     describe("rendering", () => {
@@ -458,7 +445,6 @@ describe("ServiceRecordFormPage", () => {
   describe("edit record", () => {
     beforeEach(() => {
       mockVehicle(createMockVehicle());
-      echoUpdate();
     });
 
     const editEntries = (id: string): string[] => [
@@ -469,8 +455,9 @@ describe("ServiceRecordFormPage", () => {
     const renderEdit = (id: string): Promise<RenderResult> =>
       renderPage(editEntries(id), "Editar service");
 
-    it("should show the stored values with the focus in Fecha", async () => {
+    it("should show the stored values with the focus in Fecha, without asking for the service", async () => {
       await renderEdit("3");
+      expect(mockedService.getRecord).not.toHaveBeenCalled();
       expect(screen.getByLabelText("Fecha")).toHaveFocus();
       expect(screen.getByLabelText("Fecha")).toHaveValue("15/03/2026");
       expect(screen.getByLabelText("Kilometraje")).toHaveValue("45.000");
@@ -539,7 +526,7 @@ describe("ServiceRecordFormPage", () => {
       expect(km).toHaveValue("46000");
     });
 
-    it.each(["999999", "abc"])(
+    it.each(["999999", "abc", "0"])(
       "should show the not found state inside the window for service %s",
       async (id) => {
         const { container } = await renderEdit(id);
@@ -555,6 +542,16 @@ describe("ServiceRecordFormPage", () => {
         expect(await axe(container)).toHaveNoViolations();
       }
     );
+
+    it("should ask for a service that is not on the page and show not found on serviceNotFound", async () => {
+      await renderEdit("999999");
+      expect(mockedService.getRecord).toHaveBeenCalledWith(42, 999999);
+    });
+
+    it.each(["abc", "0"])("should not ask for the service %s", async (id) => {
+      await renderEdit(id);
+      expect(mockedService.getRecord).not.toHaveBeenCalled();
+    });
 
     it.each(["Guardar", "Cancelar"])(
       "should go to the vehicle with %s after opening the window directly",
@@ -573,10 +570,242 @@ describe("ServiceRecordFormPage", () => {
     });
   });
 
+  describe("a service outside the page (CL13, research R11)", () => {
+    const vehicle37 = (): Vehicle => ({
+      id: 42,
+      plate: "AB 123 CD",
+      records: createMockRecords37(),
+    });
+
+    const entries = ["/", "/vehiculos/42", "/vehiculos/42/services/5/editar"];
+
+    const expectRecordValues = (): void => {
+      expect(screen.getByLabelText("Fecha")).toHaveValue("10/01/2016");
+      expect(screen.getByLabelText("Kilometraje")).toHaveValue("25.000");
+      expect(screen.getByLabelText("Qué se hizo")).toHaveValue("Service 5");
+      expect(screen.getByLabelText("Costo (opcional)")).toHaveValue("");
+      expect(screen.getByLabelText("Fecha")).toHaveFocus();
+    };
+
+    beforeEach(() => {
+      mockVehicle(vehicle37());
+    });
+
+    it("should not open the window while the service arrives, and then open it with its values and the focus in Fecha", async () => {
+      const pending = deferred<ApiResult<ServiceRecord>>();
+      mockedService.getRecord.mockReturnValueOnce(pending.promise);
+      const { container } = renderApp(entries);
+      await screen.findByRole("heading", { level: 1, name: "AB 123 CD" });
+      await waitFor(() => {
+        expect(mockedService.getRecord).toHaveBeenCalledWith(42, 5);
+      });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Página 1 de 4")).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+      await act(async () => {
+        pending.resolve(apiOk(createMockRecords37()[4]!));
+        await pending.promise;
+      });
+      expect(await screen.findByRole("dialog", { name: "Editar service" })).toBeInTheDocument();
+      expectRecordValues();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it("should save the service that was asked for with updateRecord", async () => {
+      await renderPage(entries, "Editar service");
+      const user = setupUser();
+      const km = screen.getByLabelText("Kilometraje");
+      await user.clear(km);
+      await user.type(km, "26000");
+      await save(user);
+      await expectClosed();
+      expect(mockedService.updateRecord).toHaveBeenCalledWith(42, 5, {
+        date: "2016-01-10",
+        km: 26000,
+        workDone: "Service 5",
+        costCents: null,
+      });
+      expect(await screen.findByText("Service actualizado.")).toBeInTheDocument();
+    });
+
+    it("should go to Mis vehículos with vehicleDeletedElsewhere on vehicleNotFound", async () => {
+      mockedService.getRecord.mockResolvedValueOnce(apiHttpError(404, { code: "vehicleNotFound" }));
+      renderApp(entries);
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
+      ).toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Este vehículo fue eliminado desde otro dispositivo."
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("should show No se pudo cargar. with Reintentar without connection, and the values after retrying", async () => {
+      mockedService.getRecord.mockResolvedValueOnce(apiNetworkError());
+      const { container } = await renderPage(entries, "Editar service");
+      const window = screen.getByRole("dialog", { name: "Editar service" });
+      expect(
+        within(window).getByRole("heading", { level: 2, name: "No se pudo cargar." })
+      ).toBeInTheDocument();
+      expect(within(window).getByText("Revisá tu conexión.")).toBeInTheDocument();
+      const retry = within(window).getByRole("button", { name: "Reintentar" });
+      expect(retry).toHaveAttribute("id", "record-retry");
+      expect(retry).toHaveClass("action--secondary");
+      expect(retry).toHaveFocus();
+      expect(within(window).queryByLabelText("Fecha")).not.toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+      const pending = deferred<ApiResult<ServiceRecord>>();
+      mockedService.getRecord.mockReturnValueOnce(pending.promise);
+      const user = setupUser();
+      await user.click(retry);
+      const waiting = within(window).getByRole("button", { name: "Cargando…" });
+      expect(waiting).toHaveAttribute("id", "record-retry");
+      expect(waiting).toHaveAttribute("aria-disabled", "true");
+      await user.click(waiting);
+      expect(mockedService.getRecord).toHaveBeenCalledTimes(2);
+      expect(await axe(container)).toHaveNoViolations();
+      await act(async () => {
+        pending.resolve(apiOk(createMockRecords37()[4]!));
+        await pending.promise;
+      });
+      expect(await screen.findByLabelText("Fecha")).toBeInTheDocument();
+      expectRecordValues();
+    });
+
+    it("should show Reintentar again when retrying fails", async () => {
+      mockedService.getRecord.mockResolvedValue(apiNetworkError());
+      await renderPage(entries, "Editar service");
+      const user = setupUser();
+      await user.click(screen.getByRole("button", { name: "Reintentar" }));
+      expect(await screen.findByRole("button", { name: "Reintentar" })).not.toHaveAttribute(
+        "aria-disabled"
+      );
+      expect(mockedService.getRecord).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("waiting for the page after saving (US4, escenario 9, CL17)", () => {
+    beforeEach(() => {
+      mockVehicle(createMockVehicle());
+    });
+
+    const holdNextPage = (): (() => Promise<void>) => {
+      const serve = mockedService.searchRecords.getMockImplementation();
+      const gate = deferred<undefined>();
+      mockedService.searchRecords.mockImplementationOnce(async (vehicleId, view) => {
+        await gate.promise;
+        return serve!(vehicleId, view);
+      });
+      return async (): Promise<void> => {
+        await act(async () => {
+          gate.resolve(undefined);
+          await gate.promise;
+        });
+      };
+    };
+
+    it.each([
+      [
+        "new",
+        ["/vehiculos/42", "/vehiculos/42/services/nuevo"],
+        "Agregar service",
+        "Service guardado.",
+      ],
+      [
+        "edit",
+        ["/vehiculos/42", "/vehiculos/42/services/3/editar"],
+        "Editar service",
+        "Service actualizado.",
+      ],
+    ])(
+      "should keep Guardando… and the window without a notice until the page arrives in %s mode",
+      async (mode, entries, title, toast) => {
+        const { container } = await renderPage(entries, title);
+        const user = setupUser();
+        if (mode === "new") await fillForm(user, validValues);
+        const release = holdNextPage();
+        await save(user);
+        await waitFor(() => {
+          expect(mockedService.searchRecords).toHaveBeenCalledTimes(2);
+        });
+        expect(screen.getByRole("button", { name: "Guardando…" })).toHaveAttribute(
+          "aria-disabled",
+          "true"
+        );
+        expect(screen.getByRole("dialog", { name: title })).toBeInTheDocument();
+        expect(screen.queryByText(toast)).not.toBeInTheDocument();
+        expect(await axe(container)).toHaveNoViolations();
+        await release();
+        await expectClosed();
+        expect(await screen.findByText(toast)).toBeInTheDocument();
+      }
+    );
+
+    it.each([
+      [
+        "new",
+        ["/vehiculos/42", "/vehiculos/42/services/nuevo"],
+        "Agregar service",
+        "Service guardado.",
+      ],
+      [
+        "edit",
+        ["/vehiculos/42", "/vehiculos/42/services/3/editar"],
+        "Editar service",
+        "Service actualizado.",
+      ],
+    ])(
+      "should show saveError with what was typed and no notice when the page does not arrive in %s mode",
+      async (mode, entries, title, toast) => {
+        await renderPage(entries, title);
+        const user = setupUser();
+        if (mode === "new") await fillForm(user, validValues);
+        const km = screen.getByLabelText("Kilometraje");
+        if (mode === "edit") {
+          await user.clear(km);
+          await user.type(km, "46000");
+        }
+        mockedService.searchRecords.mockResolvedValueOnce(apiNetworkError());
+        await save(user);
+        await waitFor(() => {
+          expect(screen.getByRole("alert")).toHaveTextContent(saveError);
+        });
+        expect(screen.getByRole("dialog", { name: title })).toBeInTheDocument();
+        expect(km).toHaveValue(mode === "new" ? "45000" : "46000");
+        expect(screen.queryByText(toast)).not.toBeInTheDocument();
+      }
+    );
+
+    it("should save once more with the same requestId after the page did not arrive", async () => {
+      await renderPage();
+      const user = setupUser();
+      await fillForm(user, validValues);
+      mockedService.searchRecords.mockResolvedValueOnce(apiNetworkError());
+      await save(user);
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent(saveError);
+      });
+      const page = deferred<ApiResult<VehicleRecordsPage>>();
+      mockedService.searchRecords.mockReturnValueOnce(page.promise);
+      await save(user);
+      const [first, second] = mockedService.addRecord.mock.calls;
+      expect(first?.[1]).toBe(second?.[1]);
+      await act(async () => {
+        page.resolve(apiOk(createMockRecordsPage()));
+        await page.promise;
+      });
+      await expectClosed();
+    });
+  });
+
   describe("changes from another device (CL24)", () => {
     it("should close the window with serviceDeletedElsewhere and without that service", async () => {
       mockVehicle(createMockVehicle());
-      mockedService.updateRecord.mockResolvedValue(apiHttpError(404, { code: "serviceNotFound" }));
+      const remove = mockedService.deleteRecord.getMockImplementation();
+      mockedService.updateRecord.mockImplementationOnce(async (vehicleId, id) => {
+        await remove!(vehicleId, id);
+        return apiHttpError(404, { code: "serviceNotFound" });
+      });
       await renderPage(["/", "/vehiculos/42", "/vehiculos/42/services/3/editar"], "Editar service");
       await save(setupUser());
       await expectClosed();

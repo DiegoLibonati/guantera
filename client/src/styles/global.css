@@ -40,6 +40,8 @@
   --section-gap: var(--space-4);
   --footer-gap: var(--space-5);
   --card-gap: var(--space-3);
+  --paginator-gap: var(--space-4);
+  --paginator-row-gap: var(--space-2);
   --action-padding-inline: calc(var(--space-3) + var(--space-1));
 
   --radius-control: 0.5rem;

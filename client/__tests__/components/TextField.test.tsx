@@ -29,9 +29,11 @@ describe("TextField", () => {
       expect(input).toHaveAttribute("type", "text");
     });
 
-    it("should render an email input with type email", () => {
-      renderComponent({ id: "email", label: "Email", type: "email" });
-      expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    it("should render a text input with the email keyboard (research R14)", () => {
+      renderComponent({ id: "email", label: "Email", inputMode: "email" });
+      const input = screen.getByLabelText("Email");
+      expect(input).toHaveAttribute("type", "text");
+      expect(input).toHaveAttribute("inputmode", "email");
     });
 
     it("should show the hint and reference it in aria-describedby", () => {

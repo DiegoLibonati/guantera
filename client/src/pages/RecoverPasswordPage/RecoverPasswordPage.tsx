@@ -74,7 +74,8 @@ const RecoverPasswordPage = (): JSX.Element => {
         <TextField
           id="recover-email"
           label={texts.emailLabel}
-          type="email"
+          type="text"
+          inputMode="email"
           value={email}
           onChange={setEmail}
           error={error ? texts[error] : undefined}

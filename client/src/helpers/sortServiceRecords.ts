@@ -9,10 +9,6 @@ const compareForLogbook = (a: ServiceRecord, b: ServiceRecord): number => {
 const sortServiceRecordsForLogbook = (records: readonly ServiceRecord[]): ServiceRecord[] =>
   [...records].sort(compareForLogbook);
 
-const sortServiceRecordsForList = (records: readonly ServiceRecord[]): ServiceRecord[] =>
-  sortServiceRecordsForLogbook(records).reverse();
-
 export const sortServiceRecords = {
   sortServiceRecordsForLogbook,
-  sortServiceRecordsForList,
 };

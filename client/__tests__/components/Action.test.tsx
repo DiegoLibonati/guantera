@@ -48,6 +48,12 @@ describe("Action", () => {
       expect(screen.getByRole("button").className).toBe("action action--primary");
     });
 
+    it("should forward buttonRef to the button", () => {
+      const ref = { current: null as HTMLButtonElement | null };
+      renderComponent({ buttonRef: ref });
+      expect(ref.current).toBe(screen.getByRole("button"));
+    });
+
     it("should have type button by default", () => {
       renderComponent();
       expect(screen.getByRole("button")).toHaveAttribute("type", "button");

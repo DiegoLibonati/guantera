@@ -15,10 +15,10 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 | R3  | Búsqueda en el server (FR-006, RN13 de v4)          | Las palabras se normalizan en el server con el mismo algoritmo del client, y "Qué se hizo" se normaliza en SQL; un test comprueba que dan lo mismo                     |
 | R4  | Página que ya no existe y año sin services (RN4, RN6) | El server corrige la página y el año en la misma sentencia y devuelve los que aplicó                                                                                 |
 | R5  | Orden e índice (RN3, RN8)                           | El server ordena como RN6 de v1, con un índice nuevo en ese orden (migración `0004`)                                                                                  |
-| R6  | Estado del client (FR-007, FR-009, RN4, RN7)        | `GuanteraProvider` guarda la página que se ve y la última vista pedida; solo la respuesta más nueva cambia la pantalla. La página no va en la dirección              |
+| R6  | Estado del client (FR-007, FR-009, RN4, RN7)        | `GuanteraProvider` guarda la página que se ve y la última vista pedida; solo la respuesta más nueva cambia la pantalla. La página (y el año del vehículo) va en la dirección, con `replace` |
 | R7  | Después de guardar o eliminar (RN5, CL17)           | Primero el cambio, después la misma vista otra vez, sin tarjetas grises. La ventana espera las dos respuestas                                                        |
 | R8  | Paginador (RN1, FR-003, FR-004)                     | Un solo componente `Paginator`, con grilla de dos filas en el celular y una desde 40em                                                                                |
-| R9  | Desplazamiento, foco y anuncios (RN7)               | `PagedList`, común a las dos listas: su contenedor fijo recibe el foco y, si hace falta, sube a la vista; "Página X de Y" se anuncia con una región `polite`          |
+| R9  | Desplazamiento, foco y anuncios (RN7)               | `PagedList`, común a las dos listas: su contenedor fijo recibe el foco y la pantalla vuelve arriba de todo; "Página X de Y" se anuncia con una región `polite`          |
 | R10 | Búsqueda mientras se escribe (RN7, CL15)            | Pausa de 300 ms; el año y "Limpiar filtros" piden enseguida                                                                                                           |
 | R11 | "Editar service" fuera de la página (CL13)          | La ventana pide ese service si no está en la página que se ve                                                                                                         |
 | R12 | Privacidad de la búsqueda (FR-015)                  | Lo que se escribe va en el cuerpo del pedido, nunca en la dirección, y ningún registro lo guarda                                                                     |
@@ -86,11 +86,20 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 - **Decisión**:
   - **`GuanteraProvider`** guarda la lista de "Mis vehículos" (`vehicleList`: página, cantidad de páginas, total y vehículos), la pantalla del vehículo (`vehicle`: la respuesta de `services/search`), la búsqueda que produjo esa respuesta (`recordsQuery`) y el estado de la lista de services (`recordsStatus`: `ready`, `loading` o `error`). La última vista pedida (`{ page, query, year }`) queda en una ref, para reintentar. Después de guardar o eliminar se pide la vista que se ve (R7).
   - **Carreras**: cada pedido de services lleva un número, y cada pedido de "Mis vehículos", el suyo. Cuando llega, si ya se pidió otro, se descarta. Así, escribir rápido, elegir un año mientras carga o guardar mientras se busca nunca muestran una respuesta vieja.
-  - **Dónde vive cada cosa**: el número de página que se ve sale de la respuesta (`vehicle.page`, `vehicleList.page`). El texto de la búsqueda y el año elegido están en `VehiclePage`, como en v4. Ninguno va en la dirección (RN4, CL8): Atrás sale de la pantalla y actualizar vuelve a la 1.
+  - **Dónde vive cada cosa**: el número de página que se ve sale de la respuesta (`vehicle.page`, `vehicleList.page`). El texto de la búsqueda y el año elegido están en `VehiclePage`, como en v4. La página y el año también van en la dirección (cambio del 2026-12-02, abajo); el texto nunca (FR-015).
+  - **La dirección** (cambio del 2026-12-02, RN4, CL8): `?pagina=N` desde la página 2 y, en la pantalla del vehículo, `?anio=AAAA`. `listAddress` (helper) la lee y la escribe: una página fuera de 1..999.999 o que no sea un número entero sin ceros adelante, y un año fuera de 1900..9999, se leen como la página 1 sin año, los límites del server (contracts/api.md). Cada pantalla usa `useListAddress` con su dirección y la vista que se ve:
+    - **Al montarse**, la vista sale de la dirección: `VehicleRoute` llama a `openVehicle(vehicleId, { page, year })` y `MyVehiclesPage` a `enterMyVehicles(page)`. Es un solo pedido; con `StrictMode`, en desarrollo, el segundo efecto pide la misma vista y gana el número de pedido más nuevo. La primera lista de `reload` solo se usa si la dirección es la página 1.
+    - **Al pedir una vista** (página, año o búsqueda), la pantalla llama a `ask`, que reemplaza la dirección (`navigate(…, { replace: true })`) sin agregar pasos al historial: Atrás sigue saliendo de la pantalla (CL8). Mientras hay algo escrito en la búsqueda, la dirección lleva la página 1 y el año.
+    - **Cuando llega la vista**, si el server corrigió la página (RN6) o el año se quedó sin services (CL10), la dirección se corrige con `replace`. Espera a que se cierre la ventana o la confirmación (la dirección de la pantalla sin `state.confirm`), así `useConfirmHistory` no confunde el cambio con Atrás.
+    - **Si la dirección cambia mientras se ve la pantalla** (Atrás o Adelante entre direcciones de la misma pantalla, o el dueño la edita), se pide esa vista sin búsqueda (`showRecords` o `showVehiclesPage`).
+    - **Ventanas**: las direcciones de las ventanas suman el `search` de la pantalla de abajo, y `goBack(fallback)` también, así al cerrarlas se sigue en la misma página aunque se haya entrado directo a la ventana.
   - **"Mis vehículos"**: `MyVehiclesPage` sigue con su estado de carga propio. Ninguna ventana de esa pantalla cambia la lista sin salir de ella, así que no hace falta más.
   - **Ventanas**: son rutas hijas, así que la pantalla de abajo no se vuelve a montar al abrirlas o cerrarlas, y la página no cambia (RN4).
 - **Alternativas descartadas**:
-  - **La página en la dirección** (`#/vehiculos/42?pagina=3`): contradice RN4 y CL8.
+  - **La pestaña recuerda la página** (`sessionStorage`, primer intento del 2026-12-02): no sirve para un enlace copiado, que el dueño pidió, y en el navegador volvía a la página 1, porque el segundo efecto de `StrictMode` borraba la vista recordada antes de usarla. Los tests no usaban `StrictMode`; desde este cambio, los de montar la app con una dirección lo usan.
+  - **La página en la dirección con `push`**: cada página quedaría en el historial y Atrás pasaría por todas, contra CL8.
+  - **La búsqueda en la dirección**: FR-015 prohíbe que lo que se busca quede en la dirección o en un registro. Con algo escrito, la dirección lleva la página 1, así nunca abre una página de unos resultados que no se pueden reproducir.
+  - **`localStorage`**: la página quedaría para otras pestañas y para otro día, que el dueño no pidió.
   - **Una biblioteca de datos** (TanStack Query o SWR): resuelve las carreras, pero suma una dependencia para dos listas, y la regla de R7 (la ventana espera la página) igual hay que escribirla.
 
 ## R7. Después de guardar o eliminar (RN5, CL7, CL17)
@@ -119,7 +128,7 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 
 - **Decisión**:
   - **`PagedList`**: un componente común a las dos listas (FR-004) que envuelve la zona de la lista (lista, tarjetas grises, "No se pudo cargar." o "Sin resultados") en un `<div tabIndex={-1}>` que no se desmonta, y dibuja el `Paginator` debajo. Hace los dos pasos que siguen antes de avisarle a la pantalla qué página pedir ([contracts/ui.md](./contracts/ui.md#pagedlist)).
-  - **Al tocar "Anterior" o "Siguiente"**: si el principio del contenedor está arriba o abajo de la parte visible, `scrollIntoView({ block: "start" })` lo sube, sin animación. Después, `focus({ preventScroll: true })`. Con Tab se sigue por la primera tarjeta de la página nueva, también si el botón tocado desaparece.
+  - **Al tocar "Anterior" o "Siguiente"**: `window.scrollTo({ top: 0, left: 0, behavior: "instant" })` lleva la pantalla arriba de todo, sin animación (cambio del 2026-12-02: antes subía solo el principio del contenedor, con `scrollIntoView`, y al probar quedaba en el medio de la pantalla). Después, `focus({ preventScroll: true })`. Con Tab se sigue por la primera tarjeta de la página nueva, también si el botón tocado desaparece.
   - **Anuncios**: "Página X de Y" está en una región `aria-live="polite"` del paginador. Cambia cuando llega la página, y el lector la anuncia. "Cargando…" lo anuncia el `role="status"` de `SkeletonList` (R12 de v4), y el contador, su `role="status"` de v4.
   - **Mensajes fijos**: cambiar de página llama a `clearAlert` (CL14).
 - **Por qué**: si el foco quedara en un botón que desaparece (por ejemplo, "Siguiente" al llegar a la última página), se iría al `<body>`. Un solo componente para las dos listas asegura el mismo comportamiento que pide FR-004, sin repetir el código en cada pantalla.
@@ -177,12 +186,13 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
   - el registro sin el texto buscado (R12).
 - **Client** (Jest + Testing Library + jest-axe):
   - `Paginator` (qué botones hay, textos con punto de miles, `ariaDisabled`, región `polite`, nada con una página);
-  - `PagedList` (sube solo si hace falta, foco sin desplazar, `aria-busy`);
+  - `PagedList` (vuelve arriba de todo, foco sin desplazar, `aria-busy`);
   - `GuanteraProvider` (respuesta vieja descartada, la ventana espera la página, error después del cambio, `serviceNotFound`);
   - `VehiclePage` (pausa de 300 ms con temporizadores falsos, año enseguida, página 1 al buscar, el filtro que vuelve a "Todos los años", contador y paginador con lo que mostraban mientras carga, error en la lista con Reintentar, CL9, CL14);
   - `MyVehiclesPage` (página 2, total para el máximo de 20, botón que no desaparece al cambiar de página);
   - `ServiceRecordFormPage` (CL13 y sus tres finales).
-- **Huecos de jsdom**: no implementa `scrollIntoView` y `getBoundingClientRect` devuelve todo en 0. `jest.setup.ts` suma un `scrollIntoView` de prueba, y los tests de `PagedList` fijan el rectángulo.
+- **Huecos de jsdom**: no implementa `scrollIntoView` y `getBoundingClientRect` devuelve todo en 0. `jest.setup.ts` suma un `scrollIntoView` de prueba, y los tests de `PagedList` fijan el rectángulo. Desde el 2026-12-02 también suma un `window.scrollTo` de prueba.
+- **`StrictMode`** (2026-12-02): `renderAppStrict` monta la app como `src/index.tsx`, con los efectos dos veces. Los tests de abrir la app en una dirección con página lo usan, porque el primer intento de recordar la página pasaba los tests sin `StrictMode` y fallaba en el navegador.
 - **Cada bug lleva su test que falla antes de corregirlo** (CLAUDE.md).
 
 ## R16. Lo que viene de v4

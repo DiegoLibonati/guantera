@@ -39,8 +39,69 @@ describe("Migrator.migrate", () => {
         "0001_init.sql",
         "0002_email_sends_kind.sql",
         "0003_varios_vehiculos.sql",
+        "0004_listas_paginadas.sql",
       ])
     );
+  });
+
+  it("crea el índice de services en el orden de la lista (RN3 de v5)", async () => {
+    const result = await runSql<{ tablename: string; indexdef: string }>(
+      "SELECT tablename, indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'services_vehicle_id_list_order_idx'"
+    );
+
+    expect(result.rows).toEqual([
+      {
+        tablename: "services",
+        indexdef:
+          "CREATE INDEX services_vehicle_id_list_order_idx ON public.services USING btree (vehicle_id, date DESC, km DESC, id DESC)",
+      },
+    ]);
+  });
+
+  it("registra 0004 una sola vez aunque el runner vuelva a correr", async () => {
+    await Migrator.migrate();
+
+    const result = await runSql<{ count: number }>(
+      "SELECT count(*)::int AS count FROM schema_migrations WHERE name = '0004_listas_paginadas.sql'"
+    );
+    expect(result.rows).toEqual([{ count: 1 }]);
+  });
+
+  it("0004 no cambia las columnas ni las restricciones de services", async () => {
+    const migrations = await Promise.all(
+      [
+        "0001_init.sql",
+        "0002_email_sends_kind.sql",
+        "0003_varios_vehiculos.sql",
+        "0004_listas_paginadas.sql",
+      ].map(readMigration)
+    );
+    const describeServices = async (tx: Queryable): Promise<unknown> => {
+      const columns = await tx.query(
+        "SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema = 'migracion_v4' AND table_name = 'services' ORDER BY ordinal_position"
+      );
+      const constraints = await tx.query(
+        "SELECT conname, contype, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid = 'migracion_v4.services'::regclass ORDER BY conname"
+      );
+      return { columns: columns.rows, constraints: constraints.rows };
+    };
+
+    await Db.transaction(async (tx) => {
+      await tx.query("CREATE SCHEMA migracion_v4");
+      await tx.query("SET LOCAL search_path TO migracion_v4");
+      await tx.query(migrations.slice(0, 3).join("\n"));
+      const before = await describeServices(tx);
+
+      await tx.query(migrations[3]!);
+
+      expect(await describeServices(tx)).toEqual(before);
+      expect(before).toMatchObject({
+        constraints: expect.arrayContaining([
+          expect.objectContaining({ contype: "u", definition: "UNIQUE (vehicle_id, request_id)" }),
+        ]),
+      });
+      return { commit: false, value: undefined };
+    });
   });
 
   it("deja vehicles con una patente por cuenta y un requestId por cuenta, sin el máximo de uno (RN1, RN2)", async () => {

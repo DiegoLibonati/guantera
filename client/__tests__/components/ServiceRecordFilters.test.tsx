@@ -17,7 +17,7 @@ const renderComponent = (props: Partial<ServiceRecordFiltersProps> = {}): Render
       query=""
       onQueryChange={mockOnQueryChange}
       year=""
-      years={["2026", "2024"]}
+      years={[2026, 2024]}
       onYearChange={mockOnYearChange}
       filtering={false}
       shown={3}
@@ -48,6 +48,11 @@ describe("ServiceRecordFilters", () => {
     expect(arrow).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("should accept up to 500 characters in the search (research R3)", () => {
+    renderComponent();
+    expect(screen.getByRole("searchbox")).toHaveAttribute("maxlength", "500");
+  });
+
   it("should call onQueryChange while typing", async () => {
     renderComponent();
     const user = userEvent.setup();
@@ -66,7 +71,7 @@ describe("ServiceRecordFilters", () => {
     expect(ref.current).toBe(screen.getByRole("searchbox"));
   });
 
-  it("should have a select labeled Año with Todos los años and the years it receives (RN14)", () => {
+  it("should have a select labeled Año with Todos los años and the years it receives as numbers (RN14)", () => {
     renderComponent();
     const select = screen.getByRole("combobox", { name: "Año" });
     const options = Array.from(select.querySelectorAll("option")).map((option) => [
@@ -106,6 +111,16 @@ describe("ServiceRecordFilters", () => {
     const user = userEvent.setup();
     await user.click(clear);
     expect(mockOnClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("should count the matches over every service of the vehicle (FR-007)", () => {
+    renderComponent({ filtering: true, shown: 15, total: 37 });
+    expect(screen.getByRole("status")).toHaveTextContent("Mostrando 15 de 37 services");
+  });
+
+  it("should group thousands in the count", () => {
+    renderComponent({ filtering: true, shown: 200, total: 1000 });
+    expect(screen.getByRole("status")).toHaveTextContent("Mostrando 200 de 1.000 services");
   });
 
   it("should not show the count nor Limpiar filtros without active filters", () => {

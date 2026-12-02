@@ -35,6 +35,7 @@ await Db.transaction(async (tx) => {
         WHERE email LIKE 'carga-%@guantera.test'
       ) AS a
       CROSS JOIN LATERAL generate_series(0, CASE WHEN a.n % 2 = 0 THEN 0 ELSE 19 END) AS j
+      ORDER BY a.n, j
       RETURNING account_id
     )
     UPDATE accounts a SET vehicle_count = c.n
@@ -44,14 +45,22 @@ await Db.transaction(async (tx) => {
 
   await tx.query(
     `INSERT INTO services (vehicle_id, request_id, date, km, work_done, cost_cents)
-    SELECT v.id, gen_random_uuid(), DATE '2018-01-01' + (k - 1) * 20, 5000 * k, 'Service de la prueba de carga ' || k || ' ' || v.plate, 1500000
-    FROM vehicles v
-    JOIN accounts a ON a.id = v.account_id
+    SELECT v.id, gen_random_uuid(),
+      DATE '2018-01-01' + (k - 1) * CASE WHEN v.big THEN 3 ELSE 20 END,
+      k * CASE WHEN v.big THEN 150 ELSE 5000 END,
+      CASE WHEN v.big AND k % 5 = 0 THEN 'Cambio de aceite ' ELSE 'Service de la prueba de carga ' END
+        || k || ' ' || v.plate,
+      1500000
+    FROM (
+      SELECT v.id, v.plate, substring(a.email from 7 for 4)::int AS n, v.plate LIKE 'TA %' AS big
+      FROM vehicles v
+      JOIN accounts a ON a.id = v.account_id
+      WHERE a.email LIKE 'carga-%@guantera.test'
+    ) AS v
     CROSS JOIN LATERAL generate_series(
       1,
-      CASE WHEN substring(a.email from 7 for 4)::int % 2 = 0 THEN 1 ELSE 100 END
-    ) AS k
-    WHERE a.email LIKE 'carga-%@guantera.test'`
+      CASE WHEN v.n % 2 = 0 THEN 1 WHEN v.big THEN 1000 ELSE 100 END
+    ) AS k`
   );
 
   return { commit: true, value: undefined };

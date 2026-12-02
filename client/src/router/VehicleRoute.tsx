@@ -1,6 +1,6 @@
 import { WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 
 import type { JSX } from "react";
 
@@ -13,6 +13,7 @@ import VehiclePage from "@/pages/VehiclePage/VehiclePage";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 
+import { listAddress } from "@/helpers/listAddress";
 import { parseRouteId } from "@/helpers/parseRouteId";
 
 import { texts } from "@/constants/texts";
@@ -27,14 +28,15 @@ interface LoadState {
 export const VehicleRoute = (): JSX.Element => {
   const params = useParams();
   const vehicleId = parseRouteId(params.vehicleId);
-  const { vehicle, vehicles, openVehicle } = useGuanteraContext();
+  const { page, year } = listAddress.readListView(useLocation().search);
+  const { vehicle, vehicleList, openVehicle } = useGuanteraContext();
   const [load, setLoad] = useState<LoadState>({ vehicleId: null, status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (vehicleId === null) return;
     let active = true;
-    void openVehicle(vehicleId).then((result) => {
+    void openVehicle(vehicleId, { page, year }).then((result) => {
       if (!active) return;
       if (result.ok) setLoad({ vehicleId, status: "ready" });
       else if (result.reason === "vehicleNotFound") setLoad({ vehicleId, status: "notFound" });
@@ -43,7 +45,7 @@ export const VehicleRoute = (): JSX.Element => {
     return (): void => {
       active = false;
     };
-  }, [vehicleId, attempt, openVehicle]);
+  }, [vehicleId, page, year, attempt, openVehicle]);
 
   if (vehicleId === null) return <NotFoundPage />;
 
@@ -77,7 +79,8 @@ export const VehicleRoute = (): JSX.Element => {
     );
   }
 
-  const knownPlate = vehicles.find((summary) => summary.id === vehicleId)?.plate ?? null;
+  const knownPlate =
+    vehicleList.vehicles.find((summary) => summary.id === vehicleId)?.plate ?? null;
 
   return <VehicleScreenSkeleton plate={knownPlate} />;
 };

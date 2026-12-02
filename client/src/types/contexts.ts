@@ -1,12 +1,16 @@
 import type {
   AlertKey,
+  ListView,
   NoticeKey,
+  RecordsView,
+  ServiceRecord,
   ServiceRecordData,
   ToastKey,
   Vehicle,
-  VehicleSummary,
+  VehicleList,
+  VehicleRecordsPage,
 } from "@/types/app";
-import type { SessionStatus } from "@/types/states";
+import type { ListStatus, SessionStatus } from "@/types/states";
 
 export type ActionFailure =
   | "network"
@@ -26,6 +30,10 @@ export type OpenResult =
 export type AddVehicleResult =
   { ok: true; vehicleId: number } | { ok: false; reason: ActionFailure };
 
+export type RecordResult =
+  | { ok: true; record: ServiceRecord }
+  | { ok: false; reason: "network" | "sessionClosed" | "vehicleNotFound" | "serviceNotFound" };
+
 export type LatestResult =
   | { ok: true; vehicle: Vehicle }
   | { ok: false; reason: "network" | "sessionClosed" | "vehicleNotFound" };
@@ -33,14 +41,22 @@ export type LatestResult =
 export interface GuanteraContext {
   status: SessionStatus;
   email: string | null;
-  vehicles: VehicleSummary[];
-  vehicle: Vehicle | null;
+  vehicleList: VehicleList;
+  vehicle: VehicleRecordsPage | null;
+  recordsQuery: string;
+  recordsStatus: ListStatus;
   signOutNotice: NoticeKey | null;
   reload: () => Promise<void>;
   endSession: (notice: NoticeKey | null) => void;
-  enterMyVehicles: () => Promise<ListResult>;
+  enterMyVehicles: (page?: number) => Promise<ListResult>;
+  showVehiclesPage: (page: number) => Promise<ListResult>;
   discardFreshList: () => void;
-  openVehicle: (vehicleId: number) => Promise<OpenResult>;
+  openVehicle: (vehicleId: number, view?: ListView) => Promise<OpenResult>;
+  changeRecordsPage: (page: number) => Promise<OpenResult>;
+  searchRecords: (query: string, year: number | null) => Promise<OpenResult>;
+  showRecords: (view: RecordsView) => Promise<OpenResult>;
+  retryRecords: () => Promise<OpenResult>;
+  getRecord: (id: number) => Promise<RecordResult>;
   addVehicle: (requestId: string, plate: string) => Promise<AddVehicleResult>;
   updatePlate: (plate: string) => Promise<ActionResult>;
   deleteVehicle: () => Promise<ActionResult>;
