@@ -28,6 +28,8 @@
 }
 
 .vehicle-page__actions {
+  --action-padding-inline: var(--full-width-action-padding-inline);
+
   display: grid;
   gap: var(--space-2);
 }
@@ -49,6 +51,14 @@
   margin-top: calc(var(--footer-gap) - var(--section-gap));
   padding-top: var(--footer-gap);
   border-top: 0.0625rem solid var(--color-line);
+}
+
+.vehicle-page__footer > .action--text {
+  text-decoration: none;
+}
+
+.vehicle-page__footer > .action--text:hover {
+  text-decoration: underline;
 }
 
 @media (min-width: 40em) {

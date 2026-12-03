@@ -17,7 +17,7 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 | R5  | Orden e índice (RN3, RN8)                           | El server ordena como RN6 de v1, con un índice nuevo en ese orden (migración `0004`)                                                                                  |
 | R6  | Estado del client (FR-007, FR-009, RN4, RN7)        | `GuanteraProvider` guarda la página que se ve y la última vista pedida; solo la respuesta más nueva cambia la pantalla. La página (y el año del vehículo) va en la dirección, con `replace` |
 | R7  | Después de guardar o eliminar (RN5, CL17)           | Primero el cambio, después la misma vista otra vez, sin tarjetas grises. La ventana espera las dos respuestas                                                        |
-| R8  | Paginador (RN1, FR-003, FR-004)                     | Un solo componente `Paginator`, con grilla de dos filas en el celular y una desde 40em                                                                                |
+| R8  | Paginador (RN1, FR-003, FR-004)                     | Un solo componente `Paginator`, en filas que pasan de renglón en el celular y en una grilla de una fila desde 40em                                                     |
 | R9  | Desplazamiento, foco y anuncios (RN7)               | `PagedList`, común a las dos listas: su contenedor fijo recibe el foco y la pantalla vuelve arriba de todo; "Página X de Y" se anuncia con una región `polite`          |
 | R10 | Búsqueda mientras se escribe (RN7, CL15)            | Pausa de 300 ms; el año y "Limpiar filtros" piden enseguida                                                                                                           |
 | R11 | "Editar service" fuera de la página (CL13)          | La ventana pide ese service si no está en la página que se ve                                                                                                         |
@@ -26,6 +26,7 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 | R14 | Campo Email (decisión del dueño)                    | `type="text"` con `inputMode="email"` y `autoComplete="username"`                                                                                                     |
 | R15 | Pruebas                                             | Rutas contra PostgreSQL real con conteo de sentencias, paridad de la normalización, carreras en el client y los huecos de jsdom                                     |
 | R16 | Lo que viene de v4                                  | T090–T116 sobre v5, los 48 px en el celular real y T069 otra vez                                                                                                     |
+| R17 | Letra al 200 % en un celular de 320 px (CL25 de v4) | El encabezado pasa de renglón, los botones de todo el ancho con 8 px de relleno, los títulos en sílabas con guion y las fechas enteras |
 
 ## R1. Dónde se pagina y cómo se piden las páginas (FR-005, RN7, CL5)
 
@@ -118,9 +119,10 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 - **Decisión**: un componente `Paginator` para las dos listas ([contracts/ui.md](./contracts/ui.md#paginator)):
   - "Anterior" y "Siguiente" son `Action variant="secondary"`, sin ícono. Mientras la lista espera, llevan `ariaDisabled`: no responden y solo cambia el cursor, como los botones de RN5 de v4 mientras se procesa una acción (RN7).
   - "Página X de Y" usa `groupThousands` (CL11) y `font-variant-numeric: tabular-nums`. El recorte de Inter conserva `tnum` (R2 de v4).
-  - **Disposición**: grilla con áreas. En el celular, `"status status" "previous next"`; desde 40em, `"previous status next"` con columnas `1fr auto 1fr`. "Anterior" se alinea a la izquierda y "Siguiente" a la derecha. Si un botón no está, su celda queda vacía, así el otro no cambia de lado y el texto sigue en el centro.
+  - **Disposición**: en el celular, una fila flexible que pasa de renglón (`flex-wrap`): el texto primero, con todo el ancho, y debajo "Anterior" y "Siguiente", cada uno del ancho de su texto; "Siguiente" va a la derecha con `margin-inline-start: auto`, también cuando no entra al lado de "Anterior" y baja a una fila más (aclaración del 2026-12-02). Desde 40em, grilla con áreas `"previous status next"` y columnas `1fr auto 1fr`. Si un botón no está, su celda queda vacía y no ocupa lugar (`:empty`), y el otro no cambia de lado: en el celular por el margen automático y desde 40em por su área, así el texto sigue en el centro.
+  - **Primer intento, cambiado**: en el celular también era una grilla, `"status status" "previous next"` con dos columnas iguales. Con la letra al 200 % cada botón quedaba con la mitad del ancho y, con su relleno, le quedaban unos 27 px para el texto, que se partía letra por letra (recorrido de T077).
   - **Distancias**: dos variables nuevas por uso en `global.css`: `--paginator-gap` (24 px en todos los anchos, de la lista al paginador) y `--paginator-row-gap` (8 px, entre las dos filas del celular). `--section-gap` no sirve, porque pasa a 32 px desde 64em.
-  - **Letra al 200 %**: las celdas tienen `min-width: 0` y el texto de los botones puede pasar a dos renglones (RN5 de v4), así nada se corta ni se desplaza de costado (CL12).
+  - **Letra al 200 %**: los botones llevan `max-width: 100%`, así su texto pasa a dos renglones (RN5 de v4) solo si no entra en el ancho de la pantalla, y nada se corta ni se desplaza de costado (CL12).
   - Con una sola página, o sin nada, `Paginator` no dibuja nada (FR-003).
 - **Alternativa descartada**: `<nav>` con nombre. Necesitaría un texto para el lector de pantalla que la spec no da, y no es una navegación entre direcciones.
 
@@ -201,3 +203,24 @@ La spec llegó al plan con seis aclaraciones del dueño. Al planificar quedaba a
 - **Los 48 px con pantalla táctil** se comprueban en el celular real, junto con el paginador (CA18).
 - **T069**: se vuelve a correr `nplus1 scan`. Si sigue sin ver las rutas con `prefix: "/api"`, el N+1 lo siguen controlando ESLint y los tests que cuentan sentencias, y queda anotado otra vez.
 - **El campo Email**: resuelto en R14.
+
+## R17. Letra al 200 % en un celular de 320 px (CL25 de v4, aclaración del 2026-12-02)
+
+- **Problema** (recorrido de T077, con la letra al 200 % en un marco de 320 px): el encabezado tapaba "Guantera" con "Cerrar sesión", y varias palabras y fechas se partían en cualquier letra. Dos causas:
+  - `overflow-wrap: anywhere` (v3) hace que el ancho mínimo de un texto sea una letra, así una grilla o una fila flexible le da una columna angosta en lugar de pasar algo a otro renglón: la fecha de la tarjeta de un vehículo quedaba en 116 px al lado de la flecha, y la de un service en 124 px al lado del costo;
+  - a esa letra, algunas palabras no entran en el lugar que les queda: "Descargar" mide 160 px y un botón con ícono de todo el ancho le dejaba 124; "vehículos" del título mide 260 px y la pantalla deja 256.
+- **Problema de los campos** (el mismo recorrido): un campo de un renglón no puede pasar de renglón, y su relleno, su prefijo, su sufijo o "Mostrar" crecen con la letra. A 200 % la fecha dejaba 171 px para "23/08/2025" (181), el kilometraje 107 para "370.000" (126) y la contraseña 43; sin el foco, la fecha se leía "23/08/202" y el kilometraje "370.0".
+- **Decisión** (contracts/ui.md, "Letra al 200 %"): arreglar cada disposición y dejar `overflow-wrap: anywhere` como último recurso, porque es lo que evita el desplazamiento de costado con un email largo o un "Qué se hizo" sin espacios.
+  - El encabezado del celular pasa de renglón, con la sesión a la derecha. Desde 40em sigue en una fila, porque ahí el email se acorta con "…" y una fila que pasa de renglón lo mandaría abajo.
+  - `--full-width-action-padding-inline` (8 px en el celular) en los contenedores de los botones de todo el ancho: con el texto centrado no cambia nada con la letra normal, y a 200 % les deja 164 px a los que llevan ícono y 156 a los de las confirmaciones. Es lo mismo que hizo 004 con "Descargar libreta" a 320 px.
+  - `hyphens: auto` en los títulos y los botones: con la letra normal ninguno se parte (se midió en todas las pantallas), y a 200 % "vehícu-los" y "Reinten-tar" quedan partidos en sílabas. Los párrafos no lo llevan, porque con la letra normal partiría con guion palabras al final de un renglón.
+  - Las tarjetas pasan de renglón: el ancho mínimo de los datos es el de su palabra más ancha (`overflow-wrap: normal` en la fecha, la cantidad y el último service), así la flecha o el costo bajan cuando no entran al lado.
+  - El relleno izquierdo de un botón con ícono pasa a `min(var(--space-3), calc(var(--action-padding-inline) - var(--space-1)))`: con la letra normal da lo mismo que en v4 (16 px), y en los botones de todo el ancho conserva los 4 px de diferencia entre los dos lados, así el ícono y el texto no se corren.
+  - Los campos no pueden pasar de renglón, así que ahí sí hace falta un corte: `@container (max-width: 10em)` en el contenedor de cada campo. En un `@container` los `em` son los de la letra del contenedor, así el corte depende de la letra y no del ancho de la pantalla: a 200 % en 320 px el campo mide unos 7,5em, y con la letra normal el más angosto mide unos 13em (la ventana en la computadora, con Fecha y Kilometraje lado a lado). Con el corte, 8 px de relleno, prefijo y sufijo más cerca del borde y "Mostrar" debajo del campo: la fecha deja 205 px y el kilometraje 157. Lo que igual no entra termina en "…" (`text-overflow: ellipsis`, que Chrome también aplica al texto de ejemplo y al `<select>`).
+- **Alternativas descartadas**:
+  - `overflow-wrap: break-word` en todo: con un email largo en una grilla, la columna crece hasta el ancho del email y la pantalla se desplaza de costado.
+  - `hyphens: auto` en todo el texto: con la letra normal partiría con guion palabras al final de un renglón en los párrafos, y no sirve para las fechas.
+  - El corte en `em` de los campos también para las tarjetas y los botones: no hace falta, porque esos se resuelven pasando de renglón, y así el corte nuevo queda solo donde no hay otra forma.
+  - Sacar "Mostrar", "km" y "$" de adentro del campo en todos los tamaños: cambia el diseño de v4 con la letra normal.
+- **La fecha de un service**: a 200 % mide 190 px y la tarjeta deja 188. Como no se parte, sobresale 2 px sobre el relleno de 32 px de la tarjeta, sin taparse ni desplazarse de costado.
+- **Cómo se prueba**: es disposición, que jsdom no calcula, así que no tiene un test de Jest. Se mide en Chrome con `<iframe>` del mismo origen a 320 px con la letra al 200 % (ninguna palabra partida fuera de los títulos con guion, el encabezado sin taparse y sin desplazamiento de costado) y a 320, 375, 800 y 1.280 px con la letra normal (las mismas medidas que antes).

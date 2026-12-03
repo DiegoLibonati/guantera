@@ -4,6 +4,8 @@
 }
 
 .my-vehicles-page__header {
+  --action-padding-inline: var(--full-width-action-padding-inline);
+
   display: grid;
   gap: var(--space-4);
 }

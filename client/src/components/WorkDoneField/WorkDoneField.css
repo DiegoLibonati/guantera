@@ -1,6 +1,7 @@
 .work-done-field {
   display: grid;
   align-content: start;
+  container-type: inline-size;
 }
 
 .work-done-field__label {
@@ -38,4 +39,10 @@
 
 .work-done-field__hint--error {
   color: var(--color-danger);
+}
+
+@container (max-width: 10em) {
+  .work-done-field__textarea {
+    padding-inline: var(--space-2);
+  }
 }

@@ -469,13 +469,14 @@ Siguen todas las [reglas de la lista de v4](../004-diseno-busqueda/tasks.md#regl
 - [X] T073 [P] Controles del server, en `server/`: `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`.
 - [X] T074 [P] Ningún valor suelto en los estilos (CLAUDE.md, [004]): `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgb\(" client/src --include=*.css` solo encuentra `client/src/styles/global.css`; `Paginator.css`, `PagedList.css` y los `.css` que cambiaron usan solo variables; ningún `.css` tiene comentarios.
 - [X] T075 Imagen de producción, con un nombre de proyecto aparte para no tocar la de desarrollo: levantar `prod.docker-compose.yml` con `--build` y el `.env` de desarrollo; un `POST /api/vehicles/<id>/services/search` a través del nginx del client responde la página; el registro de nginx muestra la ruta sin el cuerpo ni el texto buscado (FR-015); la CSP y los encabezados siguen como en v4.
-- [ ] T076 `nplus1 scan` otra vez (T069 de 003; research R16). Si sigue sin ver las rutas con `prefix: "/api"`, se anota como en v3 y v4, y el N+1 lo siguen controlando ESLint y los tests que cuentan sentencias (las de T009, T012 y T015).
-- [ ] T077 Recorrido de un agente en Chrome de escritorio con lo que se puede probar ahí (fase 9.1 del plan):
+- [X] T076 `nplus1 scan` otra vez (T069 de 003; research R16). Si sigue sin ver las rutas con `prefix: "/api"`, se anota como en v3 y v4, y el N+1 lo siguen controlando ESLint y los tests que cuentan sentencias (las de T009, T012 y T015).
+- [X] T077 Recorrido de un agente en Chrome de escritorio con lo que se puede probar ahí (fase 9.1 del plan):
   - con `dev.docker-compose.yml`, Mailpit y la cuenta `v4-agente@guantera.test` con AF 999 AA (1.000 services); se suman en la base de desarrollo, con las sentencias de quickstart.md ("Datos de prueba"), los 37 services de AB 123 CD y una cuenta de 20 vehículos (subiendo `vehicle_count` en la misma sentencia);
   - las dos listas a 320, 800 y 1.280 px (con `<iframe>` del mismo origen si la ventana está maximizada, como en 004) y a 320 px con la letra al 200 %;
   - "Slow 4G" y "Offline" de DevTools si el agente puede usarlos; si no, `docker pause` y `docker stop` del server, como en 004;
   - se recorren V1–V7, V10 y V11 de quickstart.md en la computadora y a 320 px, y axe-core en las dos pantallas en las páginas 1, del medio y última;
   - lo que se verificó se anota al final de esta lista, como en el cierre de 004; lo que falle se corrige con un test que falle antes.
+  - _Recorrido hecho el 2026-12-02 (sección "Recorrido en Chrome de escritorio (T077)", al final de esta lista). F1 se corrigió en T137, y F2, F3 y los campos en T138._
 - [X] T078 [P] `README.md`:
   - en el despliegue: el proxy inverso del servidor no tiene que anotar los cuerpos de los pedidos, porque `POST /api/vehicles/:vehicleId/services/search` lleva lo que el dueño escribe para buscar (FR-015, research R12);
   - en "Prueba de carga": el perfil nuevo (en las cuentas de 20 vehículos, uno de 1.000 services; 1.450.500 services en total), las acciones nuevas (`listPage`, `vehiclePage`, `nextPage`, `search`, `year`) con su umbral de 1 s, guardar, editar y eliminar con la página al día, y el chequeo de que ninguna página trae services de otro vehículo.
@@ -589,6 +590,148 @@ El primer intento para actualizar (T122 a T125: la pestaña recordaba la página
   - Resultado: 1.365 tests; cobertura (sentencias / ramas / funciones / líneas) 97,98 / 90,87 / 99,47 / 98,94 %; chunk inicial `index-*.js` 105,60 kB con gzip y la libreta igual, 573,01 kB. El server no cambia.
 - [X] T135 Mantenimiento: spec.md (aclaración del 2026-12-02, RN4, CL8, CL13, escenario 9 de las User Stories 1 y 3, Key Entities y fuera de alcance), research.md (R6 y los tests), data-model.md, contracts/ui.md, quickstart.md (V1, V3 y V11), CLAUDE.md y `specs/README.md`.
 - [ ] T136 Verificación del dueño: escenarios 4 y 9 de V1 (con F5 y con la dirección copiada en otra pestaña, también con 2019 elegido y con "aceite" escrito), el 9 de V3 y V11 de quickstart.md, en el celular y en la computadora.
+
+## Fase 11: La letra al 200 % en el celular (fallas del recorrido de T077)
+
+- [X] T137 A 320 px con la letra al 200 %, "Anterior" y "Siguiente" se partían letra por letra en 7 a 9 renglones (F1). En el celular el paginador era una grilla de dos columnas iguales, y cada botón, con su relleno, quedaba con unos 27 px para el texto.
+  - Primero la spec (aclaración del 2026-12-02, RN1 y CL12), research R8, contracts/ui.md (`Paginator` y la lista de pruebas) y V6 de quickstart.md.
+  - Después `Paginator.css`: en el celular, `display: flex` con `flex-wrap: wrap`, el texto primero (`order: -1`, `flex-basis: 100%`) y "Siguiente" a la derecha con `margin-inline-start: auto`; la celda del botón que no está, con `:empty`, no ocupa lugar. Desde 40em sigue la grilla de una fila.
+  - Es un bug de disposición, que jsdom no calcula, así que no tiene un test de Jest: se midió en Chrome de escritorio antes (en T077) y después, en marcos del mismo origen, en la pantalla del vehículo (páginas 1, 2 y 4) y en "Mis vehículos" (páginas 1 y 2):
+    - a 320 px con la letra al 200 %: "Anterior" (210 px) y "Siguiente" (230 px) en un renglón cada uno, "Siguiente" en una fila más a la derecha, 16 px entre filas (8 px a esa letra), y sin desplazamiento de costado;
+    - a 320, 375, 800 y 1.280 px con la letra normal, igual que antes: dos filas en el celular, a 8 px, con los dos botones en la misma fila, y una sola fila desde 800 px.
+  - Tests de `Paginator` y `PagedList` sin cambios y en verde.
+- [X] T138 F2, F3 y lo que se encontró al corregirlas, a pedido del dueño ("arreglá todo así no queda nada roto para la próxima"). Todo a 320 px con la letra al 200 %; con la letra normal no cambia nada.
+  - Lo que estaba mal:
+    - F2: "Guantera" y "Cerrar sesión" se tapaban en el encabezado;
+    - F3: palabras y fechas partidas en cualquier letra ("vehículo/s", "Agrega/r", "Desca/rgar", "23/08/202/5"), en los títulos, los botones de todo el ancho, las confirmaciones, las tarjetas de los vehículos y de los services, y "Reintentar" y "Agregar service" de las tarjetas de estado;
+    - los campos: sin el foco, la fecha se leía "23/08/202" y el kilometraje "370.0"; la contraseña dejaba 43 px al lado de "Mostrar"; "Qué se hizo" partía "neumático/s"; el texto de ejemplo de la búsqueda y "Todos los años" se cortaban sin aviso.
+  - Primero la spec (aclaración del 2026-12-02, Assumptions y "Cambios sobre v1, v2, v3 y v4"), research R17 y contracts/ui.md ("Letra al 200 % en un celular de 320 px").
+  - Después solo CSS, sin tocar componentes:
+    - `global.css`: `--full-width-action-padding-inline` (8 px en el celular; desde 40em, 24 px) y `h1` con `hyphens: auto` y `hyphenate-limit-chars: 8 3 3`;
+    - `Action.css`: lo mismo en `.action`, y el relleno izquierdo con ícono con `min(var(--space-3), calc(var(--action-padding-inline) - var(--space-1)))`;
+    - `AppHeader.css`: la barra del celular pasa de renglón, con la sesión a la derecha;
+    - `MyVehiclesPage.css`, `VehiclePage.css`, `Window.css`, `ConfirmDialog.css` y `AuthCard.css`: sus botones de todo el ancho usan `--full-width-action-padding-inline`;
+    - `VehicleCard.css` y `ServiceRecordItem.css`: las filas pasan de renglón y las fechas no se parten;
+    - `TextField.css`, `PasswordField.css`, `WorkDoneField.css`, `ServiceRecordFilters.css` y `StateCard.css`: contenedores con `@container (max-width: 10em)` (menos relleno, "Mostrar" debajo del campo, el ícono del botón de la tarjeta en su propio renglón) y `text-overflow: ellipsis`.
+  - Es disposición, que jsdom no calcula, así que no tiene un test de Jest. Se midió en Chrome de escritorio, en marcos del mismo origen, con Ana (los 37 services, AC 456 EF y una ventana de cada tipo), Beto (20 vehículos, "Llegaste al máximo" y un vehículo sin services) y las pantallas sin sesión:
+    - a 320 px con la letra al 200 %, antes y después: ninguna palabra partida fuera de las de 8 letras o más, que se parten por sílaba con guion ("vehícu-los", "Recu-perá", "contra-seña", "Reinten-tar"); "Este enlace ya no sirve" sin guion; el encabezado en dos filas sin taparse; la fecha (205 px libres para 181) y el kilometraje (157 para 126) enteros en sus campos; "Mostrar" debajo del campo, a la derecha; "Buscar …" y "Todos lo…" con "…"; sin desplazamiento de costado; axe sin fallas;
+    - con la letra normal, comparando en el mismo marco la posición de cada renglón de texto y de cada borde, fondo, ícono y campo con el CSS del último commit y con el nuevo: cero diferencias en 88 combinaciones de pantalla y ancho (320, 375, 800 y 1.280 px), entre ellas las ventanas, las confirmaciones, "No se pudo cargar.", sin resultados, el paginador y las pantallas sin sesión.
+  - La fecha de un service mide 190 px a 200 % y la tarjeta deja 188: sobresale 2 px sobre el relleno, sin taparse (research R17).
+  - Controles del client: type-check, los 1.365 tests y el build; Prettier en cada `.css` cambiado, ningún color suelto ni comentario.
+
+## Fase 12: El subrayado de "Editar" y "Corregir patente" (pedido del dueño, 2026-12-02)
+
+- [X] T139 "Editar" de cada service y "Corregir patente" iban siempre subrayados, y en la misma pantalla "Guantera", "Cerrar sesión" y "← Mis vehículos" se subrayan solo al pasar el mouse (RN1 de v4). El dueño pidió que se comporten igual.
+  - Primero la spec (aclaración del 2026-12-02 y "Cambios sobre v1, v2, v3 y v4") y contracts/ui.md ("Sistema visual"); en specs/README.md, la nota 004 -> 005.
+  - Después `ServiceRecordItem.css` (`.service-record-item__actions > .action--text`) y `VehiclePage.css` (`.vehicle-page__footer > .action--text`): `text-decoration: none`, y `underline` con `:hover`, como `AppHeader.css` y `BackLink.css`.
+  - Es estilo, que jsdom no calcula, así que no tiene un test de Jest. Se midió en Chrome de escritorio, en la pantalla de AB 123 CD:
+    - antes, los dos con `text-decoration-line: underline` sin el mouse encima;
+    - después, `none` sin el mouse; con el mouse encima, `underline` y #082C6E; con Tab, el anillo de foco de 2 px, sin subrayado. "Eliminar", "Eliminar vehículo" y "← Mis vehículos" no cambian.
+  - Prettier en los dos `.css`.
+  - Después el dueño pidió un estándar para todos los botones de texto (aclaración del 2026-12-02): queda como criterio en la spec, contracts/ui.md, specs/README.md y CLAUDE.md. El código no cambia, porque los demás ya lo cumplen.
+
+---
+
+## Recorrido en Chrome de escritorio (T077, 2026-12-02)
+
+A pedido del dueño, un agente probó en Chrome de escritorio todo lo que se puede probar ahí, con `dev.docker-compose.yml` en `localhost` y los datos de quickstart.md. Lo manual (celular, iPhone, TalkBack y VoiceOver, throttling real, producción, SMTP real, k6, Lighthouse) pasa a la próxima spec. No se cambió código.
+
+- **Datos de prueba**, en la base de desarrollo:
+  - `ana@mail.com`, `beto@mail.com` y `carla@mail.com`, creadas por la API y confirmadas con Mailpit; la contraseña no se anota: se cambia con "Me olvidé la contraseña" y el enlace de Mailpit.
+  - Con las sentencias de quickstart.md, subiendo `vehicle_count` en la misma sentencia: Beto con 20 vehículos, Carla con 12 y Ana con AB 123 CD (37 services), AC 456 EF (10) y A 123 BCD (10.000).
+  - Además, AF 999 AA con 1.000 services en la cuenta de Ana, para medir los tiempos sin la contraseña de `v4-agente@guantera.test`.
+  - Al terminar se dejaron como dice quickstart.md (37, 10, 20 y 12), con la sesión cerrada en este Chrome.
+- **Cómo se probó**:
+  - otro dispositivo: cambios directos en la base;
+  - red lenta: `docker pause` del server;
+  - sin conexión: `fetch` rechazado en la página, como "Offline" de DevTools;
+  - anchos: `<iframe>` del mismo origen de 320, 375, 800 y 1.280 px, porque la ventana está maximizada;
+  - letra al 200 %: `font-size: 200%` en la raíz del marco, como la letra de 32 px del navegador (a 320 px los cortes en `em` no cambian);
+  - axe-core: el de `node_modules` del proyecto.
+- **Ya verificado**:
+  - **V1** (escenarios 1–5 y 8–13):
+    - 10 services por página, "Página 1 de 4" sin "Anterior" y "Página 4 de 4" con los 7 de 2019 sin "Siguiente".
+    - AC 456 EF con 10 no tiene paginador; con el 11, "Página 1 de 2" y la página 2 con 1 service.
+    - "Siguiente" abajo de todo deja la pantalla arriba de todo y el foco al principio de la lista.
+    - Con el server pausado, varios toques avanzan una sola página.
+    - Corregir patente y la confirmación cancelada siguen en la página 3; Atrás sale a "Mis vehículos" y al volver se ve la página 1.
+    - La tarjeta y la pantalla siguen con "37 services" y el último service.
+    - La libreta tomada desde la página 2, sin guardar el archivo: portada + 37 hojas A5.
+    - Escenario 9: `?pagina=3` sigue al actualizar y con la dirección copiada en otra pestaña; `?anio=2019` también; con "aceite" escrito la dirección lleva solo el año, y al actualizar se ve la página 1 con 2019 y sin búsqueda.
+    - Cambiar de página no suma pasos al historial (CL8).
+  - **V2**:
+    - "aceite", "ACEITE" y "aceite   filtro": "Mostrando 15 de 37 services" y "Página 1 de 2", con el de 2019 en la página 2. "bateria" encuentra la batería; solo espacios muestra todo sin contador.
+    - "correa" escrito rápido hace un solo pedido y trae el más antiguo en la página 1, con el foco en la búsqueda y la pantalla quieta.
+    - El texto va solo en el cuerpo del `POST`, nunca en la dirección. Buscar, elegir un año y "Limpiar filtros" vuelven a la página 1.
+  - **V3**:
+    - Beto: "Página 1 de 2" con los 12 primeros y "Página 2 de 2" con 8. Con 20, "Llegaste al máximo de 20 vehículos." sin abrir la ventana.
+    - `#/?pagina=2` sigue al actualizar y con Atrás desde un vehículo. "← Mis vehículos" y "Guantera" llevan a la página 1. Eliminar un vehículo desde la página 2 lleva a la página 1 con "Vehículo eliminado.".
+    - Carla con 12 no tiene paginador; al agregar el 13 se abre su pantalla con "Vehículo agregado." y al volver, "Página 1 de 2", con el nuevo en la página 2.
+    - Agregar vehículo y Eliminar tu cuenta llevan `?pagina=2` y vuelven a ella. `#/?pagina=5` se corrige a `?pagina=2`.
+    - El paginador de las dos listas tiene los mismos estilos calculados (CA14).
+  - **V4** (escenarios 1–9, con 37 services antes de cada uno):
+    - se sigue en la página de cada escenario con su aviso;
+    - editar cambiando la fecha lo saca de la página 1 y sube el primero de la 2;
+    - eliminar el único de la última página va a la anterior y la dirección se corrige;
+    - con 11, eliminar uno quita el paginador;
+    - con "aceite" en la página 2 de 2, editar el único que quedaba vuelve a la página 1 de los resultados;
+    - con el server pausado, "Guardando…" y "Eliminando…" con `aria-disabled` hasta tener la página al día, sin tarjetas grises en ningún momento;
+    - "Patente corregida." sigue en la página 3.
+  - **V5**:
+    - en la espera, tarjetas grises solo en la lista, con "Cargando…", y el resto en su lugar;
+    - sin conexión, "No se pudo cargar.", "Revisá tu conexión." y Reintentar, que trae la página pedida con el foco en la lista;
+    - 10 services eliminados desde otro dispositivo: "Página 3 de 3" junto con "27 services";
+    - Beto con 11 vehículos: la página 1 sin paginador;
+    - un service de hoy agregado desde otro dispositivo pasa al principio de la página 2, y llegan al día la cantidad, el último y los años;
+    - un vehículo eliminado desde otro dispositivo vuelve a "Mis vehículos" con su mensaje al tocar "Siguiente";
+    - "Este service fue eliminado desde otro dispositivo." desaparece al cambiar de página (CL14);
+    - los services de 2019 eliminados con 2019 elegido: el filtro vuelve a "Todos los años" en la página 1 (CL16), y lo mismo al eliminar el único service del año (CL10).
+  - **V6**:
+    - Las dos listas a 320, 375, 800 y 1.280 px: sin desplazamiento de costado; en el celular, el texto centrado arriba y los botones 8 px debajo, en los bordes de la columna; desde 800 px, una fila.
+    - Siempre a 24 px de la lista; "Siguiente" sola sigue a la derecha y "Anterior" sola a la izquierda; botones de 44 px con mouse; "Página X de Y" de 14 px con dígitos de ancho fijo.
+    - A 123 BCD: "Página 1 de 1.000" y "Página 1.000 de 1.000" (CL11).
+    - A 320 px con la letra al 200 %: ver F1 y F2.
+  - **V7, solo con el teclado**:
+    - Tab llega a "Siguiente" y Enter pasa de página con el foco al principio de la lista.
+    - "Página 2 de 4" está en una región `aria-live`, y el siguiente Tab va a "Editar" de la primera tarjeta, con el anillo de foco.
+    - Las tarjetas grises anuncian "Cargando…".
+  - **V8 en esta computadora**, con AF 999 AA:
+    - abrir, pasar de página, buscar "aceite" (desde el cambio) y elegir 2020 tardan unos 450 ms cada uno en desarrollo;
+    - el server solo responde en 8–23 ms con 1.000 services y 11–37 ms con 10.000; el resto lo agrega el proxy de Vite en Docker.
+  - **V10**: después de buscar "zzprivado", no aparece en los registros de `client`, `server`, `db` y `mailpit` ni en `activity_log`.
+  - **V11**:
+    - actualizar con "Editar service" abierto en `…/editar?pagina=3` vuelve a abrir la ventana con los datos de ese service y la página 3 debajo;
+    - `?pagina=99` se corrige a la última; `?pagina=abc&anio=hoy` y un año sin services se sacan de la dirección;
+    - sin conexión, la ventana muestra "No se pudo cargar." con Reintentar enfocado, que trae los datos;
+    - con el service eliminado, "No encontramos lo que buscás.".
+  - **V12, lo de la computadora**: en iniciar sesión, crear cuenta y recuperar la contraseña, el Email es `type="text"`, `inputmode="email"`, `autocomplete="username"`, `autocapitalize="none"`, `autocorrect="off"` y `spellcheck="false"`, y axe ya no marca `autocomplete-valid`.
+  - **axe-core** (WCAG 2.0, 2.1 y 2.2 A y AA y buenas prácticas), sin fallas:
+    - en la pantalla del vehículo: páginas 1, 3 y 4, cargando, sin conexión, sin resultados y con resultados;
+    - en "Mis vehículos": páginas 1 y 2, cargando y sin conexión;
+    - en las tres pantallas del Email.
+    - La única marca "incompleta" es el "—" del costo, que no tiene texto.
+  - Ningún error en la consola en todo el recorrido.
+- **Fallas encontradas** (son de disposición, que jsdom no calcula, así que no tienen un test de Jest que falle; el dueño pidió corregirlas todas):
+  - **F1 (v5, RN1 y CL12), corregida en T137**: a 320 px con la letra al 200 %, "Anterior" y "Siguiente" se parten letra por letra en 7 a 9 renglones, en las dos listas, también cuando queda uno solo. En el celular cada botón ocupa la mitad de la columna (dos columnas iguales de la grilla), y con 40 px de relleno de cada lado le quedan unos 27 px para el texto. RN1 dice que el texto puede pasar a dos renglones y que el paginador puede ocupar más renglones.
+  - **F2 (v4, CL25 de v4 y CL12), corregida en T138**: a 320 px con la letra al 200 %, "Guantera" y "Cerrar sesión" se tapan en el encabezado (de 32 a 164 px y de 73 a 286 px, en la misma línea), porque los dos tienen `flex: none` y no pasan de renglón.
+  - **F3 (v4, observación), corregida en T138, junto con los campos cortados que se encontraron al corregirla**: a 320 px con la letra al 200 %, los títulos y botones se parten a mitad de palabra ("vehículo/s", "Agrega/r vehícul/o", "Agreg/ar servic/e") por `overflow-wrap: anywhere`. No se corta ni se tapa nada, pero se lee peor.
+- **Observaciones** (no contradicen la spec):
+  - Sin conexión, al tocar "Siguiente" la dirección ya dice la página pedida (`?pagina=4`) mientras el paginador sigue en "Página 3 de 4". Reintentar y actualizar abren la 4, como dice contracts/ui.md: la dirección se escribe al pedir.
+  - En desarrollo, al cargar la app se ven dos `GET /api/me` y dos `services/search` en la pestaña Red: es el `StrictMode` de React, que en desarrollo monta dos veces y descarta la respuesta vieja. En producción hay uno. Al escribir en la búsqueda hay un solo pedido.
+- **Pasa a la próxima spec**:
+  - T069 de 003: que `nplus1` vea las rutas de `/api` y capture las consultas de los tests (T076 se corrió en el cierre, abajo).
+  - T079–T118: V1–V12 en el celular de referencia y en el iPhone, con "Slow 4G" y "Offline" reales, dos dispositivos reales, TalkBack y VoiceOver, el tamaño de texto real de Android, los gestores de contraseñas y el teclado del celular, Lighthouse, la prueba de 1.000 dueños con k6, los registros de producción y las que vienen de 004, 003 y 002.
+  - Los 48 px con pantalla táctil.
+  - La parte del celular de T136.
+  - Con la letra grande en el celular real (Android y iPhone): el encabezado, las tarjetas, los botones y los campos de T138, y que Safari parta con guion (`-webkit-hyphens`) aunque no tenga `hyphenate-limit-chars`.
+  - En el celular real, que "Editar" no quede subrayado al cerrar su ventana (T139): el navegador del celular puede dejar puesto el estado de mouse encima en lo último que se tocó, como ya pasa con el color desde v4.
+
+## Cierre (2026-12-02)
+
+**Cierre**: el dueño dio por terminada esta spec, sin commitear todavía (el commit lo hace el dueño). T001–T078, T119–T135 y T137–T139 están hechas; T079–T118 y T136 quedan sin marcar porque pasan a la próxima spec, con lo demás de "Pasa a la próxima spec" del recorrido de T077.
+
+- **T076, en el cierre**: `nplus1 scan` en modo `tests` (el que usa la base de los tests) no capturó tráfico, como en v2. Para capturarlo pide agregar a mano un hook con comentarios al arranque del server, que las convenciones no permiten. El modo `exercise` no se corrió: escribe en la base a la que apunta la app, y en v2 no encontró las rutas con `/api`. Como en v3 y v4, el N+1 lo controlan ESLint (`no-await-in-loop` y la regla de DAOs) y los tests que cuentan sentencias (T009, T012 y T015).
+- **Controles al cerrar**: en `client/`, type-check, los 1.365 tests y el build (después de T138); Prettier en los `.css` de T137–T139, ningún color suelto ni comentario. T139 solo agrega reglas de `text-decoration`.
 
 ---
 

@@ -8,11 +8,12 @@
 
 .app-header__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
   min-height: 4rem;
-  padding: 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
 }
 
 .app-header__brand {
@@ -34,6 +35,7 @@
   justify-content: flex-end;
   gap: var(--space-3);
   min-width: 0;
+  margin-inline-start: auto;
 }
 
 .app-header__session > .action {
@@ -73,6 +75,7 @@
 
 @media (min-width: 40em) {
   .app-header__bar {
+    flex-wrap: nowrap;
     padding: 0 var(--space-4);
   }
 

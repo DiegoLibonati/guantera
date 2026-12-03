@@ -38,6 +38,8 @@
 }
 
 .window__actions {
+  --action-padding-inline: var(--full-width-action-padding-inline);
+
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

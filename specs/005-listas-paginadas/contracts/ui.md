@@ -15,6 +15,33 @@ Dos variables nuevas por uso en `client/src/styles/global.css` (research R8). No
 
 La distancia del paginador a la línea del final de la pantalla sigue siendo `--footer-gap` (RN4 de v4).
 
+"Editar" de cada service (`.service-record-item__actions > .action--text`) y "Corregir patente" (`.vehicle-page__footer > .action--text`) van con `text-decoration: none` y se subrayan con `:hover`, como "← Mis vehículos" (`BackLink`) y "Cerrar sesión" (`AppHeader`). El color al pasar el mouse y el anillo de foco siguen los de `.action--text` (aclaración del 2026-12-02).
+
+Criterio para todas las pantallas, también las nuevas (aclaración del 2026-12-02):
+
+- **Solo con `:hover`**: el encabezado, `BackLink` y un `.action--text` en una fila de acciones junto a otro botón. Lo pone el `.css` del contenedor (`text-decoration: none`, y `underline` con `:hover`), sin cambiar `Action`.
+- **Siempre**: un enlace (`a`, subrayado en `global.css`) o un `.action--text` entre los textos y los campos de un formulario: los enlaces de iniciar sesión, crear cuenta, recuperar la contraseña y confirmar el email, y "Mostrar" de `PasswordField`.
+- `.action--dangerText` sigue sin subrayado, como en v4.
+
+### Letra al 200 % en un celular de 320 px (aclaración del 2026-12-02, research R17)
+
+Con la letra normal, en todos los anchos, nada cambia. Una variable nueva por uso, que sí cambia en el corte de 40em:
+
+| Variable                              | Valor                                   | Uso                                                                                              |
+| ------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `--full-width-action-padding-inline` | `var(--space-2)`; desde 40em, `var(--space-4)` | Relleno a los costados de los botones que ocupan todo el ancho en el celular: 8 px; desde 40em, el de siempre |
+
+- **Encabezado** (`AppHeader.css`): en el celular la barra pasa de renglón (`flex-wrap: wrap`, sin espacio entre filas) con 8 px de relleno arriba y abajo, y la sesión va a la derecha (`margin-inline-start: auto`). Desde 40em, una sola fila, como en v4, con el email que se acorta con "…".
+- **Botones que ocupan todo el ancho en el celular**: sus contenedores (`.my-vehicles-page__header`, `.vehicle-page__actions`, `.window__actions`, `.confirm-dialog__actions` y `.auth-card`) cambian `--action-padding-inline` por `--full-width-action-padding-inline`. El relleno izquierdo de un botón con ícono es el menor entre `--space-3` y `--action-padding-inline` menos `--space-1`: con la letra normal da los mismos 16 px de v4 en los botones comunes, y en los de todo el ancho la misma diferencia de 4 px entre los dos lados, así el ícono y el texto quedan donde estaban.
+- **Campos angostos para su letra**: `.text-field__control`, `.password-field__control`, `.work-done-field`, `.service-record-filters__fields` y `.state-card` son contenedores (`container-type: inline-size`). Con `@container (max-width: 10em)`, que mide el ancho en la letra del campo y con la letra normal no se cumple en ningún ancho (el campo más angosto, el de la ventana en la computadora, mide unos 13em):
+  - el relleno a los costados baja a `--space-2`; con prefijo ("$") el izquierdo es `--space-4`, con sufijo ("km") el derecho es `--space-5`, y el prefijo, el sufijo y los íconos quedan a `--space-2` del borde;
+  - "Mostrar" deja de estar encima del campo de la contraseña y pasa debajo, a la derecha (`position: static` con `margin-inline-start: auto`);
+  - en `StateCard` (contenedor también), el botón de la tarjeta usa `--full-width-action-padding-inline`;
+  - los campos de un renglón y el filtro por año llevan `text-overflow: ellipsis` (también el texto de ejemplo de la búsqueda): lo que no entra termina en "…" mientras el campo no tiene el foco.
+- **Títulos y botones** (`h1` y `.action`): `hyphens: auto` (y `-webkit-hyphens` para Safari), con `lang="es-AR"` en `index.html`: una palabra que no entra en su lugar se parte en sílabas, con guion. `overflow-wrap: anywhere` sigue como último recurso. Los párrafos no lo llevan.
+- **Tarjeta de un vehículo** (`VehicleCard.css`): el enlace pasa de renglón; los datos ocupan el lugar que les sobra (`flex: 1 1 0`) y nunca menos que su palabra más ancha, y la cantidad y el último service no se parten dentro de una palabra (`overflow-wrap: normal`). Si no entran al lado de la flecha, la flecha baja a otro renglón, a la derecha.
+- **Tarjeta de un service** (`ServiceRecordItem.css`): los datos pasan de renglón. La fecha no se parte (`overflow-wrap: normal`) y el costo va a la derecha (`margin-inline-start: auto`); si no entran juntos, el costo baja debajo de la fecha. El kilometraje y "Qué se hizo" ocupan cada uno su renglón, como en v4.
+
 ## Componentes
 
 ### `Paginator`
@@ -24,10 +51,10 @@ La distancia del paginador a la línea del final de la pantalla sigue siendo `--
 - **Con `pageCount` 1, no dibuja nada** (FR-003, CL1–CL3).
 - **"Anterior"** (`id="paginator-previous"`) y **"Siguiente"** (`id="paginator-next"`): `Action variant="secondary"`, sin ícono. "Anterior" no está en la página 1, y "Siguiente" no está en la última (RN1). Con `busy`, los dos llevan `ariaDisabled`: no responden y solo cambia el cursor, sin cambiar de color ni de texto (RN7).
 - **Texto**: `texts.pageStatus(groupThousands(page), groupThousands(pageCount))` en un `<p class="paginator__status" aria-live="polite" aria-atomic="true">`. Va en 14 px (`--font-size-sm`), con `--color-ink-muted` y `tabular-nums` (RN1).
-- **Disposición** (grilla con áreas, research R8):
-  - **Celular**: `"status status" / "previous next"`, con `--paginator-row-gap` entre filas. El texto, centrado; "Anterior", a la izquierda y "Siguiente", a la derecha, cada uno con el ancho de su texto.
-  - **Desde 40em**: una fila `"previous status next"`, columnas `1fr auto 1fr`. Los botones quedan en los bordes de la columna de contenido.
-  - **Siempre**: un botón que no está deja su celda vacía, y el otro no cambia de lado. Las celdas tienen `min-width: 0`, así con la letra al 200 % el texto de un botón pasa a dos renglones y nada se desplaza de costado (CL12).
+- **Disposición** (research R8):
+  - **Celular**: `display: flex` con `flex-wrap: wrap` y `--paginator-row-gap` entre filas. El texto, primero (`order: -1`), con todo el ancho y centrado. Debajo, "Anterior" a la izquierda y "Siguiente" a la derecha (`margin-inline-start: auto`), cada uno con el ancho de su texto. Si no entran juntos, como con la letra al 200 %, "Siguiente" baja a una fila más, también a la derecha (aclaración del 2026-12-02).
+  - **Desde 40em**: grilla con una fila `"previous status next"`, columnas `1fr auto 1fr`. Los botones quedan en los bordes de la columna de contenido.
+  - **Siempre**: un botón que no está deja su celda vacía, que no ocupa lugar (`:empty` con `display: none`), y el otro no cambia de lado. Los botones tienen `max-width: 100%`, así su texto pasa a dos renglones solo si no entra en el ancho de la pantalla, y nada se desplaza de costado (CL12).
 
 ### `PagedList`
 
@@ -196,6 +223,6 @@ Siguen las reglas de v4, más:
 - **Teclado**: "Anterior" y "Siguiente" son botones de la secuencia normal, después de la lista y antes de la línea del final.
 - **Medidas**:
   - Botones de `--control-height`: 48 px con pantalla táctil y 44 con mouse.
-  - A 320 px, el paginador va en dos filas sin desplazarse de costado (CA18), también con la letra al 200 % (CL12, SC-005).
+  - A 320 px, el paginador va en dos filas sin desplazarse de costado (CA18). Con la letra al 200 %, "Siguiente" baja a una fila más, a la derecha, y el texto de los botones no se parte (CL12, SC-005).
 - **Contraste**: "Página X de Y" usa `--color-ink-muted` sobre `--color-paper`, que ya cumple 4,5:1 en v4.
 - **jest-axe**: en `Paginator`, `PagedList` (con cada estado adentro), las dos pantallas en las páginas 1, del medio y última, la ventana de editar en sus cinco estados y las tres pantallas con el Email nuevo.
