@@ -1,9 +1,16 @@
-import type { Result, ServiceRecord, ServiceRecordData, SessionAccount } from "@/types/app";
+import type {
+  Result,
+  ServiceRecord,
+  ServiceRecordData,
+  SessionAccount,
+  VehicleRecordsPage,
+} from "@/types/app";
 
 import ServiceRecordDAO from "@/daos/service_record.dao";
 
 import { dateHelper } from "@/helpers/date.helper";
 import { dbErrorHelper } from "@/helpers/db_error.helper";
+import { searchHelper } from "@/helpers/search.helper";
 import { workDoneHelper } from "@/helpers/work_done.helper";
 
 import { ERROR_CODES } from "@/constants/codes.constant";
@@ -11,6 +18,12 @@ import { ERROR_CODES } from "@/constants/codes.constant";
 interface CreatedRecord {
   record: ServiceRecord;
   created: boolean;
+}
+
+interface RecordsView {
+  page: number;
+  query: string;
+  year: number | null;
 }
 
 const isNormalizedData = (data: ServiceRecordData): boolean =>
@@ -39,6 +52,28 @@ const ServiceRecordService = {
     const existing = await ServiceRecordDAO.findByRequestId(vehicleId, requestId);
     if (existing === null) return { ok: false, code: ERROR_CODES.vehicleNotFound };
     return { ok: true, value: { record: existing, created: false } };
+  },
+
+  search: async (
+    account: SessionAccount,
+    vehicleId: number,
+    { page, query, year }: RecordsView
+  ): Promise<Result<VehicleRecordsPage>> => {
+    const terms = searchHelper.toSearchTerms(query);
+    const found = await ServiceRecordDAO.search(vehicleId, account.id, { page, terms, year });
+    if (found === null) return { ok: false, code: ERROR_CODES.vehicleNotFound };
+    return { ok: true, value: found };
+  },
+
+  get: async (
+    account: SessionAccount,
+    vehicleId: number,
+    serviceId: number
+  ): Promise<Result<ServiceRecord>> => {
+    const outcome = await ServiceRecordDAO.findById(vehicleId, account.id, serviceId);
+    if (!outcome.vehicleFound) return { ok: false, code: ERROR_CODES.vehicleNotFound };
+    if (outcome.record === null) return { ok: false, code: ERROR_CODES.serviceNotFound };
+    return { ok: true, value: outcome.record };
   },
 
   update: async (

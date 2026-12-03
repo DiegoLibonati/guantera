@@ -1,39 +1,42 @@
-import { ArrowDown, Plus, SearchX, Wrench } from "lucide-react";
+import { ArrowDown, Plus, SearchX, WifiOff, Wrench } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Outlet, useLocation, useNavigate, useOutlet } from "react-router";
 
 import type { JSX } from "react";
 import type LogbookPdfServiceModule from "@/services/logbookPdfService";
-import type { ServiceRecord } from "@/types/app";
+import type { ListView, ServiceRecord } from "@/types/app";
+import type { OpenResult } from "@/types/contexts";
 import type { DownloadStatus } from "@/types/states";
 
 import Action from "@/components/Action/Action";
 import BackLink from "@/components/BackLink/BackLink";
 import ConfirmDialog from "@/components/ConfirmDialog/ConfirmDialog";
+import PagedList from "@/components/PagedList/PagedList";
 import Plate from "@/components/Plate/Plate";
 import ScreenAlert from "@/components/ScreenAlert/ScreenAlert";
 import ServiceRecordFilters from "@/components/ServiceRecordFilters/ServiceRecordFilters";
 import ServiceRecordItem from "@/components/ServiceRecordItem/ServiceRecordItem";
+import SkeletonList from "@/components/SkeletonList/SkeletonList";
 import StateCard from "@/components/StateCard/StateCard";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
+import { useListAddress } from "@/hooks/useListAddress";
 import { useNoticeContext } from "@/hooks/useNoticeContext";
 
 import { buildLogbookContent } from "@/helpers/buildLogbookContent";
-import { filterServiceRecords } from "@/helpers/filterServiceRecords";
 import { formatDate } from "@/helpers/formatDate";
 import { formatDeleteVehicleText } from "@/helpers/formatDeleteVehicleText";
 import { formatKm } from "@/helpers/formatKm";
 import { formatLastRecord } from "@/helpers/formatLastRecord";
 import { formatRecordCount } from "@/helpers/formatRecordCount";
 import { getToday } from "@/helpers/getToday";
-import { sortServiceRecords } from "@/helpers/sortServiceRecords";
+import { searchTerms } from "@/helpers/searchTerms";
 
 import DownloadService from "@/services/downloadService";
 
 import { texts } from "@/constants/texts";
-import { PDF_PRELOAD_FALLBACK_MS } from "@/constants/vars";
+import { PDF_PRELOAD_FALLBACK_MS, SEARCH_DEBOUNCE_MS } from "@/constants/vars";
 
 import "@/pages/VehiclePage/VehiclePage.css";
 
@@ -47,11 +50,29 @@ const waitForPaint = (): Promise<void> =>
     });
   });
 
+const toYear = (value: string): number | null => (value === "" ? null : Number(value));
+
+const toYearValue = (year: number | null | undefined): string =>
+  year === null || year === undefined ? "" : String(year);
+
+const toWords = (query: string): string => searchTerms.toSearchTerms(query).join(" ");
+
 const VehiclePage = (): JSX.Element | null => {
-  const { vehicle, deleteRecord, deleteVehicle, fetchLatest } = useGuanteraContext();
+  const {
+    vehicle,
+    recordsQuery,
+    recordsStatus,
+    retryRecords,
+    changeRecordsPage,
+    searchRecords,
+    showRecords,
+    deleteRecord,
+    deleteVehicle,
+    fetchLatest,
+  } = useGuanteraContext();
   const { showToast, showAlert, clearAlert } = useNoticeContext();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const outlet = useOutlet();
   const [openedWithWindow] = useState(outlet !== null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -65,23 +86,17 @@ const VehiclePage = (): JSX.Element | null => {
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const pendingFocusRef = useRef<HTMLElement | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
-  const [year, setYear] = useState("");
-  const records = vehicle?.records;
-  const sortedRecords = useMemo(
-    () => sortServiceRecords.sortServiceRecordsForList(records ?? []),
-    [records]
-  );
-  const searchTexts = useMemo(
-    () =>
-      new Map(
-        (records ?? []).map((record) => [
-          record.id,
-          filterServiceRecords.normalizeSearchText(record.workDone),
-        ])
-      ),
-    [records]
-  );
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState(recordsQuery);
+  const [year, setYear] = useState(toYearValue(vehicle?.year));
+  const [shownPage, setShownPage] = useState(vehicle);
+  const pauseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchedWordsRef = useRef(toWords(recordsQuery));
+
+  if (vehicle !== shownPage) {
+    setShownPage(vehicle);
+    setYear(toYearValue(vehicle?.year));
+  }
 
   useEffect(() => {
     if (!openedWithWindow) headingRef.current?.focus();
@@ -103,6 +118,13 @@ const VehiclePage = (): JSX.Element | null => {
     };
   }, []);
 
+  useEffect(
+    () => (): void => {
+      if (pauseRef.current !== null) clearTimeout(pauseRef.current);
+    },
+    []
+  );
+
   useEffect(() => {
     if (recordToDelete !== null || vehicleDialogOpen || !pendingFocusRef.current) return;
     pendingFocusRef.current.focus();
@@ -113,6 +135,40 @@ const VehiclePage = (): JSX.Element | null => {
     showAlert("vehicleDeletedElsewhere", "/");
     void navigate("/", { replace: true });
   };
+
+  const followRecords = (request: Promise<OpenResult>): void => {
+    void request.then((result) => {
+      if (!result.ok && result.reason === "vehicleNotFound") goToMyVehiclesDeletedElsewhere();
+    });
+  };
+
+  const cancelPause = (): void => {
+    if (pauseRef.current === null) return;
+    clearTimeout(pauseRef.current);
+    pauseRef.current = null;
+  };
+
+  const searching = toWords(recordsQuery) !== "";
+
+  const shownView = useMemo<ListView | null>(
+    () => (vehicle ? { page: searching ? 1 : vehicle.page, year: vehicle.year } : null),
+    [vehicle, searching]
+  );
+
+  const handleAddressChange = (view: ListView): void => {
+    cancelPause();
+    clearAlert();
+    setQuery("");
+    setYear(toYearValue(view.year));
+    searchedWordsRef.current = "";
+    followRecords(showRecords({ page: view.page, query: "", year: view.year }));
+  };
+
+  const { ask } = useListAddress({
+    path: `/vehiculos/${String(vehicle?.id ?? "")}`,
+    shown: shownView,
+    onAddressChange: handleAddressChange,
+  });
 
   const focusOpenerAfterClose = (): void => {
     const opener = openerRef.current;
@@ -221,29 +277,54 @@ const VehiclePage = (): JSX.Element | null => {
   if (!vehicle) return null;
 
   const vehiclePath = `/vehiculos/${vehicle.id}`;
-  const hasRecords = vehicle.records.length > 0;
-  const lastRecord = sortedRecords[0];
-  const years = filterServiceRecords.getRecordYears(vehicle.records);
-  const activeYear = years.includes(year) ? year : "";
-  if (activeYear !== year) setYear(activeYear);
-  const terms = filterServiceRecords.toSearchTerms(query);
-  const filtering = terms.length > 0 || activeYear !== "";
-  const shownRecords = filterServiceRecords.filterRecords(
-    sortedRecords,
-    terms,
-    activeYear,
-    searchTexts
-  );
+  const hasRecords = vehicle.recordCount > 0;
+  const filtering = searchTerms.toSearchTerms(recordsQuery).length > 0 || vehicle.year !== null;
+
+  const runSearch = (text: string, chosenYear: number | null): void => {
+    searchedWordsRef.current = toWords(text);
+    ask({ page: 1, year: chosenYear });
+    followRecords(searchRecords(text, chosenYear));
+  };
+
+  const handleQueryChange = (value: string): void => {
+    setQuery(value);
+    cancelPause();
+    const chosenYear = toYear(year);
+    pauseRef.current = setTimeout(() => {
+      pauseRef.current = null;
+      if (toWords(value) !== searchedWordsRef.current) runSearch(value, chosenYear);
+    }, SEARCH_DEBOUNCE_MS);
+  };
+
+  const handleYearChange = (value: string): void => {
+    cancelPause();
+    setYear(value);
+    runSearch(query, toYear(value));
+  };
 
   const clearFilters = (): void => {
+    cancelPause();
     setQuery("");
     setYear("");
+    runSearch("", null);
     searchRef.current?.focus();
+  };
+
+  const handlePageChange = (page: number): void => {
+    clearAlert();
+    ask({ page: searching ? 1 : page, year: vehicle.year });
+    followRecords(changeRecordsPage(page));
+  };
+
+  const handleRetry = (): void => {
+    clearAlert();
+    contentRef.current?.focus();
+    followRecords(retryRecords());
   };
 
   const openAddRecord = (): void => {
     clearAlert();
-    void navigate(`${vehiclePath}/services/nuevo`);
+    void navigate(`${vehiclePath}/services/nuevo${search}`);
   };
 
   return (
@@ -254,8 +335,10 @@ const VehiclePage = (): JSX.Element | null => {
           <h1 ref={headingRef} tabIndex={-1} className="vehicle-page__title">
             <Plate plate={vehicle.plate} size="lg" />
           </h1>
-          <p className="vehicle-page__count">{formatRecordCount(vehicle.records.length)}</p>
-          {lastRecord ? <p className="vehicle-page__last">{formatLastRecord(lastRecord)}</p> : null}
+          <p className="vehicle-page__count">{formatRecordCount(vehicle.recordCount)}</p>
+          {vehicle.lastRecord ? (
+            <p className="vehicle-page__last">{formatLastRecord(vehicle.lastRecord)}</p>
+          ) : null}
         </div>
       </div>
       {hasRecords ? (
@@ -285,13 +368,13 @@ const VehiclePage = (): JSX.Element | null => {
       {hasRecords ? (
         <ServiceRecordFilters
           query={query}
-          onQueryChange={setQuery}
-          year={activeYear}
-          years={years}
-          onYearChange={setYear}
+          onQueryChange={handleQueryChange}
+          year={year}
+          years={vehicle.years}
+          onYearChange={handleYearChange}
           filtering={filtering}
-          shown={shownRecords.length}
-          total={vehicle.records.length}
+          shown={vehicle.matchCount}
+          total={vehicle.recordCount}
           onClear={clearFilters}
           searchRef={searchRef}
         />
@@ -302,55 +385,76 @@ const VehiclePage = (): JSX.Element | null => {
           {texts.saveError}
         </p>
       ) : null}
-      {hasRecords && shownRecords.length > 0 ? (
-        <ul className="vehicle-page__list">
-          {shownRecords.map((record) => (
-            <ServiceRecordItem
-              key={record.id}
-              record={record}
-              onEdit={() => {
-                clearAlert();
-                void navigate(`${vehiclePath}/services/${record.id}/editar`);
-              }}
-              onDelete={(opener) => {
-                openerRef.current = opener;
-                setRecordToDelete(record);
-              }}
-            />
-          ))}
-        </ul>
-      ) : null}
-      {hasRecords && shownRecords.length === 0 ? (
-        <StateCard
-          icon={SearchX}
-          title={texts.noResults}
-          text={texts.noResultsText}
-          action={
-            <Action id="no-results-clear-filters" variant="secondary" onClick={clearFilters}>
-              {texts.clearFilters}
-            </Action>
-          }
-        />
-      ) : null}
-      {hasRecords ? null : (
-        <StateCard
-          icon={Wrench}
-          title={texts.emptyList}
-          text={texts.emptyListText}
-          action={
-            <Action id="empty-add-record" variant="primary" icon={Plus} onClick={openAddRecord}>
-              {texts.addRecord}
-            </Action>
-          }
-        />
-      )}
+      <PagedList
+        page={vehicle.page}
+        pageCount={vehicle.pageCount}
+        busy={recordsStatus === "loading"}
+        onPageChange={handlePageChange}
+        contentRef={contentRef}
+      >
+        {recordsStatus === "loading" ? <SkeletonList variant="service" /> : null}
+        {recordsStatus === "error" ? (
+          <StateCard
+            icon={WifiOff}
+            title={texts.loadErrorTitle}
+            text={texts.loadErrorText}
+            action={
+              <Action id="records-retry" variant="secondary" onClick={handleRetry}>
+                {texts.retry}
+              </Action>
+            }
+          />
+        ) : null}
+        {recordsStatus === "ready" && !hasRecords ? (
+          <StateCard
+            icon={Wrench}
+            title={texts.emptyList}
+            text={texts.emptyListText}
+            action={
+              <Action id="empty-add-record" variant="primary" icon={Plus} onClick={openAddRecord}>
+                {texts.addRecord}
+              </Action>
+            }
+          />
+        ) : null}
+        {recordsStatus === "ready" && hasRecords && filtering && vehicle.matchCount === 0 ? (
+          <StateCard
+            icon={SearchX}
+            title={texts.noResults}
+            text={texts.noResultsText}
+            action={
+              <Action id="no-results-clear-filters" variant="secondary" onClick={clearFilters}>
+                {texts.clearFilters}
+              </Action>
+            }
+          />
+        ) : null}
+        {recordsStatus === "ready" && vehicle.records.length > 0 ? (
+          <ul className="vehicle-page__list">
+            {vehicle.records.map((record) => (
+              <ServiceRecordItem
+                key={record.id}
+                record={record}
+                onEdit={() => {
+                  clearAlert();
+                  void navigate(`${vehiclePath}/services/${record.id}/editar${search}`);
+                }}
+                onDelete={(opener) => {
+                  openerRef.current = opener;
+                  setRecordToDelete(record);
+                }}
+              />
+            ))}
+          </ul>
+        ) : null}
+      </PagedList>
       <div className="vehicle-page__footer">
         <Action
           id="edit-plate"
           variant="text"
           onClick={() => {
             clearAlert();
-            void navigate(`${vehiclePath}/patente/corregir`);
+            void navigate(`${vehiclePath}/patente/corregir${search}`);
           }}
         >
           {texts.editPlate}
@@ -380,7 +484,7 @@ const VehiclePage = (): JSX.Element | null => {
         id="delete-vehicle-dialog"
         open={vehicleDialogOpen}
         title={texts.deleteVehicleTitle(vehicle.plate)}
-        text={formatDeleteVehicleText(vehicle.records.length)}
+        text={formatDeleteVehicleText(vehicle.recordCount)}
         confirmLabel={texts.deleteVehicle}
         pending={deleting}
         onConfirm={(release) => {

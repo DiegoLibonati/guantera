@@ -40,7 +40,10 @@
   --section-gap: var(--space-4);
   --footer-gap: var(--space-5);
   --card-gap: var(--space-3);
+  --paginator-gap: var(--space-4);
+  --paginator-row-gap: var(--space-2);
   --action-padding-inline: calc(var(--space-3) + var(--space-1));
+  --full-width-action-padding-inline: var(--space-2);
 
   --radius-control: 0.5rem;
   --radius-card: 0.75rem;
@@ -63,6 +66,7 @@
     --screen-top: var(--space-5);
     --card-gap: var(--space-4);
     --action-padding-inline: var(--space-4);
+    --full-width-action-padding-inline: var(--space-4);
   }
 }
 
@@ -151,6 +155,12 @@ p,
 dd,
 label {
   overflow-wrap: anywhere;
+}
+
+h1 {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 8 3 3;
 }
 
 a {

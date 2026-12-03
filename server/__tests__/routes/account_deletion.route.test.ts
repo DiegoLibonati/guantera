@@ -144,6 +144,9 @@ describe("POST /api/me/deletion", () => {
     expect(created.statusCode).toBe(201);
     expect((await send(app, "GET", "/api/me", newCookie)).json()).toEqual({
       email: "ana@mail.com",
+      vehicleCount: 0,
+      page: 1,
+      pageCount: 1,
       vehicles: [],
     });
   });

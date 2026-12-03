@@ -103,7 +103,8 @@ const SignupPage = (): JSX.Element => {
         <TextField
           id="signup-email"
           label={texts.emailLabel}
-          type="email"
+          type="text"
+          inputMode="email"
           value={email}
           onChange={setEmail}
           error={errorText("email")}

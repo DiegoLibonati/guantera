@@ -4,6 +4,7 @@
 
 .vehicle-card__link {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -23,9 +24,9 @@
 
 .vehicle-card__data {
   display: grid;
+  flex: 1 1 0;
   justify-items: start;
   gap: var(--space-1);
-  min-width: 0;
 }
 
 .vehicle-card__data .plate {
@@ -37,10 +38,12 @@
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
   color: var(--color-ink-muted);
+  overflow-wrap: normal;
 }
 
 .vehicle-card__arrow {
   flex: none;
+  margin-inline-start: auto;
   width: 1.25rem;
   height: 1.25rem;
   color: var(--color-ink-muted);

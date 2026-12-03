@@ -1,7 +1,14 @@
-import type { ServiceRecord, ServiceRecordData } from "@/types/app";
+import type {
+  ServiceRecord,
+  ServiceRecordData,
+  ServiceSearch,
+  VehicleRecordsPage,
+} from "@/types/app";
 import type { Queryable } from "@/types/db";
 
 import Db from "@/configs/db.config";
+
+import { RECORDS_PAGE_SIZE, WORK_DONE_SEARCH_SQL } from "@/constants/vars.constant";
 
 interface RecordRow {
   id: number;
@@ -30,7 +37,7 @@ interface CreateOutcome {
   created: boolean;
 }
 
-interface UpdateOutcome {
+interface FoundOutcome {
   vehicleFound: boolean;
   record: ServiceRecord | null;
 }
@@ -89,6 +96,96 @@ const ServiceRecordDAO = {
     };
   },
 
+  search: async (
+    vehicleId: number,
+    accountId: string,
+    { page, terms, year }: ServiceSearch,
+    executor: Queryable = Db
+  ): Promise<VehicleRecordsPage | null> => {
+    const result = await executor.query<VehicleRecordsPage>(
+      `WITH v AS (
+        SELECT id, plate FROM vehicles WHERE id = $1 AND account_id = $2
+      ), y AS (
+        SELECT $4::int AS year
+        WHERE EXISTS (
+          SELECT 1 FROM services s, v
+          WHERE s.vehicle_id = v.id
+            AND s.date >= make_date($4::int, 1, 1) AND s.date < make_date($4::int + 1, 1, 1)
+        )
+      ), m AS (
+        SELECT s.id, s.date, s.km, s.work_done, s.cost_cents
+        FROM services s, v
+        WHERE s.vehicle_id = v.id
+          AND (NOT EXISTS (SELECT 1 FROM y)
+            OR (s.date >= make_date((SELECT year FROM y), 1, 1)
+              AND s.date < make_date((SELECT year FROM y) + 1, 1, 1)))
+          AND NOT EXISTS (
+            SELECT 1 FROM unnest($5::text[]) AS t (term)
+            WHERE strpos(${WORK_DONE_SEARCH_SQL}, t.term) = 0
+          )
+      ), c AS (
+        SELECT count(*)::int AS match_count,
+          GREATEST(1, ceil(count(*)::numeric / $6::int))::int AS page_count
+        FROM m
+      ), p AS (
+        SELECT
+          CASE WHEN $4::int IS NOT NULL AND NOT EXISTS (SELECT 1 FROM y) THEN 1
+            ELSE LEAST($3::int, c.page_count) END AS page,
+          c.match_count, c.page_count
+        FROM c
+      )
+      SELECT v.id, v.plate,
+        (SELECT count(*)::int FROM services s WHERE s.vehicle_id = v.id) AS "recordCount",
+        (
+          SELECT json_build_object('date', s.date, 'km', s.km)
+          FROM services s WHERE s.vehicle_id = v.id
+          ORDER BY s.date DESC, s.km DESC, s.id DESC
+          LIMIT 1
+        ) AS "lastRecord",
+        COALESCE((
+          SELECT json_agg(ys.year ORDER BY ys.year DESC)
+          FROM (
+            SELECT DISTINCT extract(year FROM s.date)::int AS year
+            FROM services s WHERE s.vehicle_id = v.id
+          ) ys
+        ), '[]'::json) AS years,
+        (SELECT year FROM y) AS year,
+        p.match_count AS "matchCount", p.page, p.page_count AS "pageCount",
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'id', r.id, 'date', r.date, 'km', r.km, 'workDone', r.work_done, 'costCents', r.cost_cents
+          ) ORDER BY r.date DESC, r.km DESC, r.id DESC)
+          FROM (
+            SELECT * FROM m
+            ORDER BY date DESC, km DESC, id DESC
+            LIMIT $6::int OFFSET (SELECT (page - 1) * $6::int FROM p)
+          ) r
+        ), '[]'::json) AS records
+      FROM v, p`,
+      [vehicleId, accountId, page, year, terms, RECORDS_PAGE_SIZE]
+    );
+    return result.rows[0] ?? null;
+  },
+
+  findById: async (
+    vehicleId: number,
+    accountId: string,
+    serviceId: number,
+    executor: Queryable = Db
+  ): Promise<FoundOutcome> => {
+    const result = await executor.query<FoundRow>(
+      `WITH v AS (
+        SELECT id FROM vehicles WHERE id = $1 AND account_id = $2
+      )
+      SELECT EXISTS (SELECT 1 FROM v) AS vehicle_found, s.id, s.date, s.km, s.work_done, s.cost_cents
+      FROM (VALUES (1)) AS one (x)
+      LEFT JOIN services s ON s.id = $3 AND s.vehicle_id IN (SELECT id FROM v)`,
+      [vehicleId, accountId, serviceId]
+    );
+    const row = result.rows[0]!;
+    return { vehicleFound: row.vehicle_found, record: toFoundRecord(row) };
+  },
+
   findByRequestId: async (
     vehicleId: number,
     requestId: string,
@@ -108,7 +205,7 @@ const ServiceRecordDAO = {
     serviceId: number,
     data: ServiceRecordData,
     executor: Queryable = Db
-  ): Promise<UpdateOutcome> => {
+  ): Promise<FoundOutcome> => {
     const result = await executor.query<FoundRow>(
       `WITH v AS (
         SELECT id FROM vehicles WHERE id = $1 AND account_id = $2

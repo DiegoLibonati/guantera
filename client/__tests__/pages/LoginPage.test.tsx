@@ -100,7 +100,8 @@ describe("LoginPage", () => {
     await renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Iniciá sesión" })).toHaveFocus();
     const email = screen.getByLabelText("Email");
-    expect(email).toHaveAttribute("type", "email");
+    expect(email).toHaveAttribute("type", "text");
+    expect(email).toHaveAttribute("inputmode", "email");
     expect(email).toHaveAttribute("autocomplete", "username");
     expect(email).toHaveAttribute("autocapitalize", "none");
     expect(email).toHaveAttribute("autocorrect", "off");

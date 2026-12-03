@@ -11,6 +11,7 @@
 
 .text-field__control {
   position: relative;
+  container-type: inline-size;
 }
 
 .text-field__input {
@@ -21,6 +22,7 @@
   background-color: var(--color-surface);
   border: 0.0625rem solid var(--color-line-strong);
   border-radius: var(--radius-control);
+  text-overflow: ellipsis;
 }
 
 .text-field__input[aria-invalid="true"] {
@@ -69,4 +71,26 @@
 
 .text-field__hint--error {
   color: var(--color-danger);
+}
+
+@container (max-width: 10em) {
+  .text-field__input {
+    padding-inline: var(--space-2);
+  }
+
+  .text-field__control--prefix .text-field__input {
+    padding-left: var(--space-4);
+  }
+
+  .text-field__control--suffix .text-field__input {
+    padding-right: var(--space-5);
+  }
+
+  .text-field__prefix {
+    left: var(--space-2);
+  }
+
+  .text-field__suffix {
+    right: var(--space-2);
+  }
 }

@@ -14,6 +14,7 @@ const Action = ({
   ariaControls,
   pending,
   pendingLabel,
+  buttonRef,
   children,
   className,
   onClick,
@@ -31,6 +32,7 @@ const Action = ({
   return (
     <>
       <button
+        ref={buttonRef}
         id={id}
         type={type ?? "button"}
         aria-label={pending ? undefined : ariaLabel}

@@ -3,15 +3,25 @@ import type { Queryable } from "@/types/db";
 
 import Db from "@/configs/db.config";
 
+import { VEHICLES_PAGE_SIZE } from "@/constants/vars.constant";
+
 interface VehicleRow {
   id: number;
   plate: string;
 }
 
 const VehicleDAO = {
-  findMe: async (accountId: string, executor: Queryable = Db): Promise<Me | null> => {
+  findMe: async (accountId: string, page: number, executor: Queryable = Db): Promise<Me | null> => {
     const result = await executor.query<Me>(
-      `SELECT a.email,
+      `WITH a AS (
+        SELECT id, email, vehicle_count,
+          GREATEST(1, ceil(vehicle_count::numeric / $3::int))::int AS page_count
+        FROM accounts
+        WHERE id = $1
+      ), p AS (
+        SELECT LEAST($2::int, page_count) AS page FROM a
+      )
+      SELECT a.email, a.vehicle_count::int AS "vehicleCount", p.page, a.page_count AS "pageCount",
         COALESCE((
           SELECT json_agg(json_build_object(
             'id', v.id,
@@ -24,11 +34,15 @@ const VehicleDAO = {
               LIMIT 1
             )
           ) ORDER BY v.id)
-          FROM vehicles v WHERE v.account_id = a.id
+          FROM (
+            SELECT id, plate FROM vehicles
+            WHERE account_id = a.id
+            ORDER BY id
+            LIMIT $3::int OFFSET (SELECT (page - 1) * $3::int FROM p)
+          ) v
         ), '[]'::json) AS vehicles
-      FROM accounts a
-      WHERE a.id = $1`,
-      [accountId]
+      FROM a, p`,
+      [accountId, page, VEHICLES_PAGE_SIZE]
     );
     return result.rows[0] ?? null;
   },

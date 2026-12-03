@@ -75,9 +75,12 @@ describe("RecoverPasswordPage", () => {
     await renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Recuperá tu contraseña" })).toHaveFocus();
     const email = screen.getByLabelText("Email");
-    expect(email).toHaveAttribute("type", "email");
+    expect(email).toHaveAttribute("type", "text");
+    expect(email).toHaveAttribute("inputmode", "email");
     expect(email).toHaveAttribute("autocomplete", "username");
     expect(email).toHaveAttribute("autocapitalize", "none");
+    expect(email).toHaveAttribute("autocorrect", "off");
+    expect(email).toHaveAttribute("spellcheck", "false");
     expect(screen.getByRole("link", { name: "Volver a iniciar sesión" })).toHaveAttribute(
       "href",
       "/iniciar-sesion"

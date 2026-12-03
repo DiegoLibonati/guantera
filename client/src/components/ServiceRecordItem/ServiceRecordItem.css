@@ -8,14 +8,19 @@
 }
 
 .service-record-item__data {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   column-gap: var(--space-3);
+}
+
+.service-record-item__row--cost {
+  margin-inline-start: auto;
 }
 
 .service-record-item__row--km,
 .service-record-item__row--work-done {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
+  min-width: 0;
 }
 
 .service-record-item__date,
@@ -23,6 +28,10 @@
   font-size: var(--font-size-card-data);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.service-record-item__date {
+  overflow-wrap: normal;
 }
 
 .service-record-item__cost {
@@ -50,6 +59,14 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-3);
+}
+
+.service-record-item__actions > .action--text {
+  text-decoration: none;
+}
+
+.service-record-item__actions > .action--text:hover {
+  text-decoration: underline;
 }
 
 @media (min-width: 40em) {

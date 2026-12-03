@@ -1,5 +1,12 @@
 import type { ApiResult } from "@/types/api";
-import type { Me, ServiceRecord, ServiceRecordData, Vehicle } from "@/types/app";
+import type {
+  Me,
+  RecordsView,
+  ServiceRecord,
+  ServiceRecordData,
+  Vehicle,
+  VehicleRecordsPage,
+} from "@/types/app";
 
 import ApiService from "@/services/apiService";
 
@@ -9,10 +16,17 @@ interface SavedVehicle {
 }
 
 const VehicleService = {
-  getMe: (): Promise<ApiResult<Me>> => ApiService.request<Me>("GET", "/me"),
+  getMe: (page?: number): Promise<ApiResult<Me>> =>
+    ApiService.request<Me>("GET", page === undefined ? "/me" : `/me?page=${page}`),
 
   getVehicle: (vehicleId: number): Promise<ApiResult<Vehicle>> =>
     ApiService.request<Vehicle>("GET", `/vehicles/${vehicleId}`),
+
+  searchRecords: (vehicleId: number, view: RecordsView): Promise<ApiResult<VehicleRecordsPage>> =>
+    ApiService.request<VehicleRecordsPage>("POST", `/vehicles/${vehicleId}/services/search`, view),
+
+  getRecord: (vehicleId: number, id: number): Promise<ApiResult<ServiceRecord>> =>
+    ApiService.request<ServiceRecord>("GET", `/vehicles/${vehicleId}/services/${id}`),
 
   addVehicle: (requestId: string, plate: string): Promise<ApiResult<SavedVehicle>> =>
     ApiService.request<SavedVehicle>("POST", "/vehicles", { requestId, plate }),

@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { JSX } from "react";
 import type { ApiResult } from "@/types/api";
-import type { NoticeKey, ServiceRecordData, Vehicle, VehicleSummary } from "@/types/app";
+import type {
+  ListView,
+  Me,
+  NoticeKey,
+  RecordsView,
+  ServiceRecordData,
+  VehicleList,
+  VehicleRecordsPage,
+} from "@/types/app";
 import type {
   ActionFailure,
   ActionResult,
@@ -10,9 +18,10 @@ import type {
   LatestResult,
   ListResult,
   OpenResult,
+  RecordResult,
 } from "@/types/contexts";
 import type { GuanteraProviderProps } from "@/types/props";
-import type { SessionStatus } from "@/types/states";
+import type { ListStatus, SessionStatus } from "@/types/states";
 
 import { GuanteraContext } from "@/contexts/GuanteraContext/GuanteraContext";
 
@@ -21,8 +30,10 @@ import VehicleService from "@/services/vehicleService";
 interface SessionState {
   status: SessionStatus;
   email: string | null;
-  vehicles: VehicleSummary[];
-  vehicle: Vehicle | null;
+  vehicleList: VehicleList;
+  vehicle: VehicleRecordsPage | null;
+  recordsQuery: string;
+  recordsStatus: ListStatus;
   signOutNotice: NoticeKey | null;
 }
 
@@ -34,27 +45,60 @@ const OK = { ok: true } as const;
 
 const VEHICLE_NOT_FOUND = { ok: false, reason: "vehicleNotFound" } as const;
 
+const FIRST_VIEW: RecordsView = { page: 1, query: "", year: null };
+
+const NO_VEHICLE = { vehicle: null, recordsQuery: "", recordsStatus: "ready" } as const;
+
+const EMPTY_LIST: VehicleList = { vehicleCount: 0, page: 1, pageCount: 1, vehicles: [] };
+
+const toVehicleList = ({ vehicleCount, page, pageCount, vehicles }: Me): VehicleList => ({
+  vehicleCount,
+  page,
+  pageCount,
+  vehicles,
+});
+
 const INITIAL_STATE: SessionState = {
   status: "loading",
   email: null,
-  vehicles: [],
-  vehicle: null,
+  vehicleList: EMPTY_LIST,
+  ...NO_VEHICLE,
   signOutNotice: null,
 };
 
-const updateVehicle =
-  (vehicleId: number, change: (vehicle: Vehicle) => Vehicle): StateChange =>
+const emptyRecordsPage = (id: number, plate: string): VehicleRecordsPage => ({
+  id,
+  plate,
+  recordCount: 0,
+  lastRecord: null,
+  years: [],
+  year: null,
+  matchCount: 0,
+  page: 1,
+  pageCount: 1,
+  records: [],
+});
+
+const changeVehicle =
+  (vehicleId: number, change: (vehicle: VehicleRecordsPage) => VehicleRecordsPage): StateChange =>
   (current) =>
     current.vehicle?.id === vehicleId ? { ...current, vehicle: change(current.vehicle) } : current;
 
 const toReadFailure = (reason: ActionFailure): "network" | "sessionClosed" | "vehicleNotFound" =>
   reason === "sessionClosed" || reason === "vehicleNotFound" ? reason : "network";
 
+const toRecordFailure = (
+  reason: ActionFailure
+): "network" | "sessionClosed" | "vehicleNotFound" | "serviceNotFound" =>
+  reason === "serviceNotFound" ? reason : toReadFailure(reason);
+
 export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Element => {
   const [state, setState] = useState<SessionState>(INITIAL_STATE);
   const stateRef = useRef<SessionState>(INITIAL_STATE);
   const freshListRef = useRef(false);
-  const openingRef = useRef<number | null>(null);
+  const recordsRequestRef = useRef(0);
+  const listRequestRef = useRef(0);
+  const lastViewRef = useRef<RecordsView>(FIRST_VIEW);
 
   const update = useCallback((change: StateChange): void => {
     stateRef.current = change(stateRef.current);
@@ -64,11 +108,13 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
   const endSession = useCallback(
     (notice: NoticeKey | null): void => {
       freshListRef.current = false;
+      recordsRequestRef.current += 1;
+      listRequestRef.current += 1;
       update(() => ({
         status: "signedOut",
         email: null,
-        vehicles: [],
-        vehicle: null,
+        vehicleList: EMPTY_LIST,
+        ...NO_VEHICLE,
         signOutNotice: notice,
       }));
     },
@@ -76,6 +122,8 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
   );
 
   const reload = useCallback(async (): Promise<void> => {
+    recordsRequestRef.current += 1;
+    listRequestRef.current += 1;
     update((current) => ({ ...current, status: "loading" }));
     const result = await VehicleService.getMe();
     if (result.ok) {
@@ -83,8 +131,8 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
       update(() => ({
         status: "signedIn",
         email: result.data.email,
-        vehicles: result.data.vehicles,
-        vehicle: null,
+        vehicleList: toVehicleList(result.data),
+        ...NO_VEHICLE,
         signOutNotice: null,
       }));
       return;
@@ -125,49 +173,148 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
     [endSession]
   );
 
-  const enterMyVehicles = useCallback(async (): Promise<ListResult> => {
-    openingRef.current = null;
-    if (stateRef.current.vehicle !== null) update((current) => ({ ...current, vehicle: null }));
-    if (freshListRef.current) {
+  const applyList = useCallback(
+    (request: number, result: ApiResult<Me>): ListResult => {
+      if (request !== listRequestRef.current) return OK;
+      if (result.ok) {
+        update((current) => ({
+          ...current,
+          email: result.data.email,
+          vehicleList: toVehicleList(result.data),
+        }));
+        return OK;
+      }
+      const reason = fail(result);
+      return { ok: false, reason: reason === "sessionClosed" ? "sessionClosed" : "network" };
+    },
+    [fail, update]
+  );
+
+  const enterMyVehicles = useCallback(
+    async (page = 1): Promise<ListResult> => {
+      recordsRequestRef.current += 1;
+      listRequestRef.current += 1;
+      const request = listRequestRef.current;
+      if (stateRef.current.vehicle !== null) update((current) => ({ ...current, ...NO_VEHICLE }));
+      const fresh = freshListRef.current;
       freshListRef.current = false;
-      return OK;
-    }
-    const result = await VehicleService.getMe();
-    if (result.ok) {
-      update((current) => ({
-        ...current,
-        email: result.data.email,
-        vehicles: result.data.vehicles,
-      }));
-      return OK;
-    }
-    const reason = fail(result);
-    return { ok: false, reason: reason === "sessionClosed" ? "sessionClosed" : "network" };
-  }, [fail, update]);
+      if (page === 1 && fresh) return OK;
+      return applyList(
+        request,
+        await (page === 1 ? VehicleService.getMe() : VehicleService.getMe(page))
+      );
+    },
+    [applyList, update]
+  );
+
+  const showVehiclesPage = useCallback(
+    async (page: number): Promise<ListResult> => {
+      listRequestRef.current += 1;
+      const request = listRequestRef.current;
+      return applyList(request, await VehicleService.getMe(page));
+    },
+    [applyList]
+  );
 
   const discardFreshList = useCallback((): void => {
     freshListRef.current = false;
   }, []);
 
-  const openVehicle = useCallback(
-    async (vehicleId: number): Promise<OpenResult> => {
-      if (stateRef.current.vehicle?.id === vehicleId) return OK;
-      openingRef.current = vehicleId;
-      const result = await VehicleService.getVehicle(vehicleId);
-      if (!result.ok) return { ok: false, reason: toReadFailure(fail(result)) };
-      if (openingRef.current === vehicleId) {
-        update((current) => ({ ...current, vehicle: result.data }));
+  const loadRecords = useCallback(
+    async (vehicleId: number, view: RecordsView, showLoading: boolean): Promise<OpenResult> => {
+      recordsRequestRef.current += 1;
+      const request = recordsRequestRef.current;
+      lastViewRef.current = view;
+      if (showLoading) update((current) => ({ ...current, recordsStatus: "loading" }));
+      const result = await VehicleService.searchRecords(vehicleId, view);
+      if (request !== recordsRequestRef.current) return OK;
+      if (result.ok) {
+        update((current) => ({
+          ...current,
+          vehicle: result.data,
+          recordsQuery: view.query,
+          recordsStatus: "ready",
+        }));
+        return OK;
       }
-      return OK;
+      const reason = toReadFailure(fail(result));
+      if (reason === "network") {
+        update((current) =>
+          current.recordsStatus === "loading" ? { ...current, recordsStatus: "error" } : current
+        );
+      } else if (reason === "vehicleNotFound") {
+        update((current) => ({ ...current, recordsStatus: "ready" }));
+      }
+      return { ok: false, reason };
     },
     [fail, update]
+  );
+
+  const openVehicle = useCallback(
+    async (vehicleId: number, view?: ListView): Promise<OpenResult> => {
+      if (stateRef.current.vehicle?.id === vehicleId) return OK;
+      return loadRecords(
+        vehicleId,
+        view ? { page: view.page, query: "", year: view.year } : FIRST_VIEW,
+        false
+      );
+    },
+    [loadRecords]
+  );
+
+  const loadShown = async (page: number | null, showLoading: boolean): Promise<OpenResult> => {
+    const { vehicle, recordsQuery } = stateRef.current;
+    if (!vehicle) return VEHICLE_NOT_FOUND;
+    return loadRecords(
+      vehicle.id,
+      { page: page ?? vehicle.page, query: recordsQuery, year: vehicle.year },
+      showLoading
+    );
+  };
+
+  const changeRecordsPage = (page: number): Promise<OpenResult> => loadShown(page, true);
+
+  const searchRecords = async (query: string, year: number | null): Promise<OpenResult> => {
+    const { vehicle } = stateRef.current;
+    if (!vehicle) return VEHICLE_NOT_FOUND;
+    return loadRecords(vehicle.id, { page: 1, query, year }, true);
+  };
+
+  const showRecords = async (view: RecordsView): Promise<OpenResult> => {
+    const { vehicle } = stateRef.current;
+    if (!vehicle) return VEHICLE_NOT_FOUND;
+    return loadRecords(vehicle.id, view, true);
+  };
+
+  const retryRecords = async (): Promise<OpenResult> => {
+    const { vehicle } = stateRef.current;
+    if (!vehicle) return VEHICLE_NOT_FOUND;
+    return loadRecords(vehicle.id, lastViewRef.current, true);
+  };
+
+  const getRecord = useCallback(
+    async (id: number): Promise<RecordResult> => {
+      const { vehicle } = stateRef.current;
+      if (!vehicle) return VEHICLE_NOT_FOUND;
+      const result = await VehicleService.getRecord(vehicle.id, id);
+      if (result.ok) return { ok: true, record: result.data };
+      return { ok: false, reason: toRecordFailure(fail(result)) };
+    },
+    [fail]
   );
 
   const addVehicle = async (requestId: string, plate: string): Promise<AddVehicleResult> => {
     const result = await VehicleService.addVehicle(requestId, plate);
     if (!result.ok) return { ok: false, reason: fail(result) };
     const { id, plate: saved } = result.data;
-    update((current) => ({ ...current, vehicle: { id, plate: saved, records: [] } }));
+    recordsRequestRef.current += 1;
+    lastViewRef.current = FIRST_VIEW;
+    update((current) => ({
+      ...current,
+      vehicle: emptyRecordsPage(id, saved),
+      recordsQuery: "",
+      recordsStatus: "ready",
+    }));
     return { ok: true, vehicleId: id };
   };
 
@@ -176,7 +323,7 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
     if (!vehicle) return VEHICLE_NOT_FOUND;
     const result = await VehicleService.updatePlate(vehicle.id, plate);
     if (!result.ok) return { ok: false, reason: fail(result) };
-    update(updateVehicle(vehicle.id, (current) => ({ ...current, plate: result.data.plate })));
+    update(changeVehicle(vehicle.id, (current) => ({ ...current, plate: result.data.plate })));
     return OK;
   };
 
@@ -193,43 +340,19 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
     if (!vehicle) return VEHICLE_NOT_FOUND;
     const result = await VehicleService.addRecord(vehicle.id, requestId, record);
     if (!result.ok) return { ok: false, reason: fail(result) };
-    const saved = result.data;
-    update(
-      updateVehicle(vehicle.id, (current) =>
-        current.records.some((item) => item.id === saved.id)
-          ? current
-          : { ...current, records: [...current.records, saved] }
-      )
-    );
-    return OK;
-  };
-
-  const removeRecord = (vehicleId: number, id: number): void => {
-    update(
-      updateVehicle(vehicleId, (current) => ({
-        ...current,
-        records: current.records.filter((item) => item.id !== id),
-      }))
-    );
+    return loadShown(null, false);
   };
 
   const updateRecord = async (id: number, record: ServiceRecordData): Promise<ActionResult> => {
     const { vehicle } = stateRef.current;
     if (!vehicle) return VEHICLE_NOT_FOUND;
     const result = await VehicleService.updateRecord(vehicle.id, id, record);
-    if (!result.ok) {
-      const reason = fail(result);
-      if (reason === "serviceNotFound") removeRecord(vehicle.id, id);
-      return { ok: false, reason };
-    }
-    const saved = result.data;
-    update(
-      updateVehicle(vehicle.id, (current) => ({
-        ...current,
-        records: current.records.map((item) => (item.id === saved.id ? saved : item)),
-      }))
-    );
-    return OK;
+    if (result.ok) return loadShown(null, false);
+    const reason = fail(result);
+    if (reason !== "serviceNotFound") return { ok: false, reason };
+    const shown = await loadShown(null, false);
+    if (!shown.ok && shown.reason !== "network") return shown;
+    return { ok: false, reason };
   };
 
   const deleteRecord = async (id: number): Promise<ActionResult> => {
@@ -237,8 +360,7 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
     if (!vehicle) return VEHICLE_NOT_FOUND;
     const result = await VehicleService.deleteRecord(vehicle.id, id);
     if (!result.ok) return { ok: false, reason: fail(result) };
-    removeRecord(vehicle.id, id);
-    return OK;
+    return loadShown(null, false);
   };
 
   const fetchLatest = async (): Promise<LatestResult> => {
@@ -247,7 +369,9 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
     const result = await VehicleService.getVehicle(vehicle.id);
     if (!result.ok) return { ok: false, reason: toReadFailure(fail(result)) };
     const latest = result.data;
-    if (latest.records.length === 0) update(updateVehicle(vehicle.id, () => latest));
+    if (latest.records.length === 0) {
+      update(changeVehicle(vehicle.id, () => emptyRecordsPage(latest.id, latest.plate)));
+    }
     return { ok: true, vehicle: latest };
   };
 
@@ -256,14 +380,22 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
       value={{
         status: state.status,
         email: state.email,
-        vehicles: state.vehicles,
+        vehicleList: state.vehicleList,
         vehicle: state.vehicle,
+        recordsQuery: state.recordsQuery,
+        recordsStatus: state.recordsStatus,
         signOutNotice: state.signOutNotice,
         reload,
         endSession,
         enterMyVehicles,
+        showVehiclesPage,
         discardFreshList,
         openVehicle,
+        changeRecordsPage,
+        searchRecords,
+        showRecords,
+        retryRecords,
+        getRecord,
         addVehicle,
         updatePlate,
         deleteVehicle,

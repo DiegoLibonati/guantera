@@ -12,7 +12,7 @@ export const useRouter = (): UseRouter => {
 
   const goBack = (fallback = "/"): void => {
     if (location.key === "default") {
-      void navigate(fallback, { replace: true });
+      void navigate({ pathname: fallback, search: location.search }, { replace: true });
       return;
     }
     void navigate(-1);

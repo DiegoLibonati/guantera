@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import type { LightMyRequestResponse } from "fastify";
 import type { GuanteraApp } from "@/types/server";
 
 import { buildApp } from "@/app";
@@ -29,13 +30,14 @@ const validData = {
 };
 
 interface Owner {
+  accountId: string;
   cookie: string;
   vehicleId: number;
 }
 
 const seedOwner = async (email = "ana@mail.com"): Promise<Owner> => {
   const { accountId, cookie } = await seedAccountWithSession(email);
-  return { cookie, vehicleId: await seedVehicle(accountId, "AB 123 CD") };
+  return { accountId, cookie, vehicleId: await seedVehicle(accountId, "AB 123 CD") };
 };
 
 const countServices = async (): Promise<number> => {
@@ -321,5 +323,111 @@ describe("DELETE /api/vehicles/:vehicleId/services/:serviceId", () => {
     expect(
       (await send(app, "DELETE", `/api/vehicles/${vehicleId}/services/${id}`, cookie)).statusCode
     ).toBe(400);
+  });
+});
+
+describe("GET /api/vehicles/:vehicleId/services/:serviceId", () => {
+  const getRecord = (
+    cookie: string,
+    vehicleId: number | string,
+    serviceId: number | string
+  ): Promise<LightMyRequestResponse> =>
+    send(app, "GET", `/api/vehicles/${vehicleId}/services/${serviceId}`, cookie);
+
+  it("responde 200 con las cinco claves y los valores guardados", async () => {
+    const { cookie, vehicleId } = await seedOwner();
+    const created = await send(app, "POST", `/api/vehicles/${vehicleId}/services`, cookie, {
+      requestId: randomUUID(),
+      ...validData,
+    });
+    const serviceId = created.json<{ id: number }>().id;
+
+    const response = await getRecord(cookie, vehicleId, serviceId);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ id: serviceId, ...validData });
+    expect(Object.keys(response.json()).toSorted()).toEqual([
+      "costCents",
+      "date",
+      "id",
+      "km",
+      "workDone",
+    ]);
+  });
+
+  it("responde 404 vehicleNotFound con el vehículo de otra cuenta", async () => {
+    const ana = await seedOwner("ana@mail.com");
+    const juan = await seedOwner("juan@mail.com");
+    await seedServices(juan.vehicleId, 1);
+    const serviceId = await firstServiceId(juan.vehicleId);
+
+    const response = await getRecord(ana.cookie, juan.vehicleId, serviceId);
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ code: "vehicleNotFound" });
+  });
+
+  it("responde 404 vehicleNotFound con un vehículo que no existe", async () => {
+    const { cookie, vehicleId } = await seedOwner();
+    await seedServices(vehicleId, 1);
+    const serviceId = await firstServiceId(vehicleId);
+
+    const response = await getRecord(cookie, vehicleId + 1000, serviceId);
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ code: "vehicleNotFound" });
+  });
+
+  it("responde 404 serviceNotFound con un service de otro vehículo de la misma cuenta", async () => {
+    const { accountId, cookie, vehicleId } = await seedOwner();
+    const other = await seedVehicle(accountId, "AC 456 EF");
+    await seedServices(other, 1);
+    const serviceId = await firstServiceId(other);
+
+    const response = await getRecord(cookie, vehicleId, serviceId);
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ code: "serviceNotFound" });
+  });
+
+  it("responde 404 serviceNotFound con un service que no existe", async () => {
+    const { cookie, vehicleId } = await seedOwner();
+    await seedServices(vehicleId, 1);
+
+    const response = await getRecord(cookie, vehicleId, (await firstServiceId(vehicleId)) + 1000);
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ code: "serviceNotFound" });
+  });
+
+  it.each([
+    ["abc", "1"],
+    ["0", "1"],
+    ["9007199254740992", "1"],
+    ["1", "abc"],
+    ["1", "0"],
+    ["1", "9007199254740992"],
+  ])(
+    "responde 400 invalidPayload con vehicleId %p y serviceId %p",
+    async (vehicleId, serviceId) => {
+      const { cookie } = await seedOwner();
+
+      const response = await getRecord(cookie, vehicleId, serviceId);
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual({ code: "invalidPayload" });
+    }
+  );
+
+  it("hace 2 sentencias con 100 services", async () => {
+    const { cookie, vehicleId } = await seedOwner();
+    await seedServices(vehicleId, 100);
+    const serviceId = await firstServiceId(vehicleId);
+    const queries = countQueries();
+
+    const response = await getRecord(cookie, vehicleId, serviceId);
+
+    expect(response.statusCode).toBe(200);
+    expect(queries.count()).toBe(2);
   });
 });

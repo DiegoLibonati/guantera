@@ -18,8 +18,10 @@ import {
   createMockMe,
   createMockVehicle,
   createMockVehicleSummary,
+  createMockVehicleSummaryList,
   deferred,
 } from "@tests/__mocks__/vehicle.mock";
+import { serveVehicleList, serveVehicles } from "@tests/__mocks__/vehicleServer.mock";
 
 jest.mock("@/services/vehicleService");
 
@@ -33,7 +35,7 @@ const renderPage = async (
   initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/"]
 ): Promise<RenderResult> => {
   mockedService.getMe.mockResolvedValueOnce(apiOk(createMockMe(vehicles)));
-  mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
+  serveVehicles([createMockVehicle()]);
   const result = renderApp(initialEntries);
   await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
   await waitFor(() => {
@@ -233,7 +235,7 @@ describe("MyVehiclesPage", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(limitReached);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(button).toHaveFocus();
-      expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(20);
+      expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(12);
     });
 
     it("should put the message between the title and the list", async () => {
@@ -251,6 +253,232 @@ describe("MyVehiclesPage", () => {
       const { container } = await renderPage(createMockFullVehicleList());
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Agregar vehículo" }));
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe("pages of vehicles (US3)", () => {
+    const getContent = (): HTMLElement => {
+      const content = document.querySelector<HTMLElement>(".paged-list__content");
+      if (!content) throw new Error("sin lista");
+      return content;
+    };
+
+    const waitForList = async (): Promise<void> => {
+      await waitFor(() => {
+        expect(document.querySelector(".paged-list__content[aria-busy]")).toBeNull();
+        expect(screen.queryByText("Cargando…")).not.toBeInTheDocument();
+      });
+    };
+
+    const renderPaged = async (count: number): Promise<RenderResult> => {
+      serveVehicleList(createMockVehicleSummaryList(count));
+      serveVehicles([createMockVehicle()]);
+      const result = renderApp(["/"]);
+      await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
+      await waitForList();
+      return result;
+    };
+
+    const plates = (): string[] =>
+      within(screen.getByRole("list"))
+        .getAllByRole("listitem")
+        .map((item) => item.querySelector(".plate")?.textContent ?? "");
+
+    const next = (): HTMLElement => screen.getByRole("button", { name: "Siguiente" });
+
+    const previous = (): HTMLElement => screen.getByRole("button", { name: "Anterior" });
+
+    const goNext = async (): Promise<void> => {
+      const user = userEvent.setup();
+      await user.click(next());
+      await waitForList();
+    };
+
+    const pendingMe = (): ReturnType<typeof deferred<ApiResult<Me>>> => {
+      const pending = deferred<ApiResult<Me>>();
+      mockedService.getMe.mockReturnValueOnce(pending.promise);
+      return pending;
+    };
+
+    it("should show the 12 of page 1 with Página 1 de 2 and Siguiente, without Anterior (CA1)", async () => {
+      await renderPaged(20);
+      expect(plates()).toHaveLength(12);
+      expect(plates()[0]).toBe("AA 001 AA");
+      expect(plates()[11]).toBe("AA 012 AA");
+      expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+      expect(next()).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Anterior" })).not.toBeInTheDocument();
+    });
+
+    it("should ask for page 2 with Siguiente and show its 8 with Página 2 de 2 (CA2)", async () => {
+      await renderPaged(20);
+      await goNext();
+      expect(mockedService.getMe).toHaveBeenLastCalledWith(2);
+      expect(plates()).toHaveLength(8);
+      expect(plates()[0]).toBe("AA 013 AA");
+      expect(plates()[7]).toBe("AA 020 AA");
+      expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+      expect(previous()).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Siguiente" })).not.toBeInTheDocument();
+      const user = userEvent.setup();
+      await user.click(previous());
+      await waitForList();
+      expect(mockedService.getMe).toHaveBeenLastCalledWith(1);
+      expect(plates()[0]).toBe("AA 001 AA");
+    });
+
+    it.each([1, 12])("should not show the paginator with %s vehicles (CA3)", async (count) => {
+      await renderPaged(count);
+      expect(plates()).toHaveLength(count);
+      expect(screen.queryByText(/^Página/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Siguiente" })).not.toBeInTheDocument();
+    });
+
+    it("should show Página 1 de 2 with 13 vehicles", async () => {
+      await renderPaged(13);
+      expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+    });
+
+    it("should not show the paginator nor Agregar vehículo while the list arrives the first time", async () => {
+      const twenty = [createMockVehicleSummary(), ...createMockVehicleSummaryList(19)];
+      const { container } = await renderPage(twenty);
+      expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+      const pending = deferred<ApiResult<Me>>();
+      await reenter(pending.promise);
+      expect(
+        container.querySelectorAll(".skeleton-list--vehicle .skeleton-list__card")
+      ).toHaveLength(3);
+      expect(screen.queryByText(/^Página/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Agregar vehículo" })).not.toBeInTheDocument();
+      await act(async () => {
+        pending.resolve(apiOk(createMockMe(twenty)));
+        await pending.promise;
+      });
+      expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+    });
+
+    it("should keep the title, Agregar vehículo and the paginator while the page arrives, with gray cards only in the list (RN7)", async () => {
+      const { container } = await renderPaged(20);
+      const pending = pendingMe();
+      const user = userEvent.setup();
+      await user.click(next());
+      expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Agregar vehículo" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Eliminar cuenta" })).toBeInTheDocument();
+      expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+      expect(within(getContent()).getByRole("status")).toHaveTextContent("Cargando…");
+      expect(
+        getContent().querySelectorAll(".skeleton-list--vehicle .skeleton-list__card")
+      ).toHaveLength(3);
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+      expect(getContent()).toHaveAttribute("aria-busy", "true");
+      expect(next()).toHaveAttribute("aria-disabled", "true");
+      await user.click(next());
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+      expect(await axe(container)).toHaveNoViolations();
+      await act(async () => {
+        pending.resolve(apiOk(createMockMe(createMockVehicleSummaryList(20), 2)));
+        await pending.promise;
+      });
+      expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+      expect(plates()).toHaveLength(8);
+    });
+
+    it("should move the focus to the list when Siguiente is pressed (CA19)", async () => {
+      await renderPaged(20);
+      const user = userEvent.setup();
+      await user.click(next());
+      expect(getContent()).toHaveFocus();
+      await waitForList();
+      expect(getContent()).toHaveFocus();
+    });
+
+    it.each([1, 2])(
+      "should show vehicleLimitReached with vehicleCount 20 on page %s (escenario 8)",
+      async (page) => {
+        await renderPaged(20);
+        if (page === 2) await goNext();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: "Agregar vehículo" }));
+        expect(screen.getByRole("alert")).toHaveTextContent(limitReached);
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      }
+    );
+
+    it("should open Agregar vehículo with 13 vehicles on page 2", async () => {
+      await renderPaged(13);
+      await goNext();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Agregar vehículo" }));
+      expect(await screen.findByRole("dialog", { name: "Agregar vehículo" })).toBeInTheDocument();
+    });
+
+    it("should show No se pudo cargar. in the list when page 2 does not arrive, and retry page 2 with the focus in the list (RN7)", async () => {
+      const { container } = await renderPaged(20);
+      mockedService.getMe.mockResolvedValueOnce(apiNetworkError());
+      const user = userEvent.setup();
+      await user.click(next());
+      const retry = await screen.findByRole("button", { name: "Reintentar" });
+      expect(getContent()).toContainElement(retry);
+      expect(retry).toHaveAttribute("id", "my-vehicles-retry");
+      expect(
+        within(getContent()).getByRole("heading", { level: 2, name: "No se pudo cargar." })
+      ).toBeInTheDocument();
+      expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+      expect(next()).not.toHaveAttribute("aria-disabled");
+      expect(screen.getByRole("button", { name: "Agregar vehículo" })).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+      await user.click(retry);
+      expect(getContent()).toHaveFocus();
+      await waitForList();
+      expect(mockedService.getMe).toHaveBeenLastCalledWith(2);
+      expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+      expect(plates()).toHaveLength(8);
+    });
+
+    it("should answer again to Siguiente after a page that did not arrive", async () => {
+      await renderPaged(20);
+      mockedService.getMe.mockResolvedValueOnce(apiNetworkError());
+      const user = userEvent.setup();
+      await user.click(next());
+      await screen.findByRole("button", { name: "Reintentar" });
+      await user.click(next());
+      await waitForList();
+      expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+    });
+
+    it("should take the fixed message away with Siguiente (CL14)", async () => {
+      await renderPaged(20);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Agregar vehículo" }));
+      expect(screen.getByRole("alert")).toHaveTextContent(limitReached);
+      await user.click(next());
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await waitForList();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("should show the 11 without paginator when page 2 arrives as page 1 of 1 (escenario 4, RN6)", async () => {
+      const list = serveVehicleList(createMockVehicleSummaryList(13));
+      serveVehicles([createMockVehicle()]);
+      renderApp(["/"]);
+      await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
+      await waitForList();
+      expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+      list.splice(0, 2);
+      await goNext();
+      expect(mockedService.getMe).toHaveBeenLastCalledWith(2);
+      expect(plates()).toHaveLength(11);
+      expect(screen.queryByText(/^Página/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["page 1", false],
+      ["page 2", true],
+    ])("should have no accessibility violations on %s", async (_page, second) => {
+      const { container } = await renderPaged(20);
+      if (second) await goNext();
       expect(await axe(container)).toHaveNoViolations();
     });
   });
@@ -296,7 +524,7 @@ describe("MyVehiclesPage", () => {
   describe("a vehicle deleted from another device", () => {
     it("should show vehicleDeletedElsewhere above the list after leaving the vehicle", async () => {
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-      mockedService.getVehicle.mockResolvedValue(apiOk(createMockVehicle()));
+      serveVehicles([createMockVehicle()]);
       renderApp(["/", "/vehiculos/42"]);
       await screen.findByRole("heading", { level: 1, name: "AB 123 CD" });
       mockedService.deleteVehicle.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));

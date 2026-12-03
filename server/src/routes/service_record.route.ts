@@ -8,6 +8,8 @@ import {
   ServiceParams,
   ServiceRecordBody,
   ServiceRecordSchema,
+  ServiceSearchBody,
+  VehicleRecordsPageSchema,
 } from "@/schemas/service_record.schema";
 import { VehicleParams } from "@/schemas/vehicle.schema";
 
@@ -32,6 +34,26 @@ export default function serviceRecordRoutes(
       },
     },
     ServiceRecordController.create
+  );
+  app.post<{ Params: Static<typeof VehicleParams>; Body: Static<typeof ServiceSearchBody> }>(
+    "/vehicles/:vehicleId/services/search",
+    {
+      onRequest: [app.requireSession],
+      schema: {
+        params: VehicleParams,
+        body: ServiceSearchBody,
+        response: { [SUCCESS_STATUS.ok]: VehicleRecordsPageSchema },
+      },
+    },
+    ServiceRecordController.search
+  );
+  app.get<{ Params: Static<typeof ServiceParams> }>(
+    "/vehicles/:vehicleId/services/:serviceId",
+    {
+      onRequest: [app.requireSession],
+      schema: { params: ServiceParams, response: { [SUCCESS_STATUS.ok]: ServiceRecordSchema } },
+    },
+    ServiceRecordController.get
   );
   app.put<{ Params: Static<typeof ServiceParams>; Body: Static<typeof ServiceRecordBody> }>(
     "/vehicles/:vehicleId/services/:serviceId",

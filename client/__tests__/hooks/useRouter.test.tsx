@@ -70,6 +70,24 @@ describe("useRouter", () => {
     expect(result.current.location.pathname).toBe("/vehiculos/42");
   });
 
+  it("should keep the page and the year of the address when it goes to the fallback (cambio del 2026-12-02)", () => {
+    const { result } = renderProbe(["/vehiculos/42/services/7/editar?pagina=3&anio=2019"]);
+    act(() => {
+      result.current.router.goBack("/vehiculos/42");
+    });
+    expect(result.current.location.pathname).toBe("/vehiculos/42");
+    expect(result.current.location.search).toBe("?pagina=3&anio=2019");
+  });
+
+  it("should keep the page of Mis vehículos when a window of it goes to the fallback", () => {
+    const { result } = renderProbe(["/vehiculos/nuevo?pagina=2"]);
+    act(() => {
+      result.current.router.goBack();
+    });
+    expect(result.current.location.pathname).toBe("/");
+    expect(result.current.location.search).toBe("?pagina=2");
+  });
+
   it("should go to / with replace using goHome", async () => {
     const { result } = renderProbe(["/", "/x"]);
     act(() => {

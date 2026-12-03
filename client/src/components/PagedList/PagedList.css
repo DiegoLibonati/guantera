@@ -1,0 +1,8 @@
+.paged-list {
+  display: grid;
+  gap: var(--paginator-gap);
+}
+
+.paged-list__content {
+  min-width: 0;
+}

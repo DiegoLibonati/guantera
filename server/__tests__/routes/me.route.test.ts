@@ -26,8 +26,15 @@ afterAll(async () => {
 
 beforeEach(resetDatabase);
 
-const getMe = (cookie?: string): Promise<LightMyRequestResponse> =>
-  app.inject({ method: "GET", url: "/api/me", headers: cookie ? { cookie } : {} });
+const getMe = (cookie?: string, query = ""): Promise<LightMyRequestResponse> =>
+  app.inject({ method: "GET", url: `/api/me${query}`, headers: cookie ? { cookie } : {} });
+
+interface Summary {
+  id: number;
+  plate: string;
+}
+
+const idsOf = (body: { vehicles: Summary[] }): number[] => body.vehicles.map((item) => item.id);
 
 const insertServices = async (
   vehicleId: number,
@@ -58,7 +65,13 @@ describe("GET /api/me", () => {
     const response = await getMe(cookie);
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ email: "ana@mail.com", vehicles: [] });
+    expect(response.json()).toEqual({
+      email: "ana@mail.com",
+      vehicleCount: 0,
+      page: 1,
+      pageCount: 1,
+      vehicles: [],
+    });
   });
 
   it("devuelve los vehículos en el orden en que se agregaron, con su cantidad de services (CA4, RN3)", async () => {
@@ -74,6 +87,9 @@ describe("GET /api/me", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
       email: "ana@mail.com",
+      vehicleCount: 3,
+      page: 1,
+      pageCount: 1,
       vehicles: [
         {
           id: first,
@@ -98,7 +114,13 @@ describe("GET /api/me", () => {
 
     const body = (await getMe(cookie)).json();
 
-    expect(Object.keys(body).toSorted()).toEqual(["email", "vehicles"]);
+    expect(Object.keys(body).toSorted()).toEqual([
+      "email",
+      "page",
+      "pageCount",
+      "vehicleCount",
+      "vehicles",
+    ]);
     expect(Object.keys(body.vehicles[0]).toSorted()).toEqual([
       "id",
       "lastRecord",
@@ -195,12 +217,12 @@ describe("GET /api/me", () => {
     const { vehicles } = (await getMe(cookie)).json();
 
     expect(queries.count()).toBe(2);
-    expect(vehicles).toHaveLength(20);
+    expect(vehicles).toHaveLength(12);
     expect(vehicles.map((item: { recordCount: number }) => item.recordCount)).toEqual(
-      Array.from({ length: 20 }, () => 100)
+      Array.from({ length: 12 }, () => 100)
     );
     expect(vehicles.map((item: { lastRecord: unknown }) => item.lastRecord)).toEqual(
-      Array.from({ length: 20 }, () => ({ date: "2020-04-10", km: 100000 }))
+      Array.from({ length: 12 }, () => ({ date: "2020-04-10", km: 100000 }))
     );
   });
 
@@ -227,6 +249,9 @@ describe("GET /api/me", () => {
 
     expect(anaBody).toEqual({
       email: "ana@mail.com",
+      vehicleCount: 1,
+      page: 1,
+      pageCount: 1,
       vehicles: [
         {
           id: anaVehicle,
@@ -238,6 +263,9 @@ describe("GET /api/me", () => {
     });
     expect(juanBody).toEqual({
       email: "juan@mail.com",
+      vehicleCount: 1,
+      page: 1,
+      pageCount: 1,
       vehicles: [
         {
           id: juanVehicle,
@@ -247,5 +275,182 @@ describe("GET /api/me", () => {
         },
       ],
     });
+  });
+});
+
+describe("GET /api/me?page=N (v5)", () => {
+  it("sin page trae los 12 primeros que se agregaron, con el total y las páginas (CA1)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const ids = await seedVehicles(accountId, 20);
+
+    const response = await getMe(cookie);
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body).toMatchObject({ vehicleCount: 20, page: 1, pageCount: 2 });
+    expect(idsOf(body)).toEqual(ids.slice(0, 12));
+  });
+
+  it("con ?page=2 y 20 vehículos trae los 8 restantes (CA2)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const ids = await seedVehicles(accountId, 20);
+
+    const body = (await getMe(cookie, "?page=2")).json();
+
+    expect(body).toMatchObject({ vehicleCount: 20, page: 2, pageCount: 2 });
+    expect(idsOf(body)).toEqual(ids.slice(12));
+  });
+
+  it("con 12 vehículos hay una sola página (CA3)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const ids = await seedVehicles(accountId, 12);
+
+    const body = (await getMe(cookie)).json();
+
+    expect(body).toMatchObject({ vehicleCount: 12, page: 1, pageCount: 1 });
+    expect(idsOf(body)).toEqual(ids);
+  });
+
+  it("con 13 vehículos hay 2 páginas y la segunda tiene 1 (RN2)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const ids = await seedVehicles(accountId, 13);
+
+    const first = (await getMe(cookie)).json();
+    const second = (await getMe(cookie, "?page=2")).json();
+
+    expect(first).toMatchObject({ vehicleCount: 13, page: 1, pageCount: 2 });
+    expect(idsOf(first)).toEqual(ids.slice(0, 12));
+    expect(second).toMatchObject({ vehicleCount: 13, page: 2, pageCount: 2 });
+    expect(idsOf(second)).toEqual([ids[12]]);
+  });
+
+  it("con 11 vehículos y ?page=2 responde la página 1 con los 11 (RN6)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const ids = await seedVehicles(accountId, 11);
+
+    const body = (await getMe(cookie, "?page=2")).json();
+
+    expect(body).toMatchObject({ vehicleCount: 11, page: 1, pageCount: 1 });
+    expect(idsOf(body)).toEqual(ids);
+  });
+
+  it("con 20 vehículos y ?page=999999 responde la última página (RN6)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const ids = await seedVehicles(accountId, 20);
+
+    const body = (await getMe(cookie, "?page=999999")).json();
+
+    expect(body).toMatchObject({ vehicleCount: 20, page: 2, pageCount: 2 });
+    expect(idsOf(body)).toEqual(ids.slice(12));
+  });
+
+  it("sin vehículos y con ?page=3 responde la página 1 vacía", async () => {
+    const { cookie } = await seedAccountWithSession("ana@mail.com");
+
+    const body = (await getMe(cookie, "?page=3")).json();
+
+    expect(body).toEqual({
+      email: "ana@mail.com",
+      vehicleCount: 0,
+      page: 1,
+      pageCount: 1,
+      vehicles: [],
+    });
+  });
+
+  it("vehicleCount es el contador de la cuenta aunque la página no muestre todos (FR-007)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    await seedVehicles(accountId, 15);
+    const counter = await runSql<{ vehicle_count: number }>(
+      "SELECT vehicle_count FROM accounts WHERE id = $1",
+      [accountId]
+    );
+
+    const body = (await getMe(cookie, "?page=2")).json();
+
+    expect(body.vehicleCount).toBe(counter.rows[0]!.vehicle_count);
+    expect(body.vehicleCount).toBe(15);
+    expect(body.vehicles).toHaveLength(3);
+  });
+
+  it("la página 2 trae solo las claves de la cuenta y de cada vehículo", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    await seedVehicles(accountId, 13);
+
+    const body = (await getMe(cookie, "?page=2")).json();
+
+    expect(Object.keys(body).toSorted()).toEqual([
+      "email",
+      "page",
+      "pageCount",
+      "vehicleCount",
+      "vehicles",
+    ]);
+    expect(Object.keys(body.vehicles[0]).toSorted()).toEqual([
+      "id",
+      "lastRecord",
+      "plate",
+      "recordCount",
+    ]);
+  });
+
+  it.each([
+    "?page=0",
+    "?page=-1",
+    "?page=abc",
+    "?page=1.5",
+    "?page=1234567",
+    "?page=",
+    "?page=01",
+    "?page=1&page=2",
+    "?pagina=1",
+    "?q=aceite",
+    "?page=1&q=aceite",
+  ])("responde 400 invalidPayload con %s", async (query) => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    await seedVehicles(accountId, 13);
+
+    const response = await getMe(cookie, query);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ code: "invalidPayload" });
+  });
+
+  it.each([
+    [0, ""],
+    [12, ""],
+    [13, ""],
+    [20, ""],
+    [0, "?page=2"],
+    [12, "?page=2"],
+    [13, "?page=2"],
+    [20, "?page=2"],
+  ])("hace 2 sentencias con %i vehículos de 100 services y %p", async (count, query) => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    await seedVehicles(accountId, count);
+    await seedServicesInAccount(accountId, 100);
+    const queries = countQueries();
+
+    const response = await getMe(cookie, query);
+
+    expect(response.statusCode).toBe(200);
+    expect(queries.count()).toBe(2);
+  });
+
+  it("la página 2 de una cuenta nunca trae vehículos de otra, aunque tengan la misma patente", async () => {
+    const ana = await seedAccountWithSession("ana@mail.com");
+    const juan = await seedAccountWithSession("juan@mail.com");
+    const juanIds = await seedVehicles(juan.accountId, 20);
+    const anaIds = await seedVehicles(ana.accountId, 14);
+
+    const anaBody = (await getMe(ana.cookie, "?page=2")).json();
+    const juanBody = (await getMe(juan.cookie, "?page=2")).json();
+
+    expect(anaBody).toMatchObject({ vehicleCount: 14, page: 2, pageCount: 2 });
+    expect(idsOf(anaBody)).toEqual(anaIds.slice(12));
+    expect(anaBody.vehicles.map((item: Summary) => item.plate)).toEqual(
+      juanBody.vehicles.slice(0, 2).map((item: Summary) => item.plate)
+    );
+    expect(idsOf(juanBody)).toEqual(juanIds.slice(12));
   });
 });

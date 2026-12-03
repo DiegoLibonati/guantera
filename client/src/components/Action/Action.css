@@ -12,6 +12,9 @@
   text-align: center;
   text-decoration: none;
   overflow-wrap: anywhere;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 8 3 3;
   background-color: transparent;
   border: 0.0625rem solid transparent;
   border-radius: var(--radius-control);
@@ -29,7 +32,7 @@
 .action--primary:has(> .action__icon),
 .action--secondary:has(> .action__icon),
 .action--danger:has(> .action__icon) {
-  padding-left: var(--space-3);
+  padding-left: min(var(--space-3), calc(var(--action-padding-inline) - var(--space-1)));
 }
 
 .action__icon {

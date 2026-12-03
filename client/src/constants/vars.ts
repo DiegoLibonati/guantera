@@ -11,6 +11,13 @@ export const PASSWORD_MAX_GRAPHEMES = 64;
 export const PDF_PRELOAD_FALLBACK_MS = 1_000;
 export const MAX_VEHICLES = 20;
 export const TOAST_DURATION_MS = 3_000;
+export const SEARCH_DEBOUNCE_MS = 300;
+export const SEARCH_QUERY_MAX_CHARS = 500;
+export const PAGE_PARAM = "pagina";
+export const YEAR_PARAM = "anio";
+export const MAX_PAGE = 999_999;
+export const MIN_SEARCH_YEAR = 1900;
+export const MAX_SEARCH_YEAR = 9999;
 
 export const LOGBOOK_PAGE_WIDTH = 419.53;
 export const LOGBOOK_PAGE_HEIGHT = 595.28;

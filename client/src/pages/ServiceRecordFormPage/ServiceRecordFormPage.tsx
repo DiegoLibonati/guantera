@@ -1,5 +1,5 @@
-import { FileQuestion } from "lucide-react";
-import { useRef, useState } from "react";
+import { FileQuestion, WifiOff } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import type { JSX } from "react";
@@ -27,6 +27,7 @@ import { formatCost } from "@/helpers/formatCost";
 import { formatDate } from "@/helpers/formatDate";
 import { getToday } from "@/helpers/getToday";
 import { groupThousands } from "@/helpers/groupThousands";
+import { parseRouteId } from "@/helpers/parseRouteId";
 import { validateServiceRecordForm } from "@/helpers/validateServiceRecordForm";
 
 import { texts } from "@/constants/texts";
@@ -51,20 +52,33 @@ const newFormValues = (): ServiceRecordFormValues => ({
   cost: "",
 });
 
-const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Element => {
-  const { vehicle, addRecord, updateRecord } = useGuanteraContext();
+type RecordLoad =
+  | { status: "new" }
+  | { status: "loading" }
+  | { status: "ready"; record: ServiceRecord }
+  | { status: "notFound" }
+  | { status: "error"; retrying: boolean };
+
+const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Element | null => {
+  const { vehicle, addRecord, updateRecord, getRecord } = useGuanteraContext();
   const { showToast, showAlert, clearAlert } = useNoticeContext();
   const { id, vehicleId } = useParams();
   const vehiclePath = `/vehiculos/${vehicleId ?? ""}`;
   const { goBack } = useRouter();
   const navigate = useNavigate();
-  const [record] = useState(() =>
-    mode === "edit" ? vehicle?.records.find((item) => item.id === Number(id)) : undefined
-  );
+  const recordId = mode === "edit" ? parseRouteId(id) : null;
+  const [load, setLoad] = useState<RecordLoad>(() => {
+    if (mode === "new") return { status: "new" };
+    if (recordId === null) return { status: "notFound" };
+    const found = vehicle?.records.find((item) => item.id === recordId);
+    return found ? { status: "ready", record: found } : { status: "loading" };
+  });
+  const record = load.status === "ready" ? load.record : undefined;
   const [requestId] = useState(() => createRequestId());
   const [values, setValues] = useState<ServiceRecordFormValues>(() =>
     record ? toFormValues(record) : newFormValues()
   );
+  const [attempt, setAttempt] = useState(0);
   const [errors, setErrors] = useState<ServiceRecordFormErrors>({});
   const [saveError, setSaveError] = useState(false);
   const [pending, setPending] = useState(false);
@@ -74,6 +88,30 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
   const workDoneRef = useRef<HTMLTextAreaElement>(null);
   const costRef = useRef<HTMLInputElement>(null);
   const notFoundRef = useRef<HTMLAnchorElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const fetching = load.status === "loading" || (load.status === "error" && load.retrying);
+
+  useEffect(() => {
+    if (recordId === null || !fetching) return;
+    let active = true;
+    void getRecord(recordId).then((result) => {
+      if (!active) return;
+      if (result.ok) {
+        setValues(toFormValues(result.record));
+        setLoad({ status: "ready", record: result.record });
+      } else if (result.reason === "serviceNotFound") {
+        setLoad({ status: "notFound" });
+      } else if (result.reason === "vehicleNotFound") {
+        showAlert("vehicleDeletedElsewhere", "/");
+        void navigate("/", { replace: true });
+      } else if (result.reason === "network") {
+        setLoad({ status: "error", retrying: false });
+      }
+    });
+    return (): void => {
+      active = false;
+    };
+  }, [recordId, fetching, attempt, getRecord, showAlert, navigate]);
 
   const fieldRefs: Record<ServiceRecordFormField, React.RefObject<HTMLElement | null>> = {
     date: dateRef,
@@ -134,7 +172,41 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
   const title = mode === "edit" ? texts.formTitleEdit : texts.formTitleNew;
   const returnFocusIds = mode === "edit" ? [`service-record-${id ?? ""}-edit`] : NEW_RECORD_OPENERS;
 
-  if (mode === "edit" && !record) {
+  if (load.status === "loading") return null;
+
+  if (load.status === "error") {
+    return (
+      <Window
+        title={title}
+        initialFocusRef={retryRef}
+        returnFocusIds={returnFocusIds}
+        onClose={close}
+      >
+        <StateCard
+          icon={WifiOff}
+          title={texts.loadErrorTitle}
+          text={texts.loadErrorText}
+          action={
+            <Action
+              id="record-retry"
+              variant="secondary"
+              buttonRef={retryRef}
+              pending={load.retrying}
+              pendingLabel={texts.loading}
+              onClick={() => {
+                setLoad({ status: "error", retrying: true });
+                setAttempt((current) => current + 1);
+              }}
+            >
+              {texts.retry}
+            </Action>
+          }
+        />
+      </Window>
+    );
+  }
+
+  if (load.status === "notFound") {
     return (
       <Window
         title={title}

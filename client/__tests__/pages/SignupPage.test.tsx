@@ -99,6 +99,17 @@ describe("SignupPage", () => {
     expect(password).toHaveAccessibleDescription("Entre 8 y 64 caracteres.");
   });
 
+  it("should configure the Email as a text field with the email keyboard (research R14)", async () => {
+    await renderPage();
+    const email = screen.getByLabelText("Email");
+    expect(email).toHaveAttribute("type", "text");
+    expect(email).toHaveAttribute("inputmode", "email");
+    expect(email).toHaveAttribute("autocomplete", "username");
+    expect(email).toHaveAttribute("autocapitalize", "none");
+    expect(email).toHaveAttribute("autocorrect", "off");
+    expect(email).toHaveAttribute("spellcheck", "false");
+  });
+
   it("should show the privacy notice after the button and link to the login", async () => {
     await renderPage();
     const button = screen.getByRole("button", { name: "Crear cuenta" });
