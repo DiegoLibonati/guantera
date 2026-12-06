@@ -5,7 +5,7 @@ import CleanupService from "@/services/cleanup.service";
 import { CLEANUP_LOCK_KEY } from "@/constants/vars.constant";
 
 import { countQueries, resetDatabase, runSql } from "@tests/__mocks__/db.mock";
-import { seedAccount, seedSession } from "@tests/__mocks__/session.mock";
+import { seedAccount, seedEmailChange, seedSession } from "@tests/__mocks__/session.mock";
 
 const emails = async (): Promise<string[]> => {
   const result = await runSql<{ email: string }>("SELECT email FROM accounts ORDER BY email");
@@ -75,6 +75,20 @@ describe("CleanupService.run", () => {
     expect(guards.rows.map((row) => row.email_key[0])).toEqual([2, 3]);
     const sends = await runSql<{ email_key: Buffer }>("SELECT email_key FROM email_sends");
     expect(sends.rows.map((row) => row.email_key[0])).toEqual([5]);
+  });
+
+  it("borra los cambios de email vencidos y deja los que no vencieron, con 2 sentencias (R8)", async () => {
+    const ana = await seedAccount({ email: "ana@mail.com" });
+    const beto = await seedAccount({ email: "beto@mail.com" });
+    await seedEmailChange(ana, "ana.perez@mail.com", "-1 minute");
+    await seedEmailChange(beto, "beto.nuevo@mail.com", "1 minute");
+    const queries = countQueries();
+
+    expect(await CleanupService.run()).toBe(true);
+
+    expect(queries.count()).toBe(2);
+    const left = await runSql<{ email: string }>("SELECT email FROM email_changes");
+    expect(left.rows).toEqual([{ email: "beto.nuevo@mail.com" }]);
   });
 
   it("devuelve false y no borra nada si otra conexión tiene el lock", async () => {

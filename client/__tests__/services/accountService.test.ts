@@ -71,4 +71,34 @@ describe("AccountService", () => {
       password: "auto1234",
     });
   });
+
+  it("getProfile should call GET /me/profile and return the result unchanged", async () => {
+    const result = apiOk({ email: "ana@mail.com", pendingEmail: null });
+    mockRequest.mockResolvedValue(result);
+    expect(await AccountService.getProfile()).toBe(result);
+    expect(mockRequest).toHaveBeenCalledWith("GET", "/me/profile");
+  });
+
+  it("requestEmailChange should call POST /me/email-changes with the new email and the password", async () => {
+    await AccountService.requestEmailChange("ana.perez@mail.com", "auto1234");
+    expect(mockRequest).toHaveBeenCalledWith("POST", "/me/email-changes", {
+      email: "ana.perez@mail.com",
+      password: "auto1234",
+    });
+  });
+
+  it("confirmEmailChange should call POST /email-changes/confirmations", async () => {
+    await AccountService.confirmEmailChange("tok");
+    expect(mockRequest).toHaveBeenCalledWith("POST", "/email-changes/confirmations", {
+      token: "tok",
+    });
+  });
+
+  it("changePassword should call PUT /me/password with both passwords", async () => {
+    await AccountService.changePassword("auto1234", "moto5678");
+    expect(mockRequest).toHaveBeenCalledWith("PUT", "/me/password", {
+      password: "auto1234",
+      newPassword: "moto5678",
+    });
+  });
 });

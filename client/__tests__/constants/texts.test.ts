@@ -166,6 +166,42 @@ describe("texts", () => {
     });
   });
 
+  describe("v6 texts", () => {
+    it.each([
+      ["accountMenu", "Menú de la cuenta"],
+      ["myProfile", "Mi perfil"],
+      ["profileTitle", "Mi perfil"],
+      ["emailCardTitle", "Email"],
+      ["passwordCardTitle", "Contraseña"],
+      ["changeEmail", "Cambiar email"],
+      ["changePassword", "Cambiar contraseña"],
+      ["newEmailLabel", "Email nuevo"],
+      ["currentPasswordLabel", "Contraseña actual"],
+      ["emailUnchanged", "Ese ya es tu email."],
+      ["passwordUnchanged", "La contraseña nueva tiene que ser distinta de la actual."],
+      ["passwordChanged", "Contraseña actualizada."],
+      ["emailChangedTitle", "Email actualizado"],
+      ["emailChangeLinkExpired", "Venció o ya se usó. Pedí el cambio de nuevo desde Mi perfil."],
+      ["emailChangeFailedTitle", "No se pudo cambiar el email"],
+      ["emailChangeFailedText", "Ese email ya lo usa otra cuenta."],
+      ["continue", "Continuar"],
+    ] as const)("should have the exact text for %s", (key, expected) => {
+      expect(texts[key]).toBe(expected);
+    });
+
+    it("should build emailChangePending with the requested email", () => {
+      expect(texts.emailChangePending("ana.perez@mail.com")).toBe(
+        "Te enviamos un enlace a ana.perez@mail.com para confirmar el cambio."
+      );
+    });
+
+    it("should build emailChangedText with the new email", () => {
+      expect(texts.emailChangedText("ana.perez@mail.com")).toBe(
+        "Desde ahora entrás con ana.perez@mail.com."
+      );
+    });
+  });
+
   describe("waits", () => {
     it.each([
       ["saving", "Guardando…"],

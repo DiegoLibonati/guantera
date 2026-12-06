@@ -55,7 +55,16 @@ export interface ServiceSearch {
   year: number | null;
 }
 
-export type EmailKind = "confirm" | "reset";
+export interface Profile {
+  email: string;
+  pendingEmail: string | null;
+}
+
+export interface PendingEmail {
+  pendingEmail: string;
+}
+
+export type EmailKind = "confirm" | "reset" | "email_change";
 
 export interface PendingReset {
   email: string;
@@ -81,13 +90,16 @@ export type ActivityEvent =
   | "account_deleted"
   | "password_reset"
   | "email_failed"
-  | "error";
+  | "error"
+  | "email_change_requested"
+  | "email_changed"
+  | "password_changed";
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
 export type FieldCode = (typeof FIELD_CODES)[keyof typeof FIELD_CODES];
 
-export type FieldErrors = Partial<Record<"email" | "password", FieldCode>>;
+export type FieldErrors = Partial<Record<"email" | "password" | "newPassword", FieldCode>>;
 
 export type FieldResult<T> = { ok: true; value: T } | { ok: false; code: FieldCode };
 

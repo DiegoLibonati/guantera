@@ -3,6 +3,8 @@ import type { Queryable } from "@/types/db";
 
 import Db from "@/configs/db.config";
 
+import { EMAIL_SEND_LIMIT_SQL } from "@/constants/vars.constant";
+
 const EmailSendDAO = {
   reserve: async (
     emailKey: Buffer,
@@ -11,10 +13,7 @@ const EmailSendDAO = {
   ): Promise<string | null> => {
     const result = await executor.query<{ reserved_at: string }>(
       `INSERT INTO email_sends AS e (email_key, kind, sent_at) VALUES ($1, $2, ARRAY[now()])
-      ON CONFLICT (email_key, kind) DO UPDATE SET
-        sent_at = array_append(ARRAY(SELECT t FROM unnest(e.sent_at) t WHERE t > now() - interval '60 minutes'), now())
-      WHERE NOT EXISTS (SELECT 1 FROM unnest(e.sent_at) t WHERE t > now() - interval '1 minute')
-        AND (SELECT count(*) FROM unnest(e.sent_at) t WHERE t > now() - interval '60 minutes') < 5
+      ${EMAIL_SEND_LIMIT_SQL}
       RETURNING now()::text AS reserved_at`,
       [emailKey, kind]
     );

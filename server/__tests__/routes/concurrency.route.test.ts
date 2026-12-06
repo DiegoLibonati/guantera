@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import pg from "pg";
 
 import type { LightMyRequestResponse } from "fastify";
 import type { GuanteraApp } from "@/types/server";
@@ -10,6 +11,7 @@ import PasswordService from "@/services/password.service";
 import { resetDatabase, runSql } from "@tests/__mocks__/db.mock";
 import { send } from "@tests/__mocks__/inject.mock";
 import {
+  seedEmailChange,
   readVehicleCount,
   seedAccount,
   seedServices,
@@ -475,5 +477,120 @@ describe("varios vehículos desde dos dispositivos (RN5)", () => {
       const left = await runSql("SELECT 1 FROM vehicles WHERE account_id = $1", [accountId]);
       expect(left.rows).toEqual([]);
     }
+  });
+});
+
+describe("la cuenta desde dos dispositivos (v6)", () => {
+  const confirmEmailChange = (token: string): Promise<LightMyRequestResponse> =>
+    send(app, "POST", "/api/email-changes/confirmations", undefined, { token });
+
+  const emailOf = async (accountId: string): Promise<string> => {
+    const result = await runSql<{ email: string }>("SELECT email FROM accounts WHERE id = $1", [
+      accountId,
+    ]);
+    return result.rows[0]!.email;
+  };
+
+  const waitForLockWait = async (tries = 100): Promise<void> => {
+    const result = await runSql<{ waiting: number }>(
+      "SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event = 'transactionid'"
+    );
+    if (result.rows[0]!.waiting > 0 || tries === 0) return;
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    await waitForLockWait(tries - 1);
+  };
+
+  const countEvents = async (event: string): Promise<number> => {
+    const result = await runSql<{ count: number }>(
+      "SELECT count(*)::int AS count FROM activity_log WHERE event = $1",
+      [event]
+    );
+    return result.rows[0]!.count;
+  };
+
+  it("dos contraseñas nuevas a la vez: gana una, la otra sesión se cierra y queda la del 204 (CL28)", async () => {
+    const passwordHash = await PasswordService.hash("auto1234");
+    const accountId = await seedAccount({ email: "ana@mail.com", passwordHash });
+    const phone = sessionCookie(await seedSession(accountId));
+    const computer = sessionCookie(await seedSession(accountId));
+
+    const [fromPhone, fromComputer] = await Promise.all([
+      send(app, "PUT", "/api/me/password", phone, {
+        password: "auto1234",
+        newPassword: "moto5678",
+      }),
+      send(app, "PUT", "/api/me/password", computer, {
+        password: "auto1234",
+        newPassword: "bici5678",
+      }),
+    ]);
+
+    const codes = [fromPhone.statusCode, fromComputer.statusCode].toSorted();
+    expect(codes).toEqual([204, 401]);
+    const loser = fromPhone.statusCode === 401 ? fromPhone : fromComputer;
+    expect(loser.json()).toEqual({ code: "sessionClosed" });
+    const winner = fromPhone.statusCode === 204 ? "moto5678" : "bici5678";
+    const loserPassword = winner === "moto5678" ? "bici5678" : "moto5678";
+    const login = (password: string): Promise<LightMyRequestResponse> =>
+      send(app, "POST", "/api/sessions", undefined, { email: "ana@mail.com", password });
+    expect((await login(loserPassword)).statusCode).toBe(401);
+    expect((await login(winner)).statusCode).toBe(200);
+    const winnerCookie = fromPhone.statusCode === 204 ? phone : computer;
+    const loserCookie = winnerCookie === phone ? computer : phone;
+    expect((await send(app, "GET", "/api/me", winnerCookie)).statusCode).toBe(200);
+    expect((await send(app, "GET", "/api/me", loserCookie)).statusCode).toBe(401);
+    expect(await countEvents("password_changed")).toBe(1);
+  });
+
+  it("dos cuentas que abren a la vez el enlace del mismo email: una se lo queda y la otra recibe 409 (CA19)", async () => {
+    const beto = await seedAccount({ email: "beto@mail.com" });
+    const carla = await seedAccount({ email: "carla@mail.com" });
+    const betoToken = await seedEmailChange(beto, "nuevo@mail.com");
+    const carlaToken = await seedEmailChange(carla, "nuevo@mail.com");
+
+    const responses = await Promise.all([
+      confirmEmailChange(betoToken),
+      confirmEmailChange(carlaToken),
+    ]);
+
+    expect(responses.map((response) => response.statusCode).toSorted()).toEqual([200, 409]);
+    const loser = responses.find((response) => response.statusCode === 409)!;
+    expect(loser.json()).toEqual({ code: "emailTaken" });
+    const owners = await runSql<{ id: string }>(
+      "SELECT id FROM accounts WHERE email = 'nuevo@mail.com'"
+    );
+    expect(owners.rows).toHaveLength(1);
+    const pending = await runSql("SELECT 1 FROM email_changes");
+    expect(pending.rows).toEqual([]);
+    expect(await countEvents("email_changed")).toBe(1);
+    const betoWon = responses[0].statusCode === 200;
+    expect(await emailOf(beto)).toBe(betoWon ? "nuevo@mail.com" : "beto@mail.com");
+    expect(await emailOf(carla)).toBe(betoWon ? "carla@mail.com" : "nuevo@mail.com");
+  });
+
+  it("si otra cuenta confirma el email mientras la confirmación espera, responde 409 y anula el pedido (CA19)", async () => {
+    const carla = await seedAccount({ email: "carla@mail.com" });
+    const dario = await seedAccount({ email: "dario@mail.com" });
+    const carlaToken = await seedEmailChange(carla, "nuevo@mail.com");
+    const other = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await other.connect();
+    await other.query("BEGIN");
+    await other.query("UPDATE accounts SET email = 'nuevo@mail.com' WHERE id = $1", [dario]);
+
+    const waiting = confirmEmailChange(carlaToken);
+    await waitForLockWait();
+    await other.query("COMMIT");
+    await other.end();
+    const response = await waiting;
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ code: "emailTaken" });
+    expect(await emailOf(carla)).toBe("carla@mail.com");
+    expect(await emailOf(dario)).toBe("nuevo@mail.com");
+    const pending = await runSql("SELECT 1 FROM email_changes");
+    expect(pending.rows).toEqual([]);
+    expect(await countEvents("email_changed")).toBe(0);
   });
 });

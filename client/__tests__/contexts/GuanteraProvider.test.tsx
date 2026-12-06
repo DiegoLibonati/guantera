@@ -3,12 +3,19 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import type { JSX } from "react";
 import type { RenderResult } from "@testing-library/react";
 import type { ApiResult } from "@/types/api";
-import type { Me, ServiceRecord, ServiceRecordData, VehicleRecordsPage } from "@/types/app";
+import type {
+  Me,
+  Profile,
+  ServiceRecord,
+  ServiceRecordData,
+  VehicleRecordsPage,
+} from "@/types/app";
 import type { GuanteraContext } from "@/types/contexts";
 
 import { GuanteraProvider } from "@/contexts/GuanteraContext/GuanteraProvider";
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 
+import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
 import {
@@ -26,8 +33,10 @@ import {
 } from "@tests/__mocks__/vehicle.mock";
 
 jest.mock("@/services/vehicleService");
+jest.mock("@/services/accountService");
 
 const mockedService = jest.mocked(VehicleService);
+const mockedAccounts = jest.mocked(AccountService);
 
 let context: GuanteraContext | null = null;
 
@@ -1354,6 +1363,156 @@ describe("GuanteraProvider", () => {
         reason: "vehicleNotFound",
       });
       expect(mockedService.searchRecords).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("profile", () => {
+    const PROFILE: Profile = { email: "ana@mail.com", pendingEmail: "ana.perez@mail.com" };
+
+    const pendingProfile = (): ReturnType<typeof deferred<ApiResult<Profile>>> => {
+      const pending = deferred<ApiResult<Profile>>();
+      mockedAccounts.getProfile.mockReturnValueOnce(pending.promise);
+      return pending;
+    };
+
+    it("should start with no pending email", async () => {
+      await renderSignedIn();
+      expect(getContext().pendingEmail).toBeNull();
+    });
+
+    it("should ask getProfile once, keep the email and the pending email and return ok", async () => {
+      await renderSignedIn();
+      mockedAccounts.getProfile.mockResolvedValueOnce(apiOk(PROFILE));
+
+      expect(await run((ctx) => ctx.enterProfile())).toEqual({ ok: true });
+
+      expect(mockedAccounts.getProfile).toHaveBeenCalledTimes(1);
+      expect(getContext().email).toBe("ana@mail.com");
+      expect(getContext().pendingEmail).toBe("ana.perez@mail.com");
+    });
+
+    it("should close the open vehicle, like enterMyVehicles", async () => {
+      await renderOpened();
+      mockedAccounts.getProfile.mockResolvedValueOnce(apiOk(PROFILE));
+
+      await run((ctx) => ctx.enterProfile());
+
+      expect(getContext().vehicle).toBeNull();
+    });
+
+    it("should keep only the newest of two answers (R9)", async () => {
+      await renderSignedIn();
+      const first = pendingProfile();
+      const second = pendingProfile();
+      const firstEntry = start((ctx) => ctx.enterProfile());
+      const secondEntry = start((ctx) => ctx.enterProfile());
+
+      expect(
+        await finish(secondEntry, () => {
+          second.resolve(apiOk({ email: "ana@mail.com", pendingEmail: null }));
+        })
+      ).toEqual({ ok: true });
+      expect(
+        await finish(firstEntry, () => {
+          first.resolve(apiOk(PROFILE));
+        })
+      ).toEqual({ ok: true });
+
+      expect(getContext().pendingEmail).toBeNull();
+    });
+
+    it("should not let an old answer overwrite the notice of setPendingEmail", async () => {
+      await renderSignedIn();
+      const pending = pendingProfile();
+      const entering = start((ctx) => ctx.enterProfile());
+
+      act(() => {
+        getContext().setPendingEmail("ana.p@mail.com");
+      });
+
+      expect(
+        await finish(entering, () => {
+          pending.resolve(apiOk({ email: "ana@mail.com", pendingEmail: null }));
+        })
+      ).toEqual({ ok: true });
+      expect(getContext().pendingEmail).toBe("ana.p@mail.com");
+    });
+
+    it("should return network without changing the email nor the pending email", async () => {
+      await renderSignedIn();
+      act(() => {
+        getContext().setPendingEmail("ana.perez@mail.com");
+      });
+      mockedAccounts.getProfile.mockResolvedValueOnce(apiNetworkError());
+
+      expect(await run((ctx) => ctx.enterProfile())).toEqual({ ok: false, reason: "network" });
+
+      expect(getContext().status).toBe("signedIn");
+      expect(getContext().email).toBe("ana@mail.com");
+      expect(getContext().pendingEmail).toBe("ana.perez@mail.com");
+    });
+
+    it("should end the session with the notice on 401 sessionClosed", async () => {
+      await renderSignedIn();
+      mockedAccounts.getProfile.mockResolvedValueOnce(apiHttpError(401, { code: "sessionClosed" }));
+
+      expect(await run((ctx) => ctx.enterProfile())).toEqual({
+        ok: false,
+        reason: "sessionClosed",
+      });
+
+      expect(getContext().status).toBe("signedOut");
+      expect(getContext().signOutNotice).toBe("sessionClosed");
+    });
+
+    it("should put the pending email back to null on endSession", async () => {
+      await renderSignedIn();
+      act(() => {
+        getContext().setPendingEmail("ana.perez@mail.com");
+      });
+
+      act(() => {
+        getContext().endSession(null);
+      });
+
+      expect(getContext().pendingEmail).toBeNull();
+    });
+
+    it("should put the pending email back to null on reload", async () => {
+      await renderSignedIn();
+      act(() => {
+        getContext().setPendingEmail("ana.perez@mail.com");
+      });
+      mockedService.getMe.mockResolvedValueOnce(apiOk(createMockMe()));
+
+      await run((ctx) => ctx.reload());
+
+      expect(getContext().pendingEmail).toBeNull();
+    });
+
+    it("should discard an answer that arrives after reload", async () => {
+      await renderSignedIn();
+      const pending = pendingProfile();
+      const entering = start((ctx) => ctx.enterProfile());
+      mockedService.getMe.mockResolvedValueOnce(apiOk(createMockMe()));
+      await run((ctx) => ctx.reload());
+
+      await finish(entering, () => {
+        pending.resolve(apiOk(PROFILE));
+      });
+
+      expect(getContext().pendingEmail).toBeNull();
+    });
+
+    it("should take the new email when it changed on the server (CL15)", async () => {
+      await renderSignedIn();
+      mockedAccounts.getProfile.mockResolvedValueOnce(
+        apiOk({ email: "ana.perez@mail.com", pendingEmail: null })
+      );
+
+      await run((ctx) => ctx.enterProfile());
+
+      expect(getContext().email).toBe("ana.perez@mail.com");
     });
   });
 

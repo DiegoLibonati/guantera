@@ -79,3 +79,25 @@ export const seedServices = async (vehicleId: number, count: number): Promise<vo
     [vehicleId, count]
   );
 };
+
+export const seedEmailChange = async (
+  accountId: string,
+  email: string,
+  expiresIn = "24 hours"
+): Promise<string> => {
+  const { token, hash } = tokenHelper.createToken();
+  await runSql(
+    "INSERT INTO email_changes (account_id, email, token_hash, expires_at) VALUES ($1, $2, $3, now() + $4::interval)",
+    [accountId, email, hash, expiresIn]
+  );
+  return token;
+};
+
+export const seedResetLink = async (accountId: string): Promise<string> => {
+  const { token, hash } = tokenHelper.createToken();
+  await runSql(
+    "UPDATE accounts SET link_purpose = 'reset', link_token_hash = $2, link_expires_at = now() + interval '1 hour' WHERE id = $1",
+    [accountId, hash]
+  );
+  return token;
+};

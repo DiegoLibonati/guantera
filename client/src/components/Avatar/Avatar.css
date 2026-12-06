@@ -1,0 +1,22 @@
+.avatar {
+  display: block;
+  flex: none;
+}
+
+.avatar--header {
+  width: var(--avatar-size-header);
+  height: var(--avatar-size-header);
+}
+
+.avatar--profile {
+  width: var(--avatar-size-profile);
+  height: var(--avatar-size-profile);
+}
+
+.avatar__circle {
+  fill: var(--color-line);
+}
+
+.avatar__silhouette {
+  fill: var(--color-ink-muted);
+}

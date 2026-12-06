@@ -24,6 +24,8 @@ const CleanupDAO = {
       ), e AS (
         DELETE FROM email_sends
         WHERE NOT EXISTS (SELECT 1 FROM unnest(sent_at) t WHERE t > now() - interval '60 minutes')
+      ), c AS (
+        DELETE FROM email_changes WHERE expires_at < now()
       )
       SELECT 1`
     );

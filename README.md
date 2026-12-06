@@ -99,8 +99,10 @@ Lo ve solo quien administra Guantera, desde el servidor:
 
 ```bash
 docker compose -f prod.docker-compose.yml exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-  -c "SELECT at, event, email, ip FROM activity_log WHERE email = 'ana@mail.com' ORDER BY at DESC LIMIT 50"
+  -c "SELECT at, event, email, new_email, ip FROM activity_log WHERE email = 'ana@mail.com' ORDER BY at DESC LIMIT 50"
 ```
+
+Desde v6 se registran también `email_change_requested` (cambio de email pedido), `email_changed` (email cambiado) y `password_changed` (contraseña cambiada). La columna `new_email` tiene el email pedido, y solo la llevan "cambio de email pedido" y "email cambiado"; en los otros eventos está vacía. Para ver todo lo de una cuenta que cambió de email, buscá también `new_email = 'ana@mail.com'`.
 
 Las entradas se borran solas a los 30 días.
 
@@ -111,6 +113,8 @@ En Uptime Kuma, en otro servidor: un monitor HTTP de `https://<dominio>/api/heal
 ### Prueba de carga
 
 En el entorno de prueba, armado igual que producción:
+
+El server de la prueba tiene que mandar los emails a un SMTP de prueba, como Mailpit, y nunca a casillas reales: cada dueño pide un cambio de email en cada vuelta, a `cambio-NNNN@guantera.test`.
 
 1. Crear las 1.000 cuentas de prueba, desde `server/` y con las variables de entorno de esa base:
 
@@ -126,12 +130,15 @@ En el entorno de prueba, armado igual que producción:
    docker run --rm -i -e BASE_URL=https://<dominio> -e LOAD_PASSWORD=<contraseña> grafana/k6 run - < server/load/load-test.js
    ```
 
-   Son 1.000 dueños durante 10 minutos, con 30 segundos entre acciones. Los umbrales:
+   Son 1.000 dueños durante 10 minutos, con 30 segundos entre acciones. Al final de cada vuelta, cada dueño entra a "Mi perfil" (`profile`), pide un cambio de email (`emailChange`) y cambia la contraseña (`passwordChange`). Por eso usa dos contraseñas, `LOAD_PASSWORD` y la misma con `-2` al final, que se alternan en cada vuelta. Si la prueba se corta a mitad de una vuelta, alguna cuenta puede quedar con la otra contraseña: antes de volver a correrla, corré otra vez `npm run load:seed`.
+
+   Los umbrales:
 
    - p95 menor a 1 segundo para iniciar sesión, ver "Mis vehículos" y su página 2 (`listPage`), abrir un vehículo, ver la página 1 del vehículo de 1.000 services (`vehiclePage`), pasar a la página siguiente (`nextPage`), buscar (`search`), filtrar por año (`year`), y agregar y eliminar un vehículo;
    - p95 menor a 1 segundo para cargar, editar y eliminar un service, tanto el pedido solo como el pedido más la página al día que se pide después (`write_with_page`);
+   - p95 menor a 1 segundo para ver "Mi perfil" (`profile`), pedir el cambio de email (`emailChange`) y cambiar la contraseña (`passwordChange`);
    - p95 menor a 3 segundos para la libreta;
-   - ningún pedido fallido y todos los chequeos bien, incluido que nadie reciba datos de otra cuenta y que ninguna página traiga services de otro vehículo.
+   - ningún pedido fallido y todos los chequeos bien, incluido que nadie reciba datos de otra cuenta, que ninguna página traiga services de otro vehículo y que "Mi perfil" traiga el email del dueño.
 
    Si algún umbral no se cumple, k6 termina con error. Guardá el resumen como evidencia.
 

@@ -120,7 +120,7 @@ Orden (research R3). Cada paso que falla corta los siguientes:
 
 ### `EmailChangeDAO.request`
 
-Parámetros: `$1` clave del email de la sesión, `$2` clave del email nuevo, `$3` id de la cuenta, `$4` email nuevo, `$5` hash del token, `$6` email de la sesión, `$7` IP.
+Parámetros: `$1` clave del email de la sesión, `$2` clave del email nuevo, `$3` id de la cuenta, `$4` email nuevo, `$5` hash del token, `$6` email de la sesión, `$7` IP, `$8` tipo de envío (`EMAIL_CHANGE_KIND`).
 
 ```sql
 WITH g AS (
@@ -129,40 +129,49 @@ WITH g AS (
   SELECT EXISTS (SELECT 1 FROM accounts WHERE email = $4 AND confirmed_at IS NOT NULL) AS taken
 ), r AS (
   INSERT INTO email_sends AS e (email_key, kind, sent_at)
-  SELECT $2, 'email_change', ARRAY[now()] FROM t WHERE NOT t.taken
-  ON CONFLICT (email_key, kind) DO UPDATE SET
-    sent_at = array_append(ARRAY(SELECT x FROM unnest(e.sent_at) x WHERE x > now() - interval '60 minutes'), now())
-  WHERE NOT EXISTS (SELECT 1 FROM unnest(e.sent_at) x WHERE x > now() - interval '1 minute')
-    AND (SELECT count(*) FROM unnest(e.sent_at) x WHERE x > now() - interval '60 minutes') < 5
+  SELECT $2::bytea, $8::text, ARRAY[now()] FROM t WHERE NOT t.taken
+  ${EMAIL_SEND_LIMIT_SQL}
   RETURNING now()::text AS reserved_at
 ), c AS (
   INSERT INTO email_changes (account_id, email, token_hash, expires_at)
-  SELECT $3, $4, $5, now() + interval '24 hours' FROM r
+  SELECT $3::uuid, $4::text, $5::bytea, now() + interval '24 hours' FROM r
   ON CONFLICT (account_id) DO UPDATE SET
     email = EXCLUDED.email, token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at
 ), l AS (
   INSERT INTO activity_log (event, email, new_email, ip)
-  SELECT 'email_change_requested', $6, $4, $7::inet FROM r
+  SELECT 'email_change_requested', $6::text, $4::text, $7::inet FROM r
 )
 SELECT t.taken, (SELECT reserved_at FROM r) AS reserved_at FROM t
 ```
 
+`EMAIL_SEND_LIMIT_SQL` (`server/src/constants/vars.constant.ts`) es la regla del límite de RN12 de v2, escrita una sola vez:
+
+```sql
+ON CONFLICT (email_key, kind) DO UPDATE SET
+  sent_at = array_append(ARRAY(SELECT x FROM unnest(e.sent_at) x WHERE x > now() - interval '60 minutes'), now())
+WHERE NOT EXISTS (SELECT 1 FROM unnest(e.sent_at) x WHERE x > now() - interval '1 minute')
+  AND (SELECT count(*) FROM unnest(e.sent_at) x WHERE x > now() - interval '60 minutes') < 5
+```
+
 - `g` no depende de nada: la contraseña correcta deja el contador en 0 siempre (RN4).
 - `taken` → `emailTaken`. `reserved_at` vacío → `emailRateLimited`. Si no, `reserved_at` va al paso 5.
-- La regla del límite (`r`) es la de `EmailSendDAO.reserve`, que se comparte como fragmento de SQL, igual que `RESERVE_ATTEMPT`.
+- La regla del límite (`r`) es la de `EmailSendDAO.reserve`: las dos sentencias interpolan `EMAIL_SEND_LIMIT_SQL`, un dato fijo, nunca un valor del dueño. El `unnest` usa el alias `x` porque esta sentencia ya tiene un CTE `t`. El tipo llega como parámetro (`$8`), como `kind` en `EmailSendDAO.reserve`.
+- Los parámetros de los `INSERT … SELECT` llevan su tipo (`::bytea`, `::uuid`, `::text`), porque ahí PostgreSQL no lo toma de la columna.
 - Un `23503` en `c` (la cuenta se eliminó en el medio) → `401 sessionClosed` con `dbErrorHelper.isForeignKeyViolation`.
 
 ### `EmailChangeDAO.cancelAfterFailure`
+
+Parámetros: `$1` id de la cuenta, `$2` hash del token, `$3` clave del email nuevo, `$4` momento de la reserva, `$5` email nuevo, `$6` IP, `$7` tipo de envío (`EMAIL_CHANGE_KIND`).
 
 ```sql
 WITH c AS (
   DELETE FROM email_changes WHERE account_id = $1 AND token_hash = $2
 ), u AS (
   UPDATE email_sends SET sent_at = array_remove(sent_at, $4::timestamptz)
-  WHERE email_key = $3 AND kind = 'email_change' AND cardinality(sent_at) > 1
+  WHERE email_key = $3 AND kind = $7 AND cardinality(sent_at) > 1
 ), d AS (
   DELETE FROM email_sends
-  WHERE email_key = $3 AND kind = 'email_change' AND cardinality(sent_at) = 1 AND sent_at[1] = $4::timestamptz
+  WHERE email_key = $3 AND kind = $7 AND cardinality(sent_at) = 1 AND sent_at[1] = $4::timestamptz
 )
 INSERT INTO activity_log (event, email, ip) VALUES ('email_failed', $5, $6)
 ```
@@ -214,7 +223,7 @@ SELECT c.email, t.taken FROM c, t
 
 | Paso | Qué hace                                                                                         | Si falla                                                             | Sentencias |
 | ---- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
-| 1    | `validateCurrentPassword(password)`, `validateNewPassword(newPassword)` y, si las dos tienen valor, que sean distintas (NFC) | `400 invalidFields` con `password` (`passwordRequired`) y `newPassword` (`passwordRequired`, `passwordTooShort`, `passwordTooLong`, `passwordUnchanged`) | 0 |
+| 1    | `validateCurrentPassword(password)`; si las dos tienen valor y son iguales en NFC, `passwordUnchanged` en `newPassword` (también si la nueva es corta o larga); si no, `validateNewPassword(newPassword)` | `400 invalidFields` con `password` (`passwordRequired`) y `newPassword` (`passwordRequired`, `passwordTooShort`, `passwordTooLong`, `passwordUnchanged`) | 0 |
 | 2    | `reserveForAccount`                                                                              | `429 tooManyAttempts` o `401 sessionClosed`                          | 1          |
 | 3    | `PasswordService.verify`                                                                         | `login_failed` o `login_locked` y `403 wrongPassword`                | +1         |
 | 4    | `PasswordService.hash(newPassword)` y `AccountDAO.changePassword` (abajo)                        | No escribió: `401 sessionClosed` (CL28)                              | 1          |
@@ -222,7 +231,7 @@ SELECT c.email, t.taken FROM c, t
 
 ### `AccountDAO.changePassword`
 
-Parámetros: `$1` id de la cuenta, `$2` hash nuevo, `$3` hash que se verificó, `$4` hash del token de la sesión de este pedido, `$5` clave del email de la sesión, `$6` IP.
+Parámetros: `$1` id de la cuenta, `$2` hash nuevo, `$3` hash que se verificó, `$4` hash del token de la sesión de este pedido (`tokenHelper.hashToken(request.sessionToken)`, el token que guarda el plugin de sesión; `SessionAccount` no cambia), `$5` clave del email de la sesión, `$6` IP.
 
 ```sql
 WITH a AS (
@@ -251,7 +260,7 @@ SELECT count(*)::int AS changed FROM a
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `AccountDAO.applyPasswordReset`    | Suma `c AS (DELETE FROM email_changes WHERE account_id IN (SELECT id FROM a))` (CL13)                    |
 | `LoginGuardDAO.reserveForDeletion` | Pasa a llamarse `reserveForAccount`: la usan "Eliminar tu cuenta", "Cambiar email" y "Cambiar contraseña" |
-| `EmailSendDAO.reserve`             | Su regla del límite pasa a un fragmento compartido con `EmailChangeDAO.request`. `EmailKind` suma `email_change` |
+| `EmailSendDAO.reserve`             | Su regla del límite pasa a `EMAIL_SEND_LIMIT_SQL`, compartida con `EmailChangeDAO.request` (el `unnest` con el alias `x`). `EmailKind` suma `email_change` |
 | `CleanupDAO.deleteExpired`         | Suma `DELETE FROM email_changes WHERE expires_at < now()` (research R8)                                    |
 | `AccountDAO.deleteWithLog`         | Sin cambios: la cascada borra el pedido                                                                    |
 | `SessionDAO.touch`                 | Sin cambios: lee el email actual de la cuenta en cada pedido, así una sesión ve el email nuevo enseguida   |
@@ -303,9 +312,9 @@ Cada ventana guarda lo escrito, el error de cada campo, el mensaje de al lado de
 | Helper                                               | Devuelve                                                                                                        |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `validateEmailChange(email, password, currentEmail)` | `{ ok: true, value: { email, password } }` normalizados, o los errores de `email` (`emailRequired`, `emailInvalid`, `emailUnchanged`) y `password` (`passwordRequired`) |
-| `validatePasswordChange(password, newPassword)`      | `{ ok: true, value: { password, newPassword } }` en NFC, o los errores de `password` (`passwordRequired`) y `newPassword` (`passwordRequired`, `passwordTooShort`, `passwordTooLong`, `passwordUnchanged`) |
+| `validatePasswordChange(password, newPassword)`      | `{ ok: true, value: { password, newPassword } }` en NFC, o los errores de `password` (`passwordRequired`) y `newPassword` (`passwordRequired`, `passwordTooShort`, `passwordTooLong`, `passwordUnchanged`). `passwordUnchanged` va primero: si las dos tienen valor y son iguales en NFC, es ese error aunque la nueva sea corta o larga |
 
-Los dos usan `validateEmail` y `validatePassword` de v2, y tienen los mismos casos de prueba que el server.
+Los dos usan `validateEmail` y `validatePassword` de v2, devuelven los errores con `EmailChangeErrors` y `PasswordChangeErrors` (`client/src/types/app.ts`), y tienen los mismos casos de prueba que el server.
 
 ### Menú de la cuenta
 

@@ -14,6 +14,7 @@ import { validatePassword } from "@/helpers/validatePassword";
 import AccountService from "@/services/accountService";
 
 import { texts } from "@/constants/texts";
+import { PROFILE_PATH } from "@/constants/vars";
 
 import "@/pages/DeleteAccountPage/DeleteAccountPage.css";
 
@@ -35,7 +36,7 @@ const DeleteAccountPage = (): JSX.Element => {
 
   const close = (): void => {
     if (pendingRef.current) return;
-    goBack("/");
+    goBack(PROFILE_PATH);
   };
 
   const showError = (next: PasswordError): void => {

@@ -25,6 +25,30 @@ describe("AuthCard", () => {
     expect(screen.getByText("Contenido")).toBeInTheDocument();
   });
 
+  it("should not draw its h1 without a title, and should still draw the content", () => {
+    render(
+      <AuthCard>
+        <h1>Título de adentro</h1>
+        <p>Contenido</p>
+      </AuthCard>
+    );
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Título de adentro" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Contenido")).toBeInTheDocument();
+    expect(document.querySelector(".auth-card__title")).toBeNull();
+  });
+
+  it("should have no accessibility violations without a title", async () => {
+    const { container } = render(
+      <AuthCard>
+        <h1>Título de adentro</h1>
+      </AuthCard>
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it("should forward headingRef to the h1", () => {
     const ref = { current: null as HTMLHeadingElement | null };
     render(

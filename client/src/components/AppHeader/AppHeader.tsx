@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import type { JSX } from "react";
 
-import Action from "@/components/Action/Action";
+import AccountMenu from "@/components/AccountMenu/AccountMenu";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 
@@ -15,18 +15,15 @@ import "@/components/AppHeader/AppHeader.css";
 
 const AppHeader = (): JSX.Element => {
   const { status, email, endSession } = useGuanteraContext();
-  const [pending, setPending] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const pendingRef = useRef(false);
 
   const handleLogout = async (): Promise<void> => {
     if (pendingRef.current) return;
     pendingRef.current = true;
-    setPending(true);
     setSaveError(false);
     const result = await AccountService.logout();
     pendingRef.current = false;
-    setPending(false);
     if (result.ok) endSession(null);
     else setSaveError(true);
   };
@@ -39,17 +36,12 @@ const AppHeader = (): JSX.Element => {
         </Link>
         {status === "signedIn" ? (
           <div className="app-header__session">
-            <p className="app-header__email">{email}</p>
-            <Action
-              id="logout"
-              variant="text"
-              ariaDisabled={pending}
-              onClick={() => {
+            <AccountMenu
+              email={email ?? ""}
+              onLogout={() => {
                 void handleLogout();
               }}
-            >
-              {texts.logout}
-            </Action>
+            />
           </div>
         ) : null}
       </div>

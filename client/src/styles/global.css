@@ -44,6 +44,14 @@
   --paginator-row-gap: var(--space-2);
   --action-padding-inline: calc(var(--space-3) + var(--space-1));
   --full-width-action-padding-inline: var(--space-2);
+  --avatar-size-header: 2rem;
+  --avatar-size-profile: 6rem;
+  --account-button-padding: var(--space-2);
+  --account-button-gap: var(--space-1);
+  --account-menu-width: 15rem;
+  --account-menu-offset: var(--space-1);
+  --account-menu-shadow: 0 0.5rem 1.5rem rgb(17 20 24 / 12%);
+  --profile-identity-gap: var(--space-3);
 
   --radius-control: 0.5rem;
   --radius-card: 0.75rem;

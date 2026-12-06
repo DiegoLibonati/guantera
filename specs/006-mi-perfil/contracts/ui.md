@@ -10,9 +10,10 @@ Variables nuevas por uso en `client/src/styles/global.css`. No cambian en los co
 
 | Variable                      | Valor                                       | Uso                                                                    |
 | ----------------------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
-| `--avatar-size-header`        | `2.5rem`                                    | Foto del botón de la cuenta: 40 px (RN1)                               |
+| `--avatar-size-header`        | `2rem`                                      | Foto del botón de la cuenta: 32 px (RN1, aclaración del 2026-12-06)    |
 | `--avatar-size-profile`       | `6rem`                                      | Foto de "Mi perfil": 96 px (RN1)                                       |
-| `--account-button-padding`    | `var(--space-1)`                            | Relleno a los costados del botón y distancia de la foto a la flecha: 4 px (RN2) |
+| `--account-button-padding`    | `var(--space-2)`                            | Relleno a los costados del botón: 8 px (RN2, aclaración del 2026-12-06) |
+| `--account-button-gap`        | `var(--space-1)`                            | Distancia de la foto a la flecha: 4 px (RN2)                           |
 | `--account-menu-width`        | `15rem`                                     | Ancho del menú: 240 px (RN3)                                           |
 | `--account-menu-offset`       | `var(--space-1)`                            | Distancia del botón al menú: 4 px (RN3)                                |
 | `--account-menu-shadow`       | `0 0.5rem 1.5rem rgb(17 20 24 / 12%)`       | La sombra del menú, #111418 al 12 %. Es la única sombra de Guantera (RN3) |
@@ -28,7 +29,7 @@ Los colores son los de RN1 de v4, sin ninguno nuevo:
 | Fondo del botón al pasar el mouse o presionar | `--color-accent-strong` (#082C6E)                               |
 | Fondo, borde y línea del menú               | `--color-surface`, `--color-line`                                 |
 | Email del menú                              | `--color-ink-muted`, 14 px (`--font-size-sm`)                     |
-| Opciones del menú                           | `--color-ink`, 16 px; al pasar el mouse o con el foco, fondo `--color-secondary-hover` (#EDEEF1) |
+| Opciones del menú                           | `--color-ink`, 16 px; al pasar el mouse o con el foco del teclado, fondo `--color-secondary-hover` (#EDEEF1) |
 
 **Subrayado** (criterio de v5, con el cambio de la spec): el botón de la cuenta y las opciones del menú no se subrayan nunca; al pasar el mouse cambian de fondo. "Cerrar sesión" deja de estar en el encabezado, así que sus reglas de `AppHeader.css` se borran. "← Mis vehículos" de "Mi perfil" sigue con `BackLink`. "Eliminar cuenta" sigue como `.action--dangerText`, sin subrayado.
 
@@ -36,7 +37,7 @@ Los colores son los de RN1 de v4, sin ninguno nuevo:
 
 ### `Avatar` (nuevo)
 
-`components/Avatar/`. Prop: `size` (`"header"` o `"profile"`). Dibuja un `<svg aria-hidden="true" focusable="false">` en línea, propio de Guantera: un círculo relleno con `--color-line` y la silueta de cabeza y hombros con `--color-ink-muted`, recortada por el círculo (RN1). Mide `--avatar-size-header` o `--avatar-size-profile`. No tiene texto ni `title`: es decorativa.
+`components/Avatar/`. Prop: `size` (`"header"` o `"profile"`). Dibuja un `<svg aria-hidden="true" focusable="false">` en línea, propio de Guantera: un círculo relleno con `--color-line` y la silueta de cabeza y hombros con `--color-ink-muted`, recortada por el círculo (RN1). Mide `--avatar-size-header` o `--avatar-size-profile`. No tiene texto ni `title`: es decorativa. El `id` del `clipPath` sale de `useId()`, porque con "Mi perfil" abierta hay dos fotos en la pantalla y no pueden repetir un `id` (research R12).
 
 ### `AccountMenu` (nuevo)
 
@@ -62,7 +63,7 @@ Los colores son los de RN1 de v4, sin ninguno nuevo:
 
 **Botón** (RN2):
 
-- `min-height: var(--control-height)` (48 px con pantalla táctil, 44 con mouse), relleno `--account-button-padding` a los costados, foto centrada a lo alto y la flecha a `--account-button-padding` de la foto, en blanco. La flecha es `ChevronDown` de `lucide-react` con el tamaño de la del filtro por año.
+- `min-height: var(--control-height)` (48 px con pantalla táctil, 44 con mouse), relleno `--account-button-padding` a los costados, foto centrada a lo alto y la flecha a `--account-button-gap` de la foto, en blanco. La flecha es `ChevronDown` de `lucide-react` con el tamaño de la del filtro por año.
 - Esquinas `--radius-control`, sin fondo. `:hover` y `:active`: fondo `--color-accent-strong`, con la transición de `--duration`. Nunca subrayado.
 - Con el menú abierto (`aria-expanded="true"`), la foto lleva un anillo blanco de 2 px (`box-shadow: 0 0 0 0.125rem var(--color-surface)`).
 - El foco usa el anillo blanco del encabezado (`.app-header :focus-visible`).
@@ -74,7 +75,7 @@ Los colores son los de RN1 de v4, sin ninguno nuevo:
 - Fondo `--color-surface`, borde de 1 px `--color-line`, `--radius-card` (12 px), `--account-menu-shadow` y `overflow: hidden`.
 - **Email**: `--font-size-sm`, `--color-ink-muted`, relleno `--space-3`, en un renglón con `text-overflow: ellipsis` (`white-space: nowrap`, `overflow: hidden`, `overflow-wrap: normal`). El lector lo lee entero (CA8). No se puede tocar.
 - **Línea**: `border-top` de 1 px `--color-line` en la lista.
-- **Opciones**: a todo el ancho, `min-height: var(--control-height)`, relleno `--space-3` a los costados, texto a la izquierda, `--color-ink`, 16 px, sin subrayado y sin íconos. `:hover` y `:focus`: fondo `--color-secondary-hover`. `:focus-visible`: además, el anillo azul de Guantera por dentro (`outline-offset` negativo, `outline-color: var(--color-accent)`), porque el encabezado lo pone blanco (research R10).
+- **Opciones**: a todo el ancho, `min-height: var(--control-height)`, relleno `--space-3` a los costados, texto a la izquierda, `--color-ink`, 16 px, sin subrayado y sin íconos. `:hover` y `:focus-visible`: fondo `--color-secondary-hover`. No `:focus`: abierto con un clic o un toque, el foco va a "Mi perfil" sin pintarla (aclaración del 2026-12-06). `:focus-visible`: además, el anillo azul de Guantera por dentro (`outline-offset` negativo, `outline-color: var(--color-accent)`), porque el encabezado lo pone blanco (research R10).
 - **Transición** (RN11 de v4, CL29): `opacity` con `--duration`; entrada con `@starting-style { opacity: 0 }` y salida con `transition-behavior: allow-discrete` sobre `display`. Con `prefers-reduced-motion`, `--duration` es 0.
 
 **Comportamiento** (`useAccountMenu`, research R10 y R11):
@@ -200,7 +201,7 @@ Todas son `Window` (FR-005 de v4): a pantalla completa en el celular y centradas
      | `409 emailTaken`                            | `emailTaken` en "Email nuevo", con el foco ahí                                                  |
      | `429 tooManyAttempts` / `emailRateLimited`  | El texto al lado de los botones (`window__alert`, `role="alert"`)                               |
      | `401`                                       | `endSession`: "Iniciá sesión", con "Tu sesión se cerró…" si fue `sessionClosed` (CL20)          |
-     | Sin conexión o `5xx` (`emailUnavailable`)   | `saveError` al lado de los botones (CL8, CL30)                                                  |
+     | Sin conexión o `5xx` (`emailUnavailable`)   | `saveError` al lado de los botones (CL8, CL30). Además, `enterProfile()` sin esperarlo: con el SMTP caído el server ya borró el pedido anterior y el aviso de la tarjeta desaparece; sin conexión queda como estaba (research R13) |
 
   Lo escrito no se borra con ningún error.
 

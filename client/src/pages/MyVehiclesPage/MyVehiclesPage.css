@@ -19,12 +19,6 @@
   gap: var(--card-gap);
 }
 
-.my-vehicles-page__footer {
-  margin-top: calc(var(--footer-gap) - var(--section-gap));
-  padding-top: var(--footer-gap);
-  border-top: 0.0625rem solid var(--color-line);
-}
-
 @media (min-width: 40em) {
   .my-vehicles-page__header {
     display: flex;

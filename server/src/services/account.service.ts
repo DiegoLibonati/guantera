@@ -29,6 +29,11 @@ interface ConfirmedSession {
   sessionToken: string;
 }
 
+interface VerifiedAccount {
+  emailKey: Buffer;
+  passwordHash: string;
+}
+
 const deliverConfirmation = async (
   email: string,
   token: string,
@@ -121,11 +126,31 @@ const AccountService = {
     if (!password.ok) {
       return { ok: false, code: ERROR_CODES.invalidFields, fields: { password: password.code } };
     }
+    const verified = await AccountService.verifyPassword(account, password.value, ip);
+    if (!verified.ok) return verified;
+    try {
+      await TombstoneService.write(account.id);
+    } catch {
+      return { ok: false, code: ERROR_CODES.unavailable };
+    }
+    await AccountDAO.deleteWithLog({
+      accountId: account.id,
+      emailKey: verified.value.emailKey,
+      ip,
+    });
+    return { ok: true, value: null };
+  },
+
+  verifyPassword: async (
+    account: SessionAccount,
+    password: string,
+    ip: string | null
+  ): Promise<Result<VerifiedAccount>> => {
     const emailKey = emailKeyHelper.compute(account.email, env.EMAIL_KEY_SECRET);
-    const reservation = await LoginGuardDAO.reserveForDeletion(emailKey, account.id);
+    const reservation = await LoginGuardDAO.reserveForAccount(emailKey, account.id);
     if (reservation === null) return { ok: false, code: ERROR_CODES.tooManyAttempts };
     if (reservation.passwordHash === null) return { ok: false, code: ERROR_CODES.sessionClosed };
-    const correct = await PasswordService.verify(reservation.passwordHash, password.value);
+    const correct = await PasswordService.verify(reservation.passwordHash, password);
     if (!correct) {
       await ActivityLogDAO.insert(
         reservation.attempt === MAX_FAILED_ATTEMPTS ? "login_locked" : "login_failed",
@@ -134,13 +159,7 @@ const AccountService = {
       );
       return { ok: false, code: ERROR_CODES.wrongPassword };
     }
-    try {
-      await TombstoneService.write(account.id);
-    } catch {
-      return { ok: false, code: ERROR_CODES.unavailable };
-    }
-    await AccountDAO.deleteWithLog({ accountId: account.id, emailKey, ip });
-    return { ok: true, value: null };
+    return { ok: true, value: { emailKey, passwordHash: reservation.passwordHash } };
   },
 };
 

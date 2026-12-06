@@ -12,7 +12,13 @@ import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
-import { apiNetworkError, apiOk, createMockMe, deferred } from "@tests/__mocks__/vehicle.mock";
+import {
+  apiHttpError,
+  apiNetworkError,
+  apiOk,
+  createMockMe,
+  deferred,
+} from "@tests/__mocks__/vehicle.mock";
 
 jest.mock("@/services/vehicleService");
 jest.mock("@/services/accountService");
@@ -23,13 +29,13 @@ const mockedAccounts = jest.mocked(AccountService);
 const renderHeader = async (): Promise<RenderResult> => {
   mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
   const result = renderWithProvider(<AppHeader />);
-  await screen.findByText("ana@mail.com");
+  await screen.findByRole("button", { name: "Menú de la cuenta" });
   return result;
 };
 
-const logout = async (): Promise<void> => {
-  const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+const logout = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+  await user.click(screen.getByRole("button", { name: "Menú de la cuenta" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Cerrar sesión" }));
 };
 
 describe("AppHeader", () => {
@@ -40,37 +46,44 @@ describe("AppHeader", () => {
     expect(screen.getByRole("banner")).toContainElement(brand);
   });
 
-  it("should show the email of the account, without Entraste como", async () => {
+  it("should show the account button instead of the email and Cerrar sesión (CA1)", async () => {
     await renderHeader();
-    expect(screen.getByText("ana@mail.com")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Menú de la cuenta" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    expect(screen.getByText("ana@mail.com")).not.toBeVisible();
+    expect(screen.queryByRole("button", { name: "Cerrar sesión" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Entraste como/)).not.toBeInTheDocument();
   });
 
-  it("should have Cerrar sesión as a text button", async () => {
-    await renderHeader();
-    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toHaveClass("action--text");
-  });
-
-  it("should close the session without asking with 204", async () => {
+  it("should close the session from the menu without asking with 204 (FR-003)", async () => {
     mockedAccounts.logout.mockResolvedValue(apiOk(null, 204));
     await renderHeader();
-    await logout();
+    const user = userEvent.setup();
+
+    await logout(user);
+
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "Cerrar sesión" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Menú de la cuenta" })).not.toBeInTheDocument();
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByText("ana@mail.com")).not.toBeInTheDocument();
     expect(mockedAccounts.logout).toHaveBeenCalledTimes(1);
   });
 
-  it("should keep its text with aria-disabled while waiting and ignore another tap", async () => {
+  it("should call logout once with two taps on Cerrar sesión while waiting", async () => {
     const pending = deferred<ApiResult<null>>();
     mockedAccounts.logout.mockReturnValue(pending.promise);
     await renderHeader();
-    await logout();
-    const button = screen.getByRole("button", { name: "Cerrar sesión" });
-    expect(button).toHaveAttribute("aria-disabled", "true");
-    await logout();
+    const user = userEvent.setup();
+
+    await logout(user);
+    await waitFor(() => {
+      expect(mockedAccounts.logout).toHaveBeenCalledTimes(1);
+    });
+    await logout(user);
+
     expect(mockedAccounts.logout).toHaveBeenCalledTimes(1);
     await act(async () => {
       pending.resolve(apiNetworkError());
@@ -78,14 +91,18 @@ describe("AppHeader", () => {
     });
   });
 
-  it("should show saveError below the bar without connection and keep the session", async () => {
+  it("should close the menu, show saveError below the bar and keep the session without connection (CL27)", async () => {
     mockedAccounts.logout.mockResolvedValue(apiNetworkError());
     const { container } = await renderHeader();
-    await logout();
+    const user = userEvent.setup();
+
+    await logout(user);
+
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("No se pudo guardar. Revisá tu conexión e intentá de nuevo.");
     expect(container.querySelector(".app-header__bar")).not.toContainElement(alert);
-    expect(screen.getByText("ana@mail.com")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Menú de la cuenta" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -94,12 +111,30 @@ describe("AppHeader", () => {
     mockedService.getMe.mockReturnValue(pending.promise);
     renderWithProvider(<AppHeader />);
     expect(screen.getByRole("link", { name: "Guantera" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cerrar sesión" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Menú de la cuenta" })).not.toBeInTheDocument();
     expect(screen.queryByText("ana@mail.com")).not.toBeInTheDocument();
   });
 
-  it("should have no accessibility violations", async () => {
+  it("should not show the account button without a session", async () => {
+    mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
+    renderWithProvider(<AppHeader />);
+    await waitFor(() => {
+      expect(mockedService.getMe).toHaveBeenCalled();
+    });
+    expect(await screen.findByRole("link", { name: "Guantera" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Menú de la cuenta" })).not.toBeInTheDocument();
+  });
+
+  it("should have no accessibility violations with the menu closed", async () => {
     const { container } = await renderHeader();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("should have no accessibility violations with the menu open", async () => {
+    const { container } = await renderHeader();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Menú de la cuenta" }));
+    await screen.findByRole("menu");
     expect(await axe(container)).toHaveNoViolations();
   });
 });

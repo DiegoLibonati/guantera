@@ -40,6 +40,7 @@ describe("Migrator.migrate", () => {
         "0002_email_sends_kind.sql",
         "0003_varios_vehiculos.sql",
         "0004_listas_paginadas.sql",
+        "0005_mi_perfil.sql",
       ])
     );
   });
@@ -229,7 +230,7 @@ describe("Migrator.migrate", () => {
     expect(result.rows.map((row) => row.column_name)).toEqual(["email_key", "kind"]);
   });
 
-  it("crea las 8 tablas", async () => {
+  it("crea las 9 tablas", async () => {
     const result = await runSql<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
     );
@@ -237,6 +238,7 @@ describe("Migrator.migrate", () => {
     expect(result.rows.map((row) => row.table_name).toSorted()).toEqual([
       "accounts",
       "activity_log",
+      "email_changes",
       "email_sends",
       "login_guards",
       "schema_migrations",
@@ -244,6 +246,182 @@ describe("Migrator.migrate", () => {
       "sessions",
       "vehicles",
     ]);
+  });
+
+  it("registra 0005 una sola vez aunque el runner vuelva a correr", async () => {
+    await Migrator.migrate();
+
+    const result = await runSql<{ count: number }>(
+      "SELECT count(*)::int AS count FROM schema_migrations WHERE name = '0005_mi_perfil.sql'"
+    );
+    expect(result.rows).toEqual([{ count: 1 }]);
+  });
+
+  it("pasa una base de v5 a 0005 con email_changes, el tipo email_change y new_email, sin tocar lo de antes (FR-015, R1, R7)", async () => {
+    const migrations = await Promise.all(
+      [
+        "0001_init.sql",
+        "0002_email_sends_kind.sql",
+        "0003_varios_vehiculos.sql",
+        "0004_listas_paginadas.sql",
+        "0005_mi_perfil.sql",
+      ].map(readMigration)
+    );
+    const describeTables = async (tx: Queryable): Promise<unknown> => {
+      const columns = await tx.query(
+        "SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema = 'migracion_v5' AND table_name IN ('accounts', 'vehicles', 'services') ORDER BY table_name, ordinal_position"
+      );
+      const constraints = await tx.query(
+        "SELECT conrelid::regclass::text AS table_name, conname, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid IN ('migracion_v5.accounts'::regclass, 'migracion_v5.vehicles'::regclass, 'migracion_v5.services'::regclass) ORDER BY 1, 2"
+      );
+      return { columns: columns.rows, constraints: constraints.rows };
+    };
+    const key = (byte: number): Buffer => Buffer.alloc(32, byte);
+
+    await Db.transaction(async (tx) => {
+      await tx.query("CREATE SCHEMA migracion_v5");
+      await tx.query("SET LOCAL search_path TO migracion_v5");
+      await tx.query(migrations.slice(0, 4).join("\n"));
+      const account = await tx.query<{ id: string }>(
+        "INSERT INTO accounts (email, password_hash, confirmed_at) VALUES ('ana@mail.com', 'x', now()) RETURNING id"
+      );
+      const ana = account.rows[0]!.id;
+      const vehicle = await tx.query<{ id: number }>(
+        "WITH a AS (UPDATE accounts SET vehicle_count = vehicle_count + 1 WHERE id = $1 RETURNING id) INSERT INTO vehicles (account_id, plate, request_id) SELECT id, 'AB 123 CD', gen_random_uuid() FROM a RETURNING id",
+        [ana]
+      );
+      await tx.query(
+        "INSERT INTO services (vehicle_id, request_id, date, km, work_done) SELECT $1, gen_random_uuid(), DATE '2020-01-01' + i, i * 1000, 'Service ' || i FROM generate_series(1, 3) AS i",
+        [vehicle.rows[0]!.id]
+      );
+      await tx.query(
+        "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'confirm', ARRAY[now()]), ($2, 'reset', ARRAY[now()])",
+        [key(1), key(2)]
+      );
+      await tx.query(
+        "INSERT INTO activity_log (event, email) VALUES ('account_created', 'ana@mail.com'), ('login_succeeded', 'ana@mail.com')"
+      );
+      const sendsBefore = await tx.query(
+        "SELECT email_key, kind, sent_at FROM email_sends ORDER BY kind"
+      );
+      const before = await describeTables(tx);
+
+      await tx.query(migrations[4]!);
+
+      expect(await describeTables(tx)).toEqual(before);
+      const counter = await tx.query("SELECT vehicle_count FROM accounts WHERE id = $1", [ana]);
+      expect(counter.rows).toEqual([{ vehicle_count: 1 }]);
+      const columns = await tx.query(
+        "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'migracion_v5' AND table_name = 'email_changes' ORDER BY ordinal_position"
+      );
+      expect(columns.rows).toEqual([
+        { column_name: "account_id", data_type: "uuid", is_nullable: "NO" },
+        { column_name: "email", data_type: "text", is_nullable: "NO" },
+        { column_name: "token_hash", data_type: "bytea", is_nullable: "NO" },
+        { column_name: "expires_at", data_type: "timestamp with time zone", is_nullable: "NO" },
+      ]);
+      const constraints = await tx.query<{ definition: string }>(
+        "SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid = 'migracion_v5.email_changes'::regclass AND contype <> 'n' ORDER BY 1"
+      );
+      expect(constraints.rows.map((row) => row.definition).toSorted()).toEqual(
+        [
+          "CHECK ((char_length(email) <= 254))",
+          "CHECK ((octet_length(token_hash) = 32))",
+          "FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE",
+          "PRIMARY KEY (account_id)",
+          "UNIQUE (token_hash)",
+        ].toSorted()
+      );
+      const index = await tx.query(
+        "SELECT indexdef FROM pg_indexes WHERE schemaname = 'migracion_v5' AND indexname = 'email_changes_expires_at_idx'"
+      );
+      expect(index.rows).toEqual([
+        {
+          indexdef:
+            "CREATE INDEX email_changes_expires_at_idx ON migracion_v5.email_changes USING btree (expires_at)",
+        },
+      ]);
+
+      await tx.query(
+        "INSERT INTO email_changes (account_id, email, token_hash, expires_at) VALUES ($1, 'ana.perez@mail.com', $2, now() + interval '24 hours')",
+        [ana, key(3)]
+      );
+      await expectSqlError(
+        tx,
+        "INSERT INTO email_changes (account_id, email, token_hash, expires_at) VALUES ($1, 'otro@mail.com', $2, now())",
+        [ana, key(4)],
+        "23505"
+      );
+
+      await tx.query(
+        "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'email_change', ARRAY[now()])",
+        [key(5)]
+      );
+      await tx.query(
+        "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'confirm', ARRAY[now()]), ($1, 'reset', ARRAY[now()])",
+        [key(6)]
+      );
+      await expectSqlError(
+        tx,
+        "INSERT INTO email_sends (email_key, kind, sent_at) VALUES ($1, 'otro', ARRAY[now()])",
+        [key(7)],
+        "23514"
+      );
+      const sendsAfter = await tx.query(
+        "SELECT email_key, kind, sent_at FROM email_sends WHERE email_key IN ($1, $2) ORDER BY kind",
+        [key(1), key(2)]
+      );
+      expect(sendsAfter.rows).toEqual(sendsBefore.rows);
+
+      const log = await tx.query("SELECT event, new_email FROM activity_log ORDER BY id");
+      expect(log.rows).toEqual([
+        { event: "account_created", new_email: null },
+        { event: "login_succeeded", new_email: null },
+      ]);
+      await tx.query(
+        "INSERT INTO activity_log (event, email, new_email) VALUES ('email_change_requested', 'ana@mail.com', 'ana.perez@mail.com'), ('email_changed', 'ana@mail.com', 'ana.perez@mail.com'), ('password_changed', 'ana@mail.com', NULL)"
+      );
+      await expectSqlError(
+        tx,
+        "INSERT INTO activity_log (event, email, new_email) VALUES ('email_changed', 'ana@mail.com', NULL)",
+        [],
+        "23514"
+      );
+      await expectSqlError(
+        tx,
+        "INSERT INTO activity_log (event, email, new_email) VALUES ('email_change_requested', 'ana@mail.com', NULL)",
+        [],
+        "23514"
+      );
+      await expectSqlError(
+        tx,
+        "INSERT INTO activity_log (event, email, new_email) VALUES ('login_failed', 'ana@mail.com', 'ana.perez@mail.com')",
+        [],
+        "23514"
+      );
+      await expectSqlError(
+        tx,
+        "INSERT INTO activity_log (event, email, new_email) VALUES ('password_changed', 'ana@mail.com', 'ana.perez@mail.com')",
+        [],
+        "23514"
+      );
+      await expectSqlError(
+        tx,
+        "INSERT INTO activity_log (event, email) VALUES ('email_eliminado', 'ana@mail.com')",
+        [],
+        "23514"
+      );
+
+      await tx.query("DELETE FROM accounts WHERE id = $1", [ana]);
+      const changes = await tx.query("SELECT 1 FROM email_changes");
+      expect(changes.rows).toEqual([]);
+      return { commit: false, value: undefined };
+    });
+
+    const leftover = await runSql(
+      "SELECT 1 FROM information_schema.schemata WHERE schema_name = 'migracion_v5'"
+    );
+    expect(leftover.rows).toEqual([]);
   });
 
   it("si una migración falla, no queda aplicada ninguna de las pendientes", async () => {

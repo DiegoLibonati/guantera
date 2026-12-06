@@ -25,11 +25,13 @@ import type { ListStatus, SessionStatus } from "@/types/states";
 
 import { GuanteraContext } from "@/contexts/GuanteraContext/GuanteraContext";
 
+import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
 interface SessionState {
   status: SessionStatus;
   email: string | null;
+  pendingEmail: string | null;
   vehicleList: VehicleList;
   vehicle: VehicleRecordsPage | null;
   recordsQuery: string;
@@ -61,6 +63,7 @@ const toVehicleList = ({ vehicleCount, page, pageCount, vehicles }: Me): Vehicle
 const INITIAL_STATE: SessionState = {
   status: "loading",
   email: null,
+  pendingEmail: null,
   vehicleList: EMPTY_LIST,
   ...NO_VEHICLE,
   signOutNotice: null,
@@ -98,6 +101,7 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
   const freshListRef = useRef(false);
   const recordsRequestRef = useRef(0);
   const listRequestRef = useRef(0);
+  const profileRequestRef = useRef(0);
   const lastViewRef = useRef<RecordsView>(FIRST_VIEW);
 
   const update = useCallback((change: StateChange): void => {
@@ -110,9 +114,11 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
       freshListRef.current = false;
       recordsRequestRef.current += 1;
       listRequestRef.current += 1;
+      profileRequestRef.current += 1;
       update(() => ({
         status: "signedOut",
         email: null,
+        pendingEmail: null,
         vehicleList: EMPTY_LIST,
         ...NO_VEHICLE,
         signOutNotice: notice,
@@ -124,6 +130,7 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
   const reload = useCallback(async (): Promise<void> => {
     recordsRequestRef.current += 1;
     listRequestRef.current += 1;
+    profileRequestRef.current += 1;
     update((current) => ({ ...current, status: "loading" }));
     const result = await VehicleService.getMe();
     if (result.ok) {
@@ -131,6 +138,7 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
       update(() => ({
         status: "signedIn",
         email: result.data.email,
+        pendingEmail: null,
         vehicleList: toVehicleList(result.data),
         ...NO_VEHICLE,
         signOutNotice: null,
@@ -214,6 +222,33 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
       return applyList(request, await VehicleService.getMe(page));
     },
     [applyList]
+  );
+
+  const enterProfile = useCallback(async (): Promise<ListResult> => {
+    recordsRequestRef.current += 1;
+    profileRequestRef.current += 1;
+    const request = profileRequestRef.current;
+    if (stateRef.current.vehicle !== null) update((current) => ({ ...current, ...NO_VEHICLE }));
+    const result = await AccountService.getProfile();
+    if (request !== profileRequestRef.current) return OK;
+    if (result.ok) {
+      update((current) => ({
+        ...current,
+        email: result.data.email,
+        pendingEmail: result.data.pendingEmail,
+      }));
+      return OK;
+    }
+    const reason = fail(result);
+    return { ok: false, reason: reason === "sessionClosed" ? "sessionClosed" : "network" };
+  }, [fail, update]);
+
+  const setPendingEmail = useCallback(
+    (email: string | null): void => {
+      profileRequestRef.current += 1;
+      update((current) => ({ ...current, pendingEmail: email }));
+    },
+    [update]
   );
 
   const discardFreshList = useCallback((): void => {
@@ -380,6 +415,7 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
       value={{
         status: state.status,
         email: state.email,
+        pendingEmail: state.pendingEmail,
         vehicleList: state.vehicleList,
         vehicle: state.vehicle,
         recordsQuery: state.recordsQuery,
@@ -390,6 +426,8 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
         enterMyVehicles,
         showVehiclesPage,
         discardFreshList,
+        enterProfile,
+        setPendingEmail,
         openVehicle,
         changeRecordsPage,
         searchRecords,

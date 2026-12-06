@@ -12,7 +12,12 @@ import { emailKeyHelper } from "@/helpers/email_key.helper";
 import { env } from "@/configs/env.config";
 
 import { countQueries, resetDatabase, runSql } from "@tests/__mocks__/db.mock";
-import { seedAccount, seedSession, sessionCookie } from "@tests/__mocks__/session.mock";
+import {
+  seedAccount,
+  seedEmailChange,
+  seedSession,
+  sessionCookie,
+} from "@tests/__mocks__/session.mock";
 
 let app: GuanteraApp;
 let passwordHash: string;
@@ -287,5 +292,60 @@ describe("POST /api/password-resets", () => {
 
     expect((await reset(lastToken(), "auto1234")).statusCode).toBe(204);
     expect((await login("auto1234")).statusCode).toBe(200);
+  });
+});
+
+describe("la recuperación y el cambio de email (R6)", () => {
+  const anaId = async (): Promise<string> =>
+    (await runSql<{ id: string }>("SELECT id FROM accounts WHERE email = 'ana@mail.com'")).rows[0]!
+      .id;
+
+  const pendingEmails = async (): Promise<string[]> => {
+    const result = await runSql<{ email: string }>("SELECT email FROM email_changes");
+    return result.rows.map((row) => row.email);
+  };
+
+  const confirmChange = (token: string): Promise<LightMyRequestResponse> =>
+    post("/api/email-changes/confirmations", { token });
+
+  beforeEach(async () => {
+    await seedAccount({ email: "ana@mail.com", passwordHash });
+  });
+
+  it("crear una contraseña con el enlace borra el cambio de email pendiente, en 2 sentencias (CL13)", async () => {
+    const changeToken = await seedEmailChange(await anaId(), "ana.perez@mail.com");
+    await requestLink("ana@mail.com");
+    const queries = countQueries();
+
+    const response = await reset(lastToken(), "nueva1234");
+
+    expect(queries.count()).toBe(2);
+    expect(response.statusCode).toBe(204);
+    expect(await pendingEmails()).toEqual([]);
+    expect((await confirmChange(changeToken)).statusCode).toBe(410);
+  });
+
+  it("pedir un enlace de recuperación no toca el cambio pendiente", async () => {
+    await seedEmailChange(await anaId(), "ana.perez@mail.com");
+
+    await requestLink("ana@mail.com");
+
+    expect(await pendingEmails()).toEqual(["ana.perez@mail.com"]);
+  });
+
+  it("pedir un cambio de email no anula el enlace de recuperación", async () => {
+    const accountId = await anaId();
+    const cookie = sessionCookie(await seedSession(accountId));
+    await requestLink("ana@mail.com");
+    jest.spyOn(MailService, "sendEmailChangeEmail").mockResolvedValue(undefined);
+
+    const change = await post(
+      "/api/me/email-changes",
+      { email: "ana.perez@mail.com", password: "auto1234" },
+      cookie
+    );
+
+    expect(change.statusCode).toBe(202);
+    expect((await check(lastToken())).statusCode).toBe(204);
   });
 });

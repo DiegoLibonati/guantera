@@ -68,11 +68,6 @@ const MyVehiclesPage = (): JSX.Element => {
     void navigate(`/vehiculos/nuevo${search}`);
   };
 
-  const handleDeleteAccount = (): void => {
-    clearAlert();
-    void navigate(`/eliminar-cuenta${search}`);
-  };
-
   const loadPage = (page: number): void => {
     pageRequestRef.current += 1;
     const request = pageRequestRef.current;
@@ -177,11 +172,6 @@ const MyVehiclesPage = (): JSX.Element => {
           />
         ) : null}
       </PagedList>
-      <div className="my-vehicles-page__footer">
-        <Action id="delete-account" variant="dangerText" onClick={handleDeleteAccount}>
-          {texts.deleteAccount}
-        </Action>
-      </div>
       <Outlet key={pathname} />
     </main>
   );

@@ -50,6 +50,13 @@ Preguntas hechas antes de redactar la spec, a pedido del dueño.
 - Q: (durante `/speckit-analyze`) Si en "Contraseña nueva" se escribe lo mismo que en "Contraseña actual" y además es corta o larga, ¿qué error aparece? → A: "La contraseña nueva tiene que ser distinta de la actual.", como dice CL18: se compara primero con lo escrito, y las reglas de RN2 de v2 se miran solo si son distintas. Queda en RN5 y CL18.
 - Q: (durante `/speckit-analyze`) Si el email de un pedido nuevo no se pudo mandar y había un cambio pendiente de antes, ¿cuándo desaparece su aviso de "Mi perfil"? → A: En ese momento, con la ventana todavía abierta. Sin conexión, el aviso sigue, porque no se sabe si el pedido llegó, hasta que se vuelve a abrir "Mi perfil". Queda en RN4 y CL30.
 
+### Session 2026-12-06
+
+Después de implementarla, al probarla el dueño.
+
+- Q: Al abrir el menú con un clic, "Mi perfil" aparece con el fondo #EDEEF1 antes de pasar el mouse, porque el menú le pasa el foco (RN3). ¿Es lo que se quiere? → A: No, es un error. El fondo aparece al pasar el mouse o con el foco del teclado, que es el que muestra el anillo azul. Abierto con un clic o un toque, ninguna opción cambia de fondo hasta pasar el mouse. El foco sigue yendo a "Mi perfil", así que el lector de pantalla y las flechas no cambian.
+- Q: Al pasar el mouse por el botón de la cuenta, el fondo #082C6E queda pegado a la foto: el botón mide 44 px de alto con mouse y la foto 40, así que solo hay 2 px arriba y abajo, y 4 a los costados. ¿Se achica la foto? → A: Sí. En el encabezado mide 32 px, con 8 px de relleno a los costados, y la flecha sigue a 4 px. El botón mide lo mismo (72 px de ancho y el alto de los controles), así que el encabezado no se mueve, y quedan 6 px arriba y abajo con mouse y 8 con pantalla táctil. En "Mi perfil" sigue de 96 px.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### Contexto y usuarios
@@ -317,7 +324,7 @@ Todo lo de v1 a v5 se mantiene igual, salvo lo de esta tabla.
 
 - Es un círculo #DCDDE1 con la silueta de una persona (cabeza y hombros) en #5C6370 (aclaración del 2026-12-05). Es un dibujo propio de Guantera, no una foto.
 - Es la misma para todas las cuentas y no se puede cambiar.
-- Mide 40 px en el encabezado y 96 px en "Mi perfil". Como todo, crece con la letra del navegador (RN2 de v4).
+- Mide 32 px en el encabezado (aclaración del 2026-12-06) y 96 px en "Mi perfil". Como todo, crece con la letra del navegador (RN2 de v4).
 - Es decorativa: el lector de pantalla no la lee. En el encabezado anuncia el botón (RN2), y en "Mi perfil", el email que va al lado.
 - Contraste, como pide WCAG para un dibujo (3 a 1):
   - La silueta sobre el círculo da 4,4 a 1, y sobre el fondo de la pantalla, 5,4 a 1.
@@ -325,8 +332,8 @@ Todo lo de v1 a v5 se mantiene igual, salvo lo de esta tabla.
 
 #### RN2. Botón de la cuenta
 
-- Muestra la foto genérica de 40 px y, 4 px a su derecha, la flecha hacia abajo del filtro por año (RN5 de v4), en blanco (aclaración del 2026-12-05).
-- Mide 48 px de alto con pantalla táctil y 44 con mouse, como los demás botones (RN5 de v4), con la foto centrada a lo alto y 4 px de relleno a los costados. Va a la derecha del encabezado, sobre el borde derecho del contenido en la computadora (RN3 de v4).
+- Muestra la foto genérica de 32 px y, 4 px a su derecha, la flecha hacia abajo del filtro por año (RN5 de v4), en blanco (aclaración del 2026-12-05).
+- Mide 48 px de alto con pantalla táctil y 44 con mouse, como los demás botones (RN5 de v4), con la foto centrada a lo alto y 8 px de relleno a los costados (aclaración del 2026-12-06). Va a la derecha del encabezado, sobre el borde derecho del contenido en la computadora (RN3 de v4).
 - Esquinas de 8 px, como los botones. No tiene fondo; al pasar el mouse o presionar, toma fondo #082C6E.
 - Mientras el menú está abierto, la foto tiene un anillo blanco de 2 px.
 - Con Tab se marca con el anillo de foco blanco del encabezado (RN5 de v4).
@@ -344,7 +351,7 @@ Todo lo de v1 a v5 se mantiene igual, salvo lo de esta tabla.
   - Debajo, una línea divisoria #DCDDE1 y las opciones "Mi perfil" y "Cerrar sesión":
     - en tinta, de 16 px y sin subrayar, alineadas a la izquierda con 16 px de relleno;
     - cada una a todo el ancho del menú, de 48 px de alto con pantalla táctil y 44 con mouse;
-    - al pasar el mouse o con el foco, la opción toma fondo #EDEEF1 (aclaración del 2026-12-05).
+    - al pasar el mouse o con el foco del teclado, la opción toma fondo #EDEEF1 (aclaraciones del 2026-12-05 y del 2026-12-06). Abierto con un clic o un toque, ninguna opción tiene ese fondo hasta pasar el mouse.
   - No tiene íconos.
 - **Cuándo se abre:** al tocar o hacer clic en el botón de la cuenta. No se abre solo con pasar el mouse.
 - **Al elegir una opción:** el menú se cierra.

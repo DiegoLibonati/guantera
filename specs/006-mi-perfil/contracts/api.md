@@ -44,7 +44,7 @@ interface Profile {
 
 - **Errores**: `401 noSession`, `401 sessionClosed`. Cualquier parámetro de consulta → `400 invalidPayload`.
 - **Se usa**: al entrar a "Mi perfil" y en su Reintentar. Renueva la cookie, como `GET /api/me`.
-- **Esquemas**: `ProfileSchema` en `server/src/schemas/profile.schema.ts`.
+- **Esquemas**: `ProfileQuery` (un objeto sin propiedades, con `additionalProperties: false`, como `MeQuery`) y `ProfileSchema` en `server/src/schemas/profile.schema.ts`.
 
 ## `POST /api/me/email-changes` 🔒 — Pedir el cambio de email (FR-006, FR-014, RN4, RN12 de v2) — **nuevo**
 
@@ -147,7 +147,7 @@ Suma o reemplaza estas filas en las tablas de [v2](../../002-cuentas-sincronizac
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `migrations/`  | `0005_mi_perfil.sql` ([data-model.md](../data-model.md#migración-0005))                                                                                                                                                                 |
 | `routes/`      | `profile.route.ts` (nuevo): `GET /me/profile`, `POST /me/email-changes`, `POST /email-changes/confirmations` y `PUT /me/password`. Los tres de la cuenta llevan `onRequest: [app.requireSession]`                                       |
-| `schemas/`     | `profile.schema.ts` (nuevo): `ProfileSchema`, `EmailChangeBody`, `PendingEmailResponse` y `PasswordChangeBody`. Reusa `TokenBody` y `EmailResponse` de `account.schema.ts`                                                              |
+| `schemas/`     | `profile.schema.ts` (nuevo): `ProfileQuery` (sin propiedades), `ProfileSchema`, `EmailChangeBody`, `PendingEmailResponse` y `PasswordChangeBody`. Reusa `TokenBody` y `EmailResponse` de `account.schema.ts`                            |
 | `controllers/` | `profile.controller.ts` (nuevo): `getProfile` (renueva la cookie), `requestEmailChange` (`202`), `confirmEmailChange` (`200`) y `changePassword` (`204`)                                                                                |
 | `services/`    | `profile.service.ts` (nuevo), con el orden de [data-model.md](../data-model.md). `MailService.sendEmailChangeEmail`. `AccountService.deleteAccount` usa `reserveForAccount`                                                              |
 | `daos/`        | `email_change.dao.ts` (nuevo): `findPending`, `request`, `cancelAfterFailure`, `confirm` y `cancelByToken`. `AccountDAO.changePassword` y `applyPasswordReset`. `LoginGuardDAO.reserveForAccount`. `EmailSendDAO` comparte su regla. `CleanupDAO.deleteExpired` |

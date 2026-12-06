@@ -138,7 +138,7 @@ Solo lo que cambia. El resto queda como en el [plan de v5](../005-listas-paginad
 ├── specs/README.md                             # Mapa de specs (actualizado al planificar y otra vez al cerrar)
 ├── client/
 │   ├── src/
-│   │   ├── styles/global.css                   # --avatar-size-*, --account-button-padding, --account-menu-*, --profile-identity-gap
+│   │   ├── styles/global.css                   # --avatar-size-*, --account-button-padding, --account-button-gap, --account-menu-*, --profile-identity-gap
 │   │   ├── components/
 │   │   │   ├── AccountMenu/  Avatar/  ProfileSkeleton/   # Nuevos
 │   │   │   ├── AppHeader/                      # AccountMenu en lugar del email y "Cerrar sesión"

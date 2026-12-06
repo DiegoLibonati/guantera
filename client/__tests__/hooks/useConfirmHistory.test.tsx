@@ -20,12 +20,22 @@ const harness: { current: Harness | null } = { current: null };
 
 const mockOnBack = jest.fn();
 
+const released: string[] = [];
+
+type WhenOpened = "close" | "closeAndRelease";
+
 const current = (): Harness => {
   if (!harness.current) throw new Error("The probe is not mounted");
   return harness.current;
 };
 
-const Probe = ({ initiallyOpen = false }: { initiallyOpen?: boolean }): JSX.Element => {
+const Probe = ({
+  initiallyOpen = false,
+  whenOpened,
+}: {
+  initiallyOpen?: boolean;
+  whenOpened?: WhenOpened | undefined;
+}): JSX.Element => {
   const [open, setOpen] = useState(initiallyOpen);
   const location = useLocation();
   const navigate = useNavigate();
@@ -33,6 +43,15 @@ const Probe = ({ initiallyOpen = false }: { initiallyOpen?: boolean }): JSX.Elem
     mockOnBack();
     setOpen(false);
   });
+  useEffect(() => {
+    if (!open || whenOpened === undefined) return;
+    setOpen(false);
+    if (whenOpened === "closeAndRelease") {
+      void release().then(() => {
+        released.push(current().location.key);
+      });
+    }
+  }, [open, whenOpened, release]);
   useEffect(() => {
     harness.current = { setOpen, release, location, navigate };
   }, [release, location, navigate]);
@@ -53,12 +72,19 @@ const HomeProbe = (): JSX.Element => {
   return <p>Mis vehículos</p>;
 };
 
-const renderProbe = (entries: Entry[] = ["/", "/vehiculos/42"], initiallyOpen = false): void => {
+const renderProbe = (
+  entries: Entry[] = ["/", "/vehiculos/42"],
+  initiallyOpen = false,
+  whenOpened?: WhenOpened
+): void => {
   render(
     <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
       <Routes>
         <Route path="/" element={<HomeProbe />} />
-        <Route path="/vehiculos/42" element={<Probe initiallyOpen={initiallyOpen} />} />
+        <Route
+          path="/vehiculos/42"
+          element={<Probe initiallyOpen={initiallyOpen} whenOpened={whenOpened} />}
+        />
       </Routes>
     </MemoryRouter>
   );
@@ -95,6 +121,7 @@ const goBack = async (): Promise<void> => {
 describe("useConfirmHistory", () => {
   afterEach(() => {
     harness.current = null;
+    released.length = 0;
   });
 
   it("should add an entry with the same path and { confirm: true } when it opens", async () => {
@@ -174,5 +201,41 @@ describe("useConfirmHistory", () => {
 
     expect(current().location.pathname).toBe("/");
     expect(mockOnBack).not.toHaveBeenCalled();
+  });
+
+  it("should take the entry out when it arrives after closing, without telling onBack (R11)", async () => {
+    renderProbe(["/", "/vehiculos/42"], false, "close");
+    const below = current().location.key;
+
+    act(() => {
+      current().setOpen(true);
+    });
+
+    await waitFor(() => {
+      expect(current().location.key).toBe(below);
+    });
+    expect(current().location.state).toBeNull();
+    expect(screen.getByText("cerrada")).toBeInTheDocument();
+    expect(mockOnBack).not.toHaveBeenCalled();
+    await goBack();
+    expect(current().location.pathname).toBe("/");
+  });
+
+  it("should wait for an entry on its way when release is called, take it out and then resolve (R11)", async () => {
+    renderProbe(["/", "/vehiculos/42"], false, "closeAndRelease");
+    const below = current().location.key;
+
+    act(() => {
+      current().setOpen(true);
+    });
+
+    await waitFor(() => {
+      expect(released).toEqual([below]);
+    });
+    expect(current().location.key).toBe(below);
+    expect(current().location.state).toBeNull();
+    expect(mockOnBack).not.toHaveBeenCalled();
+    await goBack();
+    expect(current().location.pathname).toBe("/");
   });
 });

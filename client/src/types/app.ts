@@ -37,6 +37,11 @@ export interface Me extends VehicleList {
   email: string;
 }
 
+export interface Profile {
+  email: string;
+  pendingEmail: string | null;
+}
+
 export interface RecordsView {
   page: number;
   query: string;
@@ -77,7 +82,9 @@ export type FieldErrorKey =
   | "emailInvalid"
   | "passwordRequired"
   | "passwordTooShort"
-  | "passwordTooLong";
+  | "passwordTooLong"
+  | "emailUnchanged"
+  | "passwordUnchanged";
 
 export type NoticeKey = "sessionClosed" | "passwordReset" | "accountDeleted";
 
@@ -87,7 +94,8 @@ export type ToastKey =
   | "vehicleDeleted"
   | "recordSaved"
   | "recordUpdated"
-  | "recordDeleted";
+  | "recordDeleted"
+  | "passwordChanged";
 
 export type AlertKey =
   "vehicleDeletedElsewhere" | "vehicleLimitReached" | "serviceDeletedElsewhere";
@@ -110,6 +118,26 @@ export interface ServiceRecordFormValues {
 export type ServiceRecordFormField = keyof ServiceRecordFormValues;
 
 export type ServiceRecordFormErrors = Partial<Record<ServiceRecordFormField, FieldErrorKey>>;
+
+export type EmailChangeErrors = Partial<Record<"email" | "password", FieldErrorKey>>;
+
+export type PasswordChangeErrors = Partial<Record<"password" | "newPassword", FieldErrorKey>>;
+
+export interface EmailChangeValues {
+  email: string;
+  password: string;
+}
+
+export interface PasswordChangeValues {
+  password: string;
+  newPassword: string;
+}
+
+export type EmailChangeResult =
+  { ok: true; value: EmailChangeValues } | { ok: false; errors: EmailChangeErrors };
+
+export type PasswordChangeResult =
+  { ok: true; value: PasswordChangeValues } | { ok: false; errors: PasswordChangeErrors };
 
 export type ServiceRecordFormResult =
   { ok: true; value: ServiceRecordData } | { ok: false; errors: ServiceRecordFormErrors };

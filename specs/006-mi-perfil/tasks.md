@@ -70,14 +70,14 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 **Propósito**: confirmar que la rama parte de un estado sano, que la base tiene los nombres de restricciones que usa la migración y que los documentos de diseño dicen lo mismo que esta lista. v6 no suma dependencias (plan, Technical Context).
 
-- [ ] T001 Comprobar el punto de partida en la rama `006-mi-perfil`, antes de cambiar nada: `npm run lint`, `npm run type-check` y `npm test` en `client/` (Node 22) y en `server/` (Node 24, con Docker corriendo). Si algo falla antes de empezar, se avisa al dueño y no se arregla dentro de esta lista sin que lo decida.
-- [ ] T002 [P] Comprobar en la base de tests (`server/test.docker-compose.yml`, puerto 5433) y en la de desarrollo (`dev.docker-compose.yml`), con `psql`, los nombres que usan la migración `0005` y `ACCOUNT_EMAIL_KEY` ([data-model.md](./data-model.md#migración-0005)):
+- [X] T001 Comprobar el punto de partida en la rama `006-mi-perfil`, antes de cambiar nada: `npm run lint`, `npm run type-check` y `npm test` en `client/` (Node 22) y en `server/` (Node 24, con Docker corriendo). Si algo falla antes de empezar, se avisa al dueño y no se arregla dentro de esta lista sin que lo decida.
+- [X] T002 [P] Comprobar en la base de tests (`server/test.docker-compose.yml`, puerto 5433) y en la de desarrollo (`dev.docker-compose.yml`), con `psql`, los nombres que usan la migración `0005` y `ACCOUNT_EMAIL_KEY` ([data-model.md](./data-model.md#migración-0005)):
   - `SELECT conname FROM pg_constraint WHERE conrelid = 'email_sends'::regclass AND contype = 'c';` incluye `email_sends_kind_check`;
   - lo mismo con `activity_log` incluye `activity_log_event_check`;
   - con `accounts` y `contype = 'u'`, `accounts_email_key`.
 
   Si algún nombre es otro, se avisa al dueño antes de seguir: cambian la migración y la constante.
-- [ ] T003 [P] Pasar a los documentos de diseño los ajustes de esta lista y los de `/speckit-analyze`, con las aclaraciones del 2026-12-05 que ya están en spec.md (las dos "durante `/speckit-analyze`"):
+- [X] T003 [P] Pasar a los documentos de diseño los ajustes de esta lista y los de `/speckit-analyze`, con las aclaraciones del 2026-12-05 que ya están en spec.md (las dos "durante `/speckit-analyze`"):
   - [research.md](./research.md): R3 (`EMAIL_SEND_LIMIT_SQL` y el tipo de envío como parámetro), R5 (el orden de los errores de "Contraseña nueva": primero `passwordUnchanged`, después las reglas de RN2 de v2; y la sesión de este pedido), R12 (`useId()` en `Avatar`) y R13 (cuándo desaparece el aviso anterior en CL30: el client no distingue el SMTP caído de la falta de conexión, así que después de "No se pudo guardar…" "Cambiar email" pide otra vez "Mi perfil");
   - [data-model.md](./data-model.md): `EmailChangeDAO.request` y `cancelAfterFailure` (alias `x`, `EMAIL_SEND_LIMIT_SQL` y `EMAIL_CHANGE_KIND` como parámetro, `$8` y `$7`), "Cambios en sentencias que ya existían" (`EmailSendDAO.reserve`), el paso 1 de `PUT /api/me/password` (`validateCurrentPassword`; si las dos tienen valor y son iguales en NFC, `passwordUnchanged`; si no, `validateNewPassword`) y la tabla de los helpers del client;
   - [contracts/api.md](./contracts/api.md): `ProfileQuery` (sin propiedades, con `additionalProperties: false`) en los esquemas de `GET /api/me/profile` y en "Capas del server";
@@ -93,26 +93,26 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Server: base
 
-- [ ] T004 [P] Test de la migración en `server/__tests__/migrations/migrate.test.ts`, que tiene que fallar antes de T005. Sobre una base con datos de v5 (una cuenta confirmada con un vehículo y services, filas de `email_sends` de `confirm` y `reset`, y entradas de `activity_log`), después de migrar:
+- [X] T004 [P] Test de la migración en `server/__tests__/migrations/migrate.test.ts`, que tiene que fallar antes de T005. Sobre una base con datos de v5 (una cuenta confirmada con un vehículo y services, filas de `email_sends` de `confirm` y `reset`, y entradas de `activity_log`), después de migrar:
   - `email_changes` tiene `account_id uuid` como clave, que referencia a `accounts (id)` con `ON DELETE CASCADE`; `email text NOT NULL` con `CHECK (char_length(email) <= 254)`; `token_hash bytea NOT NULL UNIQUE` con `CHECK (octet_length(token_hash) = 32)`; y `expires_at timestamptz NOT NULL`. Existe `email_changes_expires_at_idx` sobre `expires_at`;
   - eliminar la cuenta borra su fila de `email_changes` (CL6), y una segunda fila con la misma `account_id` falla con `23505`;
   - `email_sends.kind` acepta `email_change`, sigue aceptando `confirm` y `reset`, y rechaza otro valor; las filas de antes siguen iguales;
   - `activity_log` tiene `new_email text`; acepta `email_change_requested`, `email_changed` y `password_changed`; `activity_log_new_email_check` exige `new_email` en `email_change_requested` y `email_changed` y lo rechaza en cualquier otro evento; las entradas de antes siguen válidas, con `new_email` `NULL`;
   - la tabla de migraciones registra `0005_mi_perfil.sql`, y volver a correr el runner no falla ni la aplica dos veces;
   - ninguna columna ni restricción de `accounts`, `vehicles` ni `services` cambia, y `vehicle_count` sigue igual.
-- [ ] T005 Migración `server/migrations/0005_mi_perfil.sql` con las sentencias de [data-model.md](./data-model.md#migración-0005), sin comentarios y sin tocar `accounts`, `vehicles` ni `services` (depende de T002 y T004).
-- [ ] T006 [P] Constantes del server ([data-model.md](./data-model.md#constantes), [contracts/api.md](./contracts/api.md#emails)):
+- [X] T005 Migración `server/migrations/0005_mi_perfil.sql` con las sentencias de [data-model.md](./data-model.md#migración-0005), sin comentarios y sin tocar `accounts`, `vehicles` ni `services` (depende de T002 y T004).
+- [X] T006 [P] Constantes del server ([data-model.md](./data-model.md#constantes), [contracts/api.md](./contracts/api.md#emails)):
   - `server/src/constants/vars.constant.ts`: `EMAIL_CHANGE_KIND = "email_change"` y `ACCOUNT_EMAIL_KEY = "accounts_email_key"`;
   - `server/src/constants/codes.constant.ts`: `FIELD_CODES` suma `emailUnchanged` y `passwordUnchanged`;
   - `server/src/constants/emails.constant.ts`: `EMAIL_CHANGE_LINK_PATH = "/#/confirmar-nuevo-email/"` y `EMAIL_CHANGE_EMAIL` con el asunto "Confirmá tu nuevo email de Guantera" y el texto "Hola. Tocá este enlace para confirmar tu nuevo email de Guantera:\n\n[enlace]\n\nEl enlace sirve una sola vez y vence en 24 horas. Si no pediste este cambio, ignorá este email.", copiados tal cual de la spec.
-- [ ] T007 [P] Tipos en `server/src/types/app.ts` ([contracts/api.md](./contracts/api.md#objetos)):
+- [X] T007 [P] Tipos en `server/src/types/app.ts` ([contracts/api.md](./contracts/api.md#objetos)):
   - `Profile` con `email: string` y `pendingEmail: string | null`, y `PendingEmail` con `pendingEmail: string`;
   - `EmailKind` suma `"email_change"`;
   - `ActivityEvent` suma `"email_change_requested"`, `"email_changed"` y `"password_changed"`;
   - `FieldErrors` pasa a `Partial<Record<"email" | "password" | "newPassword", FieldCode>>`.
-- [ ] T008 [P] Test de `MailService.sendEmailChangeEmail` en `server/__tests__/services/mail.service.test.ts`, que tiene que fallar antes de T009: manda a `ana.perez@mail.com` y a nadie más, desde `MAIL_FROM`, con el asunto "Confirmá tu nuevo email de Guantera" y el texto de la spec, con el enlace `APP_URL` + `/#/confirmar-nuevo-email/` + token solo en su renglón, con un renglón vacío antes y otro después, sin ningún signo pegado.
-- [ ] T009 `MailService.sendEmailChangeEmail(to, token)` en `server/src/services/mail.service.ts`, con `sendWithLink`, `EMAIL_CHANGE_LINK_PATH` y `EMAIL_CHANGE_EMAIL` (depende de T006 y T008).
-- [ ] T010 El contador y el límite compartidos (research R3; data-model.md, "Cambios en sentencias que ya existían"), con los tests de v2 a v5 como red: tienen que seguir pasando sin cambios.
+- [X] T008 [P] Test de `MailService.sendEmailChangeEmail` en `server/__tests__/services/mail.service.test.ts`, que tiene que fallar antes de T009: manda a `ana.perez@mail.com` y a nadie más, desde `MAIL_FROM`, con el asunto "Confirmá tu nuevo email de Guantera" y el texto de la spec, con el enlace `APP_URL` + `/#/confirmar-nuevo-email/` + token solo en su renglón, con un renglón vacío antes y otro después, sin ningún signo pegado.
+- [X] T009 `MailService.sendEmailChangeEmail(to, token)` en `server/src/services/mail.service.ts`, con `sendWithLink`, `EMAIL_CHANGE_LINK_PATH` y `EMAIL_CHANGE_EMAIL` (depende de T006 y T008).
+- [X] T010 El contador y el límite compartidos (research R3; data-model.md, "Cambios en sentencias que ya existían"), con los tests de v2 a v5 como red: tienen que seguir pasando sin cambios.
   - `server/src/daos/login_guard.dao.ts`: `reserveForDeletion` pasa a llamarse `reserveForAccount` (y `DeletionReservation`, `AccountReservation`), sin cambiar su sentencia; `server/src/services/account.service.ts` (`deleteAccount`) la usa con el nombre nuevo.
   - `server/src/constants/vars.constant.ts`: `EMAIL_SEND_LIMIT_SQL`, el texto `ON CONFLICT (email_key, kind) DO UPDATE SET sent_at = array_append(ARRAY(SELECT x FROM unnest(e.sent_at) x WHERE x > now() - interval '60 minutes'), now()) WHERE NOT EXISTS (SELECT 1 FROM unnest(e.sent_at) x WHERE x > now() - interval '1 minute') AND (SELECT count(*) FROM unnest(e.sent_at) x WHERE x > now() - interval '60 minutes') < 5`. Es un dato fijo que se interpola en el SQL, nunca un valor del dueño.
   - `server/src/daos/email_send.dao.ts`: `reserve` usa `EMAIL_SEND_LIMIT_SQL` en lugar de su copia.
@@ -120,7 +120,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Server: `GET /api/me/profile`
 
-- [ ] T011 [P] Tests en `server/__tests__/routes/profile.route.test.ts` ([contracts/api.md](./contracts/api.md#get-apimeprofile---mi-perfil-fr-004-fr-005-fr-013-rn4--nuevo)), que tienen que fallar antes de T013:
+- [X] T011 [P] Tests en `server/__tests__/routes/profile.route.test.ts` ([contracts/api.md](./contracts/api.md#get-apimeprofile---mi-perfil-fr-004-fr-005-fr-013-rn4--nuevo)), que tienen que fallar antes de T013:
   - sin cambio pendiente: `200 { "email": "ana@mail.com", "pendingEmail": null }`;
   - con una fila en `email_changes` (sembrada con `runSql`, con `expires_at` de mañana): `pendingEmail` es el email de la fila;
   - con `expires_at` en el pasado: `pendingEmail` `null` (CL4, CL23);
@@ -129,13 +129,13 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - la respuesta tiene exactamente las claves `email` y `pendingEmail`, renueva la cookie (`Set-Cookie`) como `GET /api/me`, y lleva `Cache-Control: no-store`;
   - `401 noSession` sin cookie, `401 sessionClosed` con la sesión borrada y `400 invalidPayload` con cualquier parámetro (`?pagina=1`);
   - S + 1 sentencias (2), con 0 vehículos y con 20 vehículos de 100 services (`seedVehicles`, `seedServices`).
-- [ ] T012 [P] Esquemas en `server/src/schemas/profile.schema.ts` ([contracts/api.md](./contracts/api.md), "Capas del server"), con `additionalProperties: false` en todos:
+- [X] T012 [P] Esquemas en `server/src/schemas/profile.schema.ts` ([contracts/api.md](./contracts/api.md), "Capas del server"), con `additionalProperties: false` en todos:
   - `ProfileQuery`: objeto sin propiedades, como `MeQuery` de `server/src/schemas/me.schema.ts`;
   - `ProfileSchema`: `email` texto y `pendingEmail` texto o `null`;
   - `EmailChangeBody`: igual a `CredentialsBody` (`email` y `password`, texto de hasta 1024);
   - `PendingEmailResponse`: `pendingEmail` texto;
   - `PasswordChangeBody`: `password` y `newPassword`, texto de hasta 1024.
-- [ ] T013 `GET /api/me/profile` en las cuatro capas (depende de T005, T007, T011 y T012):
+- [X] T013 `GET /api/me/profile` en las cuatro capas (depende de T005, T007, T011 y T012):
   - `server/src/routes/profile.route.ts` (nuevo): `app.get("/me/profile")` con `onRequest: [app.requireSession]`, `querystring: ProfileQuery` y `response: { [SUCCESS_STATUS.ok]: ProfileSchema }`;
   - `server/src/controllers/profile.controller.ts` (nuevo): `ProfileController.getProfile`, que renueva la cookie como `MeController` y responde `200`;
   - `server/src/services/profile.service.ts` (nuevo): `ProfileService.getProfile(account)` devuelve `{ email: account.email, pendingEmail }`;
@@ -144,7 +144,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Server: `PUT /api/me/password`
 
-- [ ] T014 [P] Tests en `server/__tests__/routes/password_change.route.test.ts` ([contracts/api.md](./contracts/api.md#put-apimepassword---cambiar-la-contraseña-fr-007-fr-012-fr-014-rn5-rn7--nuevo)), que tienen que fallar antes de T016:
+- [X] T014 [P] Tests en `server/__tests__/routes/password_change.route.test.ts` ([contracts/api.md](./contracts/api.md#put-apimepassword---cambiar-la-contraseña-fr-007-fr-012-fr-014-rn5-rn7--nuevo)), que tienen que fallar antes de T016:
   - **`204`** sin cuerpo y sin `Set-Cookie`, con `{ password: "auto1234", newPassword: "moto5678" }` (CA20):
     - `POST /api/sessions` entra con "moto5678" y no con "auto1234";
     - la cookie de este pedido sigue sirviendo (`GET /api/me` responde `200`), y la de otra sesión de la misma cuenta da `401 sessionClosed`;
@@ -162,8 +162,8 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - **Contador compartido** (CA23): 3 fallos en `POST /api/sessions` y 2 en este endpoint bloquean la cuenta: el siguiente pedido, aquí o al iniciar sesión, responde `429` aunque la contraseña sea correcta. Una contraseña actual correcta vuelve el contador a 0.
   - **El resto**: `400 invalidPayload` con una propiedad de más, un valor que no es texto o más de 1024 caracteres; `415` sin JSON; `403 forbiddenOrigin` sin `Origin`; `401 noSession` y `401 sessionClosed`.
   - **Sentencias**: S + 2 con `204` y con `403`; S + 1 con la cuenta bloqueada; S con campos inválidos.
-- [ ] T015 [P] Test de CL28 en `server/__tests__/routes/concurrency.route.test.ts` (research R5): dos `PUT /api/me/password` de dos sesiones de la misma cuenta, en paralelo con `Promise.all` (dos conexiones del pool), con contraseñas nuevas distintas. Uno responde `204` y el otro `401 sessionClosed`; la contraseña que queda es la del `204`; solo sigue abierta su sesión; hay un solo `password_changed`. Tiene que fallar antes de T016.
-- [ ] T016 `PUT /api/me/password` en las cuatro capas ([data-model.md](./data-model.md#cambiar-la-contraseña--put-apimepassword); depende de T007, T010, T012, T014 y T015):
+- [X] T015 [P] Test de CL28 en `server/__tests__/routes/concurrency.route.test.ts` (research R5): dos `PUT /api/me/password` de dos sesiones de la misma cuenta, en paralelo con `Promise.all` (dos conexiones del pool), con contraseñas nuevas distintas. Uno responde `204` y el otro `401 sessionClosed`; la contraseña que queda es la del `204`; solo sigue abierta su sesión; hay un solo `password_changed`. Tiene que fallar antes de T016.
+- [X] T016 `PUT /api/me/password` en las cuatro capas ([data-model.md](./data-model.md#cambiar-la-contraseña--put-apimepassword); depende de T007, T010, T012, T014 y T015):
   - `server/src/routes/profile.route.ts`: `app.put("/me/password")` con `onRequest: [app.requireSession]` y `body: PasswordChangeBody`;
   - `ProfileController.changePassword`: `204` sin cuerpo y sin tocar la cookie;
   - `ProfileService.changePassword(account, sessionToken, rawPassword, rawNewPassword, ip)`, en el orden de data-model.md:
@@ -175,7 +175,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Server: `POST /api/me/email-changes`
 
-- [ ] T017 [P] Tests de pedir el cambio en `server/__tests__/routes/email_change.route.test.ts` (`describe` "pedir el cambio"; [contracts/api.md](./contracts/api.md#post-apimeemail-changes---pedir-el-cambio-de-email-fr-006-fr-014-rn4-rn12-de-v2--nuevo)), que tienen que fallar antes de T018:
+- [X] T017 [P] Tests de pedir el cambio en `server/__tests__/routes/email_change.route.test.ts` (`describe` "pedir el cambio"; [contracts/api.md](./contracts/api.md#post-apimeemail-changes---pedir-el-cambio-de-email-fr-006-fr-014-rn4-rn12-de-v2--nuevo)), que tienen que fallar antes de T018:
   - **`202`** con `{ email: " Ana.Perez@Mail.com ", password: "auto1234" }` (CA14, CL1):
     - la respuesta es `{ "pendingEmail": "ana.perez@mail.com" }`;
     - `sendSpy` mandó un solo email, a `ana.perez@mail.com`, con el enlace de un token de 43 caracteres;
@@ -198,7 +198,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - **Contador**: la contraseña correcta deja `login_guards` sin la fila del email de la cuenta, también cuando después responde `409`, `429 emailRateLimited` o `503`.
   - **El resto**: `400 invalidPayload`, `415`, `403 forbiddenOrigin`, `401 noSession` y `401 sessionClosed`, como en T014.
   - **Sentencias**: S + 2 con `202`, `403`, `409` y `429 emailRateLimited`; S + 3 con `503`; S + 1 con la cuenta bloqueada; S con campos inválidos.
-- [ ] T018 `POST /api/me/email-changes` en las cuatro capas ([data-model.md](./data-model.md#pedir-el-cambio--post-apimeemail-changes); depende de T006, T007, T009, T010, T012, T013 y T017):
+- [X] T018 `POST /api/me/email-changes` en las cuatro capas ([data-model.md](./data-model.md#pedir-el-cambio--post-apimeemail-changes); depende de T006, T007, T009, T010, T012, T013 y T017):
   - `server/src/routes/profile.route.ts`: `app.post("/me/email-changes")` con `onRequest: [app.requireSession]`, `body: EmailChangeBody` y `response: { [SUCCESS_STATUS.accepted]: PendingEmailResponse }`;
   - `ProfileController.requestEmailChange`: `202` con `{ pendingEmail }`;
   - `ProfileService.requestEmailChange(account, rawEmail, rawPassword, ip)`, en el orden de data-model.md:
@@ -211,7 +211,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Server: `POST /api/email-changes/confirmations`
 
-- [ ] T019 Tests de abrir el enlace en `server/__tests__/routes/email_change.route.test.ts` (`describe` "abrir el enlace"; [contracts/api.md](./contracts/api.md#post-apiemail-changesconfirmations---abrir-el-enlace-fr-011-rn4-rn6-rn7--nuevo)), con el token del texto que mandó `sendSpy` (depende de T017, mismo archivo). Tienen que fallar antes de T021:
+- [X] T019 Tests de abrir el enlace en `server/__tests__/routes/email_change.route.test.ts` (`describe` "abrir el enlace"; [contracts/api.md](./contracts/api.md#post-apiemail-changesconfirmations---abrir-el-enlace-fr-011-rn4-rn6-rn7--nuevo)), con el token del texto que mandó `sendSpy` (depende de T017, mismo archivo). Tienen que fallar antes de T021:
   - **`200 { "email": "ana.perez@mail.com" }`**, sin cookie y sin `Set-Cookie` (CL3, CA15):
     - `accounts.email` es el nuevo; `POST /api/sessions` entra con él y no con `ana@mail.com`;
     - los vehículos y los services son los mismos;
@@ -225,10 +225,10 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - **Cuenta sin confirmar** con `ana.perez@mail.com` (CL12): se borra, y su enlace de confirmación da `410` en `POST /api/accounts/confirmations`.
   - **Recuperación pendiente** de `ana@mail.com` (CL14): después de confirmar, `POST /api/password-resets/checks` con ese enlace da `410`.
   - **Sentencias**: 1.
-- [ ] T020 Test de CA19 en `server/__tests__/routes/concurrency.route.test.ts` (research R4; depende de T015, mismo archivo), que tiene que fallar antes de T021:
+- [X] T020 Test de CA19 en `server/__tests__/routes/concurrency.route.test.ts` (research R4; depende de T015, mismo archivo), que tiene que fallar antes de T021:
   - Beto y Carla piden cambiar a `nuevo@mail.com` y abren sus enlaces en paralelo: uno responde `200` y el otro `409 emailTaken`; `nuevo@mail.com` es de una sola cuenta; la fila de `email_changes` de la otra se borró; hay un solo `email_changed`.
   - Para forzar el `23505`: una transacción aparte cambia el email de una tercera cuenta a `nuevo@mail.com` sin hacer `COMMIT`; la confirmación de Carla espera; después del `COMMIT`, Carla recibe `409 emailTaken` y su fila de `email_changes` ya no está.
-- [ ] T021 `POST /api/email-changes/confirmations` en las cuatro capas ([data-model.md](./data-model.md#confirmar-el-cambio--post-apiemail-changesconfirmations); depende de T018, T019 y T020):
+- [X] T021 `POST /api/email-changes/confirmations` en las cuatro capas ([data-model.md](./data-model.md#confirmar-el-cambio--post-apiemail-changesconfirmations); depende de T018, T019 y T020):
   - `server/src/routes/profile.route.ts`: `app.post("/email-changes/confirmations")`, sin sesión, con `body: TokenBody` y `response: { [SUCCESS_STATUS.ok]: EmailResponse }` de `server/src/schemas/account.schema.ts`;
   - `ProfileController.confirmEmailChange`: `200` con `{ email }`, sin tocar la cookie;
   - `ProfileService.confirmEmailChange(token, ip)`: `tokenHelper.hashToken` y `EmailChangeDAO.confirm`; sin fila, `linkExpired`; `taken`, `emailTaken`; un `23505` sobre `ACCOUNT_EMAIL_KEY` (`dbErrorHelper.isUniqueViolation`) → `EmailChangeDAO.cancelByToken` y `emailTaken`;
@@ -236,20 +236,20 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Server: recuperación, eliminación y limpieza
 
-- [ ] T022 [P] Tests de R6 en `server/__tests__/routes/password_reset.route.test.ts`, que tienen que fallar antes de T025:
+- [X] T022 [P] Tests de R6 en `server/__tests__/routes/password_reset.route.test.ts`, que tienen que fallar antes de T025:
   - con un cambio de email pendiente, crear una contraseña con el enlace de recuperación (`POST /api/password-resets`) borra la fila de `email_changes`, y su enlace da `410` (CL13); siguen siendo 2 sentencias;
   - pedir un enlace de recuperación (`POST /api/password-resets/emails`) no toca el cambio pendiente, y pedir un cambio de email no anula el enlace de recuperación (aclaración del 2026-12-05).
-- [ ] T023 [P] Tests de la limpieza en `server/__tests__/services/cleanup.service.test.ts`, que tienen que fallar antes de T025: borra las filas de `email_changes` con `expires_at` en el pasado y deja las que no vencieron (research R8); sigue siendo una sola sentencia de borrado.
-- [ ] T024 [P] Tests de verificación en `server/__tests__/routes/account_deletion.route.test.ts` (ver "Decisiones de esta lista"):
+- [X] T023 [P] Tests de la limpieza en `server/__tests__/services/cleanup.service.test.ts`, que tienen que fallar antes de T025: borra las filas de `email_changes` con `expires_at` en el pasado y deja las que no vencieron (research R8); sigue siendo una sola sentencia de borrado.
+- [X] T024 [P] Tests de verificación en `server/__tests__/routes/account_deletion.route.test.ts` (ver "Decisiones de esta lista"):
   - eliminar la cuenta con un cambio pendiente borra su fila de `email_changes`, y su enlace da `410` (CL6);
   - el contador es el mismo de las ventanas: 4 fallos en "Eliminar tu cuenta" y 1 en `PUT /api/me/password` bloquean la cuenta, y `POST /api/me/deletion` responde `429` con la contraseña correcta.
-- [ ] T025 Las sentencias que ya existían ([data-model.md](./data-model.md#cambios-en-sentencias-que-ya-existían); depende de T005, T022 y T023):
+- [X] T025 Las sentencias que ya existían ([data-model.md](./data-model.md#cambios-en-sentencias-que-ya-existían); depende de T005, T022 y T023):
   - `server/src/daos/account.dao.ts`: `applyPasswordReset` suma `c AS (DELETE FROM email_changes WHERE account_id IN (SELECT id FROM a))`;
   - `server/src/daos/cleanup.dao.ts`: `deleteExpired` suma `c AS (DELETE FROM email_changes WHERE expires_at < now())`.
 
 ### Server: prueba de carga
 
-- [ ] T026 [P] `server/load/load-test.js` ([research R15](./research.md#r15-rendimiento-y-prueba-de-carga-rn8-ca27-sc-001-sc-002); [contracts/api.md](./contracts/api.md#prueba-de-1000-dueños)), con la misma forma de etiquetas, umbrales y chequeos que ya usa el script:
+- [X] T026 [P] `server/load/load-test.js` ([research R15](./research.md#r15-rendimiento-y-prueba-de-carga-rn8-ca27-sc-001-sc-002); [contracts/api.md](./contracts/api.md#prueba-de-1000-dueños)), con la misma forma de etiquetas, umbrales y chequeos que ya usa el script:
   - **acciones nuevas**, al final de cada vuelta, cada una con su `Trend` y su umbral `p(95)<1000`: `profile` (`GET /api/me/profile`), `emailChange` (`POST /api/me/email-changes` a `cambio-NNNN@guantera.test`, con NNNN el número del dueño) y `passwordChange` (`PUT /api/me/password`), con `Origin` y `Content-Type: application/json`;
   - **dos contraseñas**: `LOAD_PASSWORD` y `LOAD_PASSWORD` con `-2` al final; la de cada vuelta sale de su número (`__ITER`), así `login` usa la que dejó la vuelta anterior y `passwordChange` pasa a la otra;
   - **chequeos**: `profile` trae el email del dueño y `pendingEmail` es `null` o su buzón; `emailChange` responde `202` con su buzón; `passwordChange` responde `204`;
@@ -257,12 +257,12 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Client: base
 
-- [ ] T027 [P] Textos y tipos del client ([contracts/ui.md](./contracts/ui.md#textos)):
+- [X] T027 [P] Textos y tipos del client ([contracts/ui.md](./contracts/ui.md#textos)):
   1. Primero `client/__tests__/constants/texts.test.ts`, que tiene que fallar: `texts.emailChangePending("ana.perez@mail.com")` es "Te enviamos un enlace a ana.perez@mail.com para confirmar el cambio."; `texts.emailChangedText("ana.perez@mail.com")` es "Desde ahora entrás con ana.perez@mail.com."; `texts.emailUnchanged` es "Ese ya es tu email."; `texts.passwordUnchanged` es "La contraseña nueva tiene que ser distinta de la actual."; `texts.passwordChanged` es "Contraseña actualizada.".
   2. Después `client/src/constants/texts.ts`, con las 19 claves de "Se agregan" copiadas tal cual (`accountMenu`, `myProfile`, `profileTitle`, `emailCardTitle`, `passwordCardTitle`, `changeEmail`, `changePassword`, `newEmailLabel`, `currentPasswordLabel`, `emailUnchanged`, `passwordUnchanged`, `passwordChanged`, `emailChangedTitle`, `emailChangeLinkExpired`, `emailChangeFailedTitle`, `emailChangeFailedText`, `continue`, `emailChangePending(email)` y `emailChangedText(email)`).
   3. Y los tipos: `client/src/types/app.ts` suma `Profile` (`email`, `pendingEmail: string | null`), `EmailChangeErrors` (`Partial<Record<"email" | "password", FieldErrorKey>>`) y `PasswordChangeErrors` (`Partial<Record<"password" | "newPassword", FieldErrorKey>>`); `FieldErrorKey` suma `emailUnchanged` y `passwordUnchanged`; `ToastKey` suma `passwordChanged`. `client/src/types/api.ts`: `ApiErrorBody.fields` suma la clave `newPassword`.
-- [ ] T028 [P] Variables nuevas en `client/src/styles/global.css` ([contracts/ui.md](./contracts/ui.md#sistema-visual)), junto a las demás distancias por uso y sin cambiar en los cortes: `--avatar-size-header: 2.5rem`, `--avatar-size-profile: 6rem`, `--account-button-padding: var(--space-1)`, `--account-menu-width: 15rem`, `--account-menu-offset: var(--space-1)`, `--account-menu-shadow: 0 0.5rem 1.5rem rgb(17 20 24 / 12%)` y `--profile-identity-gap: var(--space-3)`.
-- [ ] T029 [P] Foto genérica `Avatar` ([contracts/ui.md](./contracts/ui.md#avatar-nuevo); research R12):
+- [X] T028 [P] Variables nuevas en `client/src/styles/global.css` ([contracts/ui.md](./contracts/ui.md#sistema-visual)), junto a las demás distancias por uso y sin cambiar en los cortes: `--avatar-size-header: 2.5rem`, `--avatar-size-profile: 6rem`, `--account-button-padding: var(--space-1)`, `--account-menu-width: 15rem`, `--account-menu-offset: var(--space-1)`, `--account-menu-shadow: 0 0.5rem 1.5rem rgb(17 20 24 / 12%)` y `--profile-identity-gap: var(--space-3)`.
+- [X] T029 [P] Foto genérica `Avatar` ([contracts/ui.md](./contracts/ui.md#avatar-nuevo); research R12):
   1. Primero `client/__tests__/components/Avatar.test.tsx`, que tiene que fallar: dibuja un `<svg aria-hidden="true" focusable="false">` sin texto ni `<title>`; lleva la clase de su tamaño (`avatar--header` o `avatar--profile`); dos `Avatar` en la misma pantalla no repiten ningún `id`; jest-axe con los dos tamaños, también juntos.
   2. Después `client/src/components/Avatar/Avatar.tsx` y `Avatar.css`, y `AvatarProps` (`size: "header" | "profile"`) en `client/src/types/props.ts`: un círculo relleno y la silueta de cabeza y hombros, recortada por el círculo con un `clipPath` cuyo `id` sale de `useId()`; los colores con `fill: var(--color-line)` y `fill: var(--color-ink-muted)` en `Avatar.css`; el tamaño con `--avatar-size-header` o `--avatar-size-profile`. Ningún color ni medida suelta en el `.tsx` ni en el `.css`.
 
@@ -274,24 +274,24 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 **Propósito**: lo que comparten las pantallas nuevas (fase 3 del plan): el servicio, el estado del provider, los dos helpers, el esqueleto de "Mi perfil", `AuthCard` sin título y el paso del historial que llega tarde.
 
-- [ ] T030 [P] `AccountService` ([contracts/api.md](./contracts/api.md)):
+- [X] T030 [P] `AccountService` ([contracts/api.md](./contracts/api.md)):
   1. Primero `client/__tests__/services/accountService.test.ts`, que tiene que fallar: `getProfile()` llama a `ApiService.request("GET", "/me/profile")`; `requestEmailChange("ana.perez@mail.com", "auto1234")` a `ApiService.request("POST", "/me/email-changes", { email, password })`; `confirmEmailChange(token)` a `ApiService.request("POST", "/email-changes/confirmations", { token })`; `changePassword("auto1234", "moto5678")` a `ApiService.request("PUT", "/me/password", { password, newPassword })`.
   2. Después `client/src/services/accountService.ts`, con las cuatro funciones y la respuesta `{ pendingEmail: string }` en una interfaz local, como `EmailResponse`.
-- [ ] T031 [P] Helpers de validación ([data-model.md](./data-model.md#ventanas); research R13), con los mismos casos que el server (T014 y T017):
+- [X] T031 [P] Helpers de validación ([data-model.md](./data-model.md#ventanas); research R13), con los mismos casos que el server (T014 y T017):
   1. Primero `client/__tests__/helpers/validateEmailChange.test.ts` y `client/__tests__/helpers/validatePasswordChange.test.ts`, que tienen que fallar:
      - `validateEmailChange(email, password, "ana@mail.com")`: `""` → `email: emailRequired`; "ana@" → `emailInvalid`; " ANA@mail.com " → `emailUnchanged` (CL1); contraseña vacía → `password: passwordRequired`; los dos errores juntos; " Ana.Perez@Mail.com " con "auto1234" → `{ ok: true, value: { email: "ana.perez@mail.com", password: "auto1234" } }`;
      - `validatePasswordChange(password, newPassword)`: actual vacía → `password: passwordRequired`; nueva vacía → `passwordRequired`; "moto567" → `passwordTooShort`; 65 grafemas → `passwordTooLong`; igual a la actual, también NFC contra NFD → `passwordUnchanged`; corta e igual → `passwordUnchanged`; válidas → `{ ok: true, value }` en NFC.
   2. Después `client/src/helpers/validateEmailChange.ts` y `client/src/helpers/validatePasswordChange.ts`, con `validateEmail` y `validatePassword` de v2, y el resultado `{ ok: true, value } | { ok: false, errors }` con `EmailChangeErrors` o `PasswordChangeErrors`, como `validateServiceRecordForm`.
-- [ ] T032 [P] `ProfileSkeleton` ([contracts/ui.md](./contracts/ui.md#profileskeleton-nuevo)):
+- [X] T032 [P] `ProfileSkeleton` ([contracts/ui.md](./contracts/ui.md#profileskeleton-nuevo)):
   1. Primero `client/__tests__/components/ProfileSkeleton.test.tsx`, que tiene que fallar: un `role="status"` con "Cargando…" escondido, como `SkeletonList`; un círculo, una barra y dos tarjetas grises con `aria-hidden`; jest-axe.
   2. Después `client/src/components/ProfileSkeleton/ProfileSkeleton.tsx` y `ProfileSkeleton.css`: el círculo de `--avatar-size-profile` con la barra al lado, con la disposición de la identidad de "Mi perfil", y dos tarjetas con la altura de "Email" y "Contraseña", con los colores y la animación de `SkeletonList`.
-- [ ] T033 [P] `AuthCard` sin título ([contracts/ui.md](./contracts/ui.md#cambian)):
+- [X] T033 [P] `AuthCard` sin título ([contracts/ui.md](./contracts/ui.md#cambian)):
   1. Primero, en `client/__tests__/components/AuthCard.test.tsx`, que tiene que fallar: sin `title`, `AuthCard` no dibuja su `<h1>` y sí `children`; con `title`, todo igual que antes.
   2. Después `AuthCardProps.title?: string | undefined` en `client/src/types/props.ts` y `client/src/components/AuthCard/AuthCard.tsx`, que dibuja el `<h1>` solo si llega `title`.
-- [ ] T034 [P] El paso del historial que llega tarde (research R11; [contracts/ui.md](./contracts/ui.md#cambian)):
+- [X] T034 [P] El paso del historial que llega tarde (research R11; [contracts/ui.md](./contracts/ui.md#cambian)):
   1. Primero, en `client/__tests__/hooks/useConfirmHistory.test.tsx`, que tienen que fallar: abrir y cerrar en el mismo `act`, antes de que el paso llegue a la dirección: cuando llega, se quita, no llama a `onBack` y el historial queda como antes de abrir; `release()` llamado mientras el paso está en camino espera a que llegue, lo quita y se resuelve. Los tests de v4 siguen pasando.
   2. Después `client/src/hooks/useConfirmHistory.tsx`: si el paso llega cuando `open` ya es falso, `navigate(-1)` en ese momento; `release()` espera al paso que está en camino.
-- [ ] T035 [P] Tests del estado de la cuenta en `client/__tests__/contexts/GuanteraProvider.test.tsx` (`describe` "profile"; [data-model.md](./data-model.md#guanteraprovider)), que tienen que fallar antes de T036:
+- [X] T035 [P] Tests del estado de la cuenta en `client/__tests__/contexts/GuanteraProvider.test.tsx` (`describe` "profile"; [data-model.md](./data-model.md#guanteraprovider)), que tienen que fallar antes de T036:
   - `enterProfile()` pide `AccountService.getProfile` una vez, guarda `email` y `pendingEmail` y devuelve `{ ok: true }`;
   - cierra el vehículo abierto (`vehicle` a `null`), como `enterMyVehicles`;
   - con dos `enterProfile` seguidos (`deferred()`), la respuesta del primero, que llega después, no cambia nada y devuelve `{ ok: true }`;
@@ -300,7 +300,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - `401 sessionClosed`: `endSession("sessionClosed")` y `{ ok: false, reason: "sessionClosed" }`;
   - `endSession` y `reload` vuelven `pendingEmail` a `null`;
   - con el email cambiado en el server, `email` pasa a ser el nuevo (escenario 9 de US4, CL15).
-- [ ] T036 Estado de la cuenta en el provider (research R9; depende de T030 y T035):
+- [X] T036 Estado de la cuenta en el provider (research R9; depende de T030 y T035):
   - `client/src/types/contexts.ts`: `GuanteraContext` suma `pendingEmail: string | null`, `enterProfile: () => Promise<ListResult>` y `setPendingEmail: (email: string | null) => void`;
   - `client/src/contexts/GuanteraContext/GuanteraProvider.tsx`: `pendingEmail` en el estado; un número de pedido propio (`profileRequestRef`) que suben `enterProfile`, `setPendingEmail`, `endSession` y `reload`; `enterProfile` cierra el vehículo, pide la cuenta y guarda solo la respuesta más nueva; los errores pasan por `fail`, como las otras lecturas.
 
@@ -318,7 +318,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 > Se escriben primero y tienen que fallar antes de implementar.
 
-- [ ] T037 [P] [US1] Tests de `AccountMenu` en `client/__tests__/components/AccountMenu.test.tsx`, con `renderWithProvider`, `email` y un `onLogout` de prueba ([contracts/ui.md](./contracts/ui.md#accountmenu-nuevo)):
+- [X] T037 [P] [US1] Tests de `AccountMenu` en `client/__tests__/components/AccountMenu.test.tsx`, con `renderWithProvider`, `email` y un `onLogout` de prueba ([contracts/ui.md](./contracts/ui.md#accountmenu-nuevo)):
   - **cerrado**: el botón `#account-menu-button` tiene `aria-label="Menú de la cuenta"`, `aria-haspopup="menu"`, `aria-expanded="false"` y `aria-controls="account-menu-list"`; la foto y la flecha llevan `aria-hidden`; el panel tiene `hidden` e `inert`; jest-axe (CA1, CA6);
   - **abierto con un clic**: `aria-expanded="true"`; el panel sin `hidden` ni `inert`; el email en `#account-menu-email`; `role="menu"` con `aria-labelledby="account-menu-email"`; "Mi perfil" (`<a role="menuitem" href="#/perfil">`) y "Cerrar sesión" (`<button role="menuitem">`), los dos con `tabindex="-1"`; el foco en "Mi perfil"; jest-axe (CA2, RN3);
   - **teclado** (CA5): Enter y Espacio sobre el botón abren con el foco en "Mi perfil"; la flecha abajo pasa a "Cerrar sesión" y desde ahí vuelve a "Mi perfil"; la flecha arriba desde "Mi perfil" va a "Cerrar sesión"; Escape cierra y deja el foco en el botón; Tab y Mayúsculas+Tab cierran, dejan el foco en el botón y no cancelan la tecla (`defaultPrevented` falso);
@@ -326,8 +326,8 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - **"Cerrar sesión"** cierra y llama a `onLogout` una vez (FR-003);
   - **un toque en un lugar vacío** cierra y no llama a nada; con el menú cerrado, un clic afuera no se frena (`defaultPrevented` falso);
   - **email de 60 caracteres**: el texto está entero en el DOM y el nombre del menú es el email completo (CA8).
-- [ ] T038 [P] [US1] Tests de `AppHeader` en `client/__tests__/components/AppHeader.test.tsx`: con sesión, el botón de la cuenta y ningún email ni "Cerrar sesión" a la vista (CA1); sin sesión, sin botón; dos toques en "Cerrar sesión" del menú llaman una vez a `AccountService.logout`; sin conexión, el menú se cierra, aparece "No se pudo guardar. Revisá tu conexión e intentá de nuevo." en el encabezado y la sesión sigue (CL27); jest-axe con el menú abierto y cerrado. Los tests de v5 del email y de "Cerrar sesión" sueltos se reemplazan por estos.
-- [ ] T039 [P] [US1] Tests del menú y el historial en `client/__tests__/router/GuanteraRouter.test.tsx` (`describe` "account menu", con `renderAppStrict`; research R11):
+- [X] T038 [P] [US1] Tests de `AppHeader` en `client/__tests__/components/AppHeader.test.tsx`: con sesión, el botón de la cuenta y ningún email ni "Cerrar sesión" a la vista (CA1); sin sesión, sin botón; dos toques en "Cerrar sesión" del menú llaman una vez a `AccountService.logout`; sin conexión, el menú se cierra, aparece "No se pudo guardar. Revisá tu conexión e intentá de nuevo." en el encabezado y la sesión sigue (CL27); jest-axe con el menú abierto y cerrado. Los tests de v5 del email y de "Cerrar sesión" sueltos se reemplazan por estos.
+- [X] T039 [P] [US1] Tests del menú y el historial en `client/__tests__/router/GuanteraRouter.test.tsx` (`describe` "account menu", con `renderAppStrict`; research R11):
   - en una pantalla a la que se llegó desde otra, abrir el menú agrega un paso: Atrás lo cierra y sigue en la misma pantalla, y el Atrás siguiente sale como si el menú no se hubiera abierto (CA4, CL10);
   - abrir el menú en "Mis vehículos" no hace ningún pedido nuevo (`mockedAccounts` y `mockedService` sin llamadas después del toque) y no aparece "Cargando…" (CA26, FR-013);
   - cerrarlo con Escape, con el botón, con Tab, con un toque en un lugar vacío y con "Cerrar sesión" quita el paso: un solo Atrás sale de la pantalla;
@@ -339,21 +339,21 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Implementación de User Story 1
 
-- [ ] T040 [US1] Lógica del menú (research R10 y R11; depende de T034):
+- [X] T040 [US1] Lógica del menú (research R10 y R11; depende de T034):
   - `client/src/types/props.ts`: `AccountMenuProps` (`email: string`, `onLogout: () => void`); `client/src/types/hooks.ts`: `UseAccountMenu`;
   - `client/src/hooks/useAccountMenu.tsx`: `open`; `useConfirmHistory(open, close)`; abrir con el foco en "Mi perfil"; las flechas, Escape y Tab (cerrar con `flushSync`, foco al botón, sin `preventDefault`); "Mi perfil" en `#/perfil` cierra y llama a `release()` sin navegar; "Cerrar sesión" cierra, espera `release()` y llama a `onLogout`;
   - mientras el menú está abierto, un oyente de `click` en `document`, en la fase de captura: si el toque es fuera del panel y del botón, lo frena (`preventDefault` y `stopPropagation`), busca el control con `closest("a[href], button, label, input, select, textarea")`, cierra, espera `release()` y, si el control sigue en la pantalla (`isConnected`), le hace `click()`. En un lugar vacío, solo cierra. El oyente se quita al cerrarse.
-- [ ] T041 [US1] `client/src/components/AccountMenu/AccountMenu.tsx` y `AccountMenu.css` (contracts/ui.md, "AccountMenu"; depende de T029 y T040):
+- [X] T041 [US1] `client/src/components/AccountMenu/AccountMenu.tsx` y `AccountMenu.css` (contracts/ui.md, "AccountMenu"; depende de T029 y T040):
   - el HTML del contrato, con `Avatar size="header"` y `ChevronDown` de `lucide-react` con el mismo tamaño y grosor que la flecha de `ServiceRecordFilters`, en blanco; "Mi perfil" es `<Link to="/perfil" replace role="menuitem">`;
   - **botón**: `min-height: var(--control-height)`, relleno `--account-button-padding` a los costados y entre la foto y la flecha, `--radius-control`, sin fondo; `:hover` y `:active` con `--color-accent-strong` y la transición de `--duration`; nunca subrayado; con `aria-expanded="true"`, la foto con `box-shadow: 0 0 0 0.125rem var(--color-surface)`;
   - **panel**: `position: absolute`, `top: calc(100% + var(--account-menu-offset))`, `right: 0`, un `z-index` sobre el contenido; `width: min(var(--account-menu-width), calc(100vw - 2 * var(--space-3)))`; `--color-surface`, borde de 1 px `--color-line`, `--radius-card`, `--account-menu-shadow` y `overflow: hidden`;
   - **email**: `--font-size-sm`, `--color-ink-muted`, relleno `--space-3`, en un renglón con `text-overflow: ellipsis`, `white-space: nowrap`, `overflow: hidden` y `overflow-wrap: normal`;
-  - **opciones**: `border-top` de 1 px `--color-line` en la lista; a todo el ancho, `min-height: var(--control-height)`, relleno `--space-3` a los costados, a la izquierda, `--color-ink`, 16 px y sin subrayado; `:hover` y `:focus` con `--color-secondary-hover`; `:focus-visible` con el anillo `--color-accent` por dentro (`outline-offset` negativo);
+  - **opciones**: `border-top` de 1 px `--color-line` en la lista; a todo el ancho, `min-height: var(--control-height)`, relleno `--space-3` a los costados, a la izquierda, `--color-ink`, 16 px y sin subrayado; `:hover` y `:focus` con `--color-secondary-hover` (desde T123, `:focus-visible` en lugar de `:focus`); `:focus-visible` con el anillo `--color-accent` por dentro (`outline-offset` negativo);
   - **transición** (CL29): `opacity` con `--duration`, `@starting-style { opacity: 0 }` para la entrada y `transition-behavior: allow-discrete` sobre `display` para la salida.
-- [ ] T042 [US1] Encabezado ([contracts/ui.md](./contracts/ui.md#cambian); depende de T041):
+- [X] T042 [US1] Encabezado ([contracts/ui.md](./contracts/ui.md#cambian); depende de T041):
   - `client/src/components/AppHeader/AppHeader.tsx`: dentro de `.app-header__session`, `<AccountMenu email={email} onLogout={…} />` con el `handleLogout` de siempre, en lugar de `.app-header__email` y la `Action` "Cerrar sesión"; el `saveError` del encabezado sigue (CL27);
   - `client/src/components/AppHeader/AppHeader.css`: se borran `.app-header__email` (también la de `@media (min-width: 40em)`) y las reglas de `.app-header__session > .action`; `.app-header__session` queda como contenedor del botón, con `margin-inline-start: auto`, así con la letra al 200 % baja a una segunda fila, a la derecha (CL21).
-- [ ] T043 [US1] `ProfilePage` mínima y su ruta (ver "Decisiones de esta lista"):
+- [X] T043 [US1] `ProfilePage` mínima y su ruta (ver "Decisiones de esta lista"):
   - `client/src/pages/ProfilePage/ProfilePage.tsx` y `ProfilePage.css`: `<main className="screen profile-page">` con `BackLink` ("← Mis vehículos" a `#/`) y `<h1 tabIndex={-1}>` "Mi perfil", que recibe el foco al montarse; `enterProfile()` una vez al montarse (con `active` en el efecto, como "Mis vehículos");
   - `client/src/router/GuanteraRouter.tsx`: `<Route path="/perfil" element={<ProfilePage />} />` dentro de `AccountRoute`.
 
@@ -371,7 +371,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 > Se escriben primero y tienen que fallar antes de implementar.
 
-- [ ] T044 [P] [US2] Tests de `ProfilePage` en `client/__tests__/pages/ProfilePage.test.tsx` ([contracts/ui.md](./contracts/ui.md#mi-perfil-profilepage-fr-004-fr-005-rn9)):
+- [X] T044 [P] [US2] Tests de `ProfilePage` en `client/__tests__/pages/ProfilePage.test.tsx` ([contracts/ui.md](./contracts/ui.md#mi-perfil-profilepage-fr-004-fr-005-rn9)):
   - **cargando**: "← Mis vehículos", el título y `ProfileSkeleton` con "Cargando…", sin la foto ni las tarjetas (FR-013);
   - **lista**, en el orden de CA9: "← Mis vehículos"; el `<h1>` "Mi perfil"; la foto (`aria-hidden`) y el email en un `<p>`; la `<section>` "Email" con su `<h2>`, el email, la región `role="status"` vacía y `<a id="change-email" href="#/perfil/email">` "Cambiar email" con las clases `action action--secondary`; la `<section>` "Contraseña" con su `<h2>` y `<a id="change-password" href="#/perfil/contrasena">` "Cambiar contraseña"; al final, `<a id="delete-account" href="#/perfil/eliminar-cuenta">` "Eliminar cuenta" con `action action--dangerText`;
   - **con un cambio pendiente**: la región `role="status"` dice `texts.emailChangePending("ana.perez@mail.com")`;
@@ -380,7 +380,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - **foco**: el `<h1>` al montarse, salvo que se entre con una ventana abierta (`/perfil/eliminar-cuenta`);
   - `enterProfile()` una sola vez con `StrictMode`;
   - jest-axe en los tres estados y con el cambio pendiente.
-- [ ] T045 [P] [US2] Tests de "Mi perfil" en `client/__tests__/router/GuanteraRouter.test.tsx` (`describe` "Mi perfil", con `renderAppStrict`):
+- [X] T045 [P] [US2] Tests de "Mi perfil" en `client/__tests__/router/GuanteraRouter.test.tsx` (`describe` "Mi perfil", con `renderAppStrict`):
   - actualizar en `#/perfil`: mientras carga la sesión, el encabezado, "← Mis vehículos", el título y `ProfileSkeleton`; después, "Mi perfil" con el email (CA11);
   - "← Mis vehículos" lleva a la página 1 de "Mis vehículos" con un solo toque, también si se entró desde la página 2 (CA12), y "Mis vehículos" se pide otra vez al volver (`discardFreshList`);
   - `#/eliminar-cuenta` con la sesión iniciada lleva a "Mis vehículos" (CL24);
@@ -388,14 +388,14 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - "Eliminar cuenta" abre la ventana sobre "Mi perfil" en `#/perfil/eliminar-cuenta`; "Cancelar", Escape y Atrás la cierran, vuelven a `#/perfil` y el foco vuelve a "Eliminar cuenta" (CA28); con la contraseña, lleva a "Iniciá sesión" con "Tu cuenta fue eliminada." (CA25);
   - actualizar con `#/perfil/eliminar-cuenta` vuelve a abrir la ventana sobre "Mi perfil", con el campo vacío;
   - sin conexión, elegir "Mi perfil" en el menú muestra "No se pudo cargar." con Reintentar (escenario 10).
-- [ ] T046 [P] [US2] Tests de `client/__tests__/pages/MyVehiclesPage.test.tsx`: no hay "Eliminar cuenta" ni `.my-vehicles-page__footer`, y lo último de la pantalla es la lista con su paginador (CA10, FR-009). Los tests de v5 que abrían "Eliminar tu cuenta" desde aquí se pasan a T045 o se borran.
-- [ ] T047 [P] [US2] Tests de `client/__tests__/pages/DeleteAccountPage.test.tsx` y `client/__tests__/router/AccountRoute.test.tsx`:
+- [X] T046 [P] [US2] Tests de `client/__tests__/pages/MyVehiclesPage.test.tsx`: no hay "Eliminar cuenta" ni `.my-vehicles-page__footer`, y lo último de la pantalla es la lista con su paginador (CA10, FR-009). Los tests de v5 que abrían "Eliminar tu cuenta" desde aquí se pasan a T045 o se borran.
+- [X] T047 [P] [US2] Tests de `client/__tests__/pages/DeleteAccountPage.test.tsx` y `client/__tests__/router/AccountRoute.test.tsx`:
   - `DeleteAccountPage`: "Cancelar" y Escape vuelven a `/perfil` (`goBack("/perfil")`) y el foco vuelve a `#delete-account`; textos, campo, botones y mensajes iguales a v5 (FR-008);
   - `AccountRoute`: mientras carga la sesión en `/perfil` y en `/perfil/eliminar-cuenta`, dibuja el encabezado, `<main class="screen profile-page">` con "← Mis vehículos", el título y `ProfileSkeleton`; con la sesión iniciada en `/perfil`, llama a `discardFreshList`.
 
 ### Implementación de User Story 2
 
-- [ ] T048 [US2] `ProfilePage` completa (contracts/ui.md, "Mi perfil"; depende de T027, T029, T032, T036 y T043):
+- [X] T048 [US2] `ProfilePage` completa (contracts/ui.md, "Mi perfil"; depende de T027, T029, T032, T036 y T043):
   - `client/src/pages/ProfilePage/ProfilePage.tsx`: estado `loading`, `error` o `ready` (`ListStatus` de `client/src/types/states.ts`, como `MyVehiclesPage`), con `enterProfile()` al montarse y en Reintentar (`StateCard` con `WifiOff` y `#profile-retry`, `variant="secondary"`, que pasa a `loading`); la identidad, las dos tarjetas (`<section aria-labelledby>`), la región `role="status"` del aviso, que siempre está, los tres `<Link>` con las clases de `Action` y `<Outlet key={pathname} />`; el foco en el `<h1>` salvo con una ventana abierta;
   - `client/src/pages/ProfilePage/ProfilePage.css`:
     - la columna de contenido con `--section-gap` entre los bloques;
@@ -403,10 +403,10 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
     - **tarjetas**: como `VehicleCard` (`--color-surface`, borde de 1 px `--color-line`, `--radius-card` y su relleno); `<h2>` con `--font-size-heading`; el email y el aviso a `--space-2`; el aviso con `--font-size-sm` y `--color-ink-muted`; el botón a `--space-3`;
     - **botones de las tarjetas**: en el celular a todo el ancho, con `--action-padding-inline: var(--full-width-action-padding-inline)` en la tarjeta; desde `@media (min-width: 40em)`, `width: auto` y a la izquierda (RN9);
     - **al final**: `.profile-page__footer` con la línea y las distancias de `.my-vehicles-page__footer` (`--footer-gap`).
-- [ ] T049 [US2] Rutas (depende de T048):
+- [X] T049 [US2] Rutas (depende de T048):
   - `client/src/router/GuanteraRouter.tsx`: `/perfil` con la ruta hija `eliminar-cuenta` (`DeleteAccountPage`); se borra `eliminar-cuenta` de las hijas de `/`, así `#/eliminar-cuenta` cae en `*` (CL24);
   - `client/src/router/AccountRoute.tsx`: mientras carga la sesión en `/perfil` o una de sus ventanas, `AppHeader` y `<main className="screen profile-page">` con `BackLink`, el `<h1>` "Mi perfil" y `ProfileSkeleton`; `discardFreshList` también en `/perfil` y sus ventanas.
-- [ ] T050 [US2] "Eliminar cuenta" cambia de lugar (depende de T049):
+- [X] T050 [US2] "Eliminar cuenta" cambia de lugar (depende de T049):
   - `client/src/pages/DeleteAccountPage/DeleteAccountPage.tsx`: `goBack("/perfil")`; nada más cambia (el mismo `returnFocusIds`);
   - `client/src/pages/MyVehiclesPage/MyVehiclesPage.tsx` y `MyVehiclesPage.css`: se borran `handleDeleteAccount`, el `div.my-vehicles-page__footer` con "Eliminar cuenta" y su regla de CSS (FR-009).
 
@@ -424,7 +424,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 > Se escriben primero y tienen que fallar antes de implementar.
 
-- [ ] T051 [P] [US3] Tests de `client/__tests__/pages/ChangePasswordPage.test.tsx` ([contracts/ui.md](./contracts/ui.md#cambiar-contraseña-changepasswordpage-fr-007-fr-012-rn5)):
+- [X] T051 [P] [US3] Tests de `client/__tests__/pages/ChangePasswordPage.test.tsx` ([contracts/ui.md](./contracts/ui.md#cambiar-contraseña-changepasswordpage-fr-007-fr-012-rn5)):
   - título "Cambiar contraseña" y el foco en "Contraseña actual" (`#change-password-current`, `autocomplete="current-password"`, sin pista); "Contraseña nueva" (`#change-password-new`, `autocomplete="new-password"`, pista "Entre 8 y 64 caracteres."); "Guardar" (`#change-password-submit`) y "Cancelar" (`#change-password-cancel`);
   - **sin enviar nada** (`changePassword` sin llamar): las dos vacías; "moto567" (CA22); 65 grafemas; igual a la actual (CA21, CL18); cada error en la línea de su campo y el foco en el primero;
   - **`204`**: `setPendingEmail(null)`, el aviso "Contraseña actualizada." (FR-012), la ventana se cierra y el foco vuelve a `#change-password`;
@@ -436,11 +436,11 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - **dos toques en "Guardar"**: un solo pedido, "Guardando…" y "Cancelar" con `aria-disabled` mientras espera (RN7);
   - "Cancelar" y Escape cierran con `goBack("/perfil")`;
   - jest-axe sin errores, con errores de campo y con el mensaje al lado de los botones.
-- [ ] T052 [P] [US3] Tests de la ventana en `client/__tests__/router/GuanteraRouter.test.tsx`: "Cambiar contraseña" abre `#/perfil/contrasena` sobre "Mi perfil"; actualizar con la ventana abierta la vuelve a abrir con los campos vacíos (CL19); Atrás la cierra (CA28); con un cambio de email pendiente en "Mi perfil", guardar la contraseña nueva deja la región del aviso vacía (CL5).
+- [X] T052 [P] [US3] Tests de la ventana en `client/__tests__/router/GuanteraRouter.test.tsx`: "Cambiar contraseña" abre `#/perfil/contrasena` sobre "Mi perfil"; actualizar con la ventana abierta la vuelve a abrir con los campos vacíos (CL19); Atrás la cierra (CA28); con un cambio de email pendiente en "Mi perfil", guardar la contraseña nueva deja la región del aviso vacía (CL5).
 
 ### Implementación de User Story 3
 
-- [ ] T053 [US3] `client/src/pages/ChangePasswordPage/ChangePasswordPage.tsx` y `ChangePasswordPage.css`, y la ruta hija `contrasena` de `/perfil` en `client/src/router/GuanteraRouter.tsx` (contracts/ui.md, "Cambiar contraseña"; depende de T030, T031, T036 y T049):
+- [X] T053 [US3] `client/src/pages/ChangePasswordPage/ChangePasswordPage.tsx` y `ChangePasswordPage.css`, y la ruta hija `contrasena` de `/perfil` en `client/src/router/GuanteraRouter.tsx` (contracts/ui.md, "Cambiar contraseña"; depende de T030, T031, T036 y T049):
   - `Window` con `initialFocusRef` en "Contraseña actual" y `returnFocusIds={["change-password"]}`; dos `PasswordField`; `Action` "Guardar" con `pendingLabel` "Guardando…" y "Cancelar" con `ariaDisabled` mientras envía; `pendingRef` para un solo pedido;
   - al enviar, `validatePasswordChange` y después `AccountService.changePassword`, con la tabla de respuestas del contrato; con `204`, `setPendingEmail(null)`, `showToast("passwordChanged")` y `goBack("/perfil")`;
   - el `.css` con las distancias de las otras ventanas, sin valores sueltos.
@@ -459,7 +459,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 > Se escriben primero y tienen que fallar antes de implementar.
 
-- [ ] T054 [P] [US4] Tests de `client/__tests__/pages/ChangeEmailPage.test.tsx` ([contracts/ui.md](./contracts/ui.md#cambiar-email-changeemailpage-fr-006-rn4)):
+- [X] T054 [P] [US4] Tests de `client/__tests__/pages/ChangeEmailPage.test.tsx` ([contracts/ui.md](./contracts/ui.md#cambiar-email-changeemailpage-fr-006-rn4)):
   - título "Cambiar email" y el foco en "Email nuevo" (`#change-email-email`, `type="text"`, `inputmode="email"`, `autocomplete="email"`, `autocapitalize="none"`, `autocorrect="off"`, `spellcheck="false"`, sin pista); "Contraseña actual" (`#change-email-password`, `autocomplete="current-password"`, sin pista); "Enviar enlace" (`#change-email-submit`) y "Cancelar" (`#change-email-cancel`);
   - **sin enviar nada** (`requestEmailChange` sin llamar), en la cuenta `ana@mail.com`: email vacío → "Ingresá tu email."; "ana@" → "El email no es válido."; " ANA@mail.com " → "Ese ya es tu email." (CL1); contraseña vacía → "Ingresá tu contraseña."; el foco en el primer campo con error;
   - **`202 { pendingEmail }`**: `setPendingEmail("ana.perez@mail.com")`, la ventana se cierra, el foco vuelve a `#change-email` y la región de la tarjeta "Email" dice "Te enviamos un enlace a ana.perez@mail.com para confirmar el cambio." (CA14);
@@ -472,7 +472,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - **dos toques en "Enviar enlace"**: un solo pedido, "Enviando…" y "Cancelar" con `aria-disabled` (RN7);
   - "Cancelar" y Escape cierran con `goBack("/perfil")`;
   - jest-axe sin errores, con errores de campo y con el mensaje al lado de los botones.
-- [ ] T055 [P] [US4] Tests de `client/__tests__/pages/EmailChangeLinkPage.test.tsx` ([contracts/ui.md](./contracts/ui.md#pantalla-del-enlace-de-cambio-emailchangelinkpage-fr-011-rn4-rn6)), con `renderAppStrict` en `/confirmar-nuevo-email/<token>`:
+- [X] T055 [P] [US4] Tests de `client/__tests__/pages/EmailChangeLinkPage.test.tsx` ([contracts/ui.md](./contracts/ui.md#pantalla-del-enlace-de-cambio-emailchangelinkpage-fr-011-rn4-rn6)), con `renderAppStrict` en `/confirmar-nuevo-email/<token>`:
   - **esperando**: `AuthCard` con el bloque gris y "Cargando…"; `confirmEmailChange` una sola vez por token con `StrictMode`;
   - **`200`**: `<h1>` "Email actualizado", "Desde ahora entrás con ana.perez@mail.com." y "Continuar", un enlace a `#/perfil` con `action action--primary` (CA15);
   - **`410`** y **`400`**: "Este enlace ya no sirve" y "Venció o ya se usó. Pedí el cambio de nuevo desde Mi perfil." (CA18, RN6);
@@ -481,7 +481,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
   - el foco va al `<h1>` cuando llega la respuesta;
   - no cambia el `email` del provider (CL15);
   - jest-axe en los cinco estados.
-- [ ] T056 [P] [US4] Tests en `client/__tests__/router/GuanteraRouter.test.tsx`:
+- [X] T056 [P] [US4] Tests en `client/__tests__/router/GuanteraRouter.test.tsx`:
   - `#/confirmar-nuevo-email/<token>` sin sesión muestra la pantalla, sin pasar a "Iniciá sesión", y "Continuar" lleva a "Iniciá sesión" (CL3);
   - con la sesión de la cuenta, "Continuar" lleva a "Mi perfil", que pide la cuenta otra vez y muestra el email nuevo, también en el menú (escenario 9 de US4);
   - con la sesión de otra cuenta, "Continuar" muestra el "Mi perfil" de esa sesión, con su email (CL15);
@@ -489,10 +489,10 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Implementación de User Story 4
 
-- [ ] T057 [US4] `client/src/pages/ChangeEmailPage/ChangeEmailPage.tsx` y `ChangeEmailPage.css`, y la ruta hija `email` de `/perfil` en `client/src/router/GuanteraRouter.tsx` (contracts/ui.md, "Cambiar email"; depende de T030, T031, T036 y T049):
+- [X] T057 [US4] `client/src/pages/ChangeEmailPage/ChangeEmailPage.tsx` y `ChangeEmailPage.css`, y la ruta hija `email` de `/perfil` en `client/src/router/GuanteraRouter.tsx` (contracts/ui.md, "Cambiar email"; depende de T030, T031, T036 y T049):
   - `Window` con `initialFocusRef` en "Email nuevo" y `returnFocusIds={["change-email"]}`; `TextField` con los atributos del contrato y `PasswordField`; `Action` "Enviar enlace" con `pendingLabel` "Enviando…" y "Cancelar" con `ariaDisabled` mientras envía; `pendingRef`;
   - al enviar, `validateEmailChange(email, password, email de la cuenta)` y después `AccountService.requestEmailChange`, con la tabla de respuestas del contrato; con `202`, `setPendingEmail(pendingEmail)` y `goBack("/perfil")`.
-- [ ] T058 [US4] `client/src/pages/EmailChangeLinkPage/EmailChangeLinkPage.tsx` y `EmailChangeLinkPage.css`, y la ruta `/confirmar-nuevo-email/:token` en `client/src/router/GuanteraRouter.tsx`, junto a `/confirmar-email/:token` y fuera de `GuestRoute` y `AccountRoute` (contracts/ui.md, "Pantalla del enlace de cambio"; depende de T030 y T033):
+- [X] T058 [US4] `client/src/pages/EmailChangeLinkPage/EmailChangeLinkPage.tsx` y `EmailChangeLinkPage.css`, y la ruta `/confirmar-nuevo-email/:token` en `client/src/router/GuanteraRouter.tsx`, junto a `/confirmar-email/:token` y fuera de `GuestRoute` y `AccountRoute` (contracts/ui.md, "Pantalla del enlace de cambio"; depende de T030 y T033):
   - pide `AccountService.confirmEmailChange(token)` una sola vez por token, con una ref, como `EmailConfirmationLinkPage`;
   - los cinco estados de la tabla del contrato; "Continuar" es `<Link to="/perfil" replace className="action action--primary">`; sin conexión, `AuthCard` sin `title` y `StateCard` con `headingLevel={1}`;
   - el foco al `<h1>` cuando llega la respuesta.
@@ -509,12 +509,12 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Tests para User Story 5
 
-- [ ] T059 [P] [US5] Tests de CL30 con un cambio pendiente anterior en `client/__tests__/pages/ChangeEmailPage.test.tsx` (`describe` "email that could not be sent"), que tienen que fallar antes de T061:
+- [X] T059 [P] [US5] Tests de CL30 con un cambio pendiente anterior en `client/__tests__/pages/ChangeEmailPage.test.tsx` (`describe` "email that could not be sent"), que tienen que fallar antes de T061:
   - con "Mi perfil" mostrando un cambio pendiente, "Enviar enlace" responde `5xx`: "No se pudo guardar…" al lado de los botones, lo escrito sigue ahí y `AccountService.getProfile` se pide una vez más;
   - si responde `{ pendingEmail: null }`, la región del aviso queda vacía y la ventana sigue abierta con lo escrito;
   - si no hay conexión, el aviso sigue igual;
   - si responde `401 sessionClosed`, "Iniciá sesión" con "Tu sesión se cerró…".
-- [ ] T060 [P] [US5] Tests de verificación en `client/__tests__/router/GuanteraRouter.test.tsx` (`describe` "two devices and bad connection"; ver "Decisiones de esta lista"):
+- [X] T060 [P] [US5] Tests de verificación en `client/__tests__/router/GuanteraRouter.test.tsx` (`describe` "two devices and bad connection"; ver "Decisiones de esta lista"):
   - con la sesión cerrada desde otro dispositivo y "Mi perfil" abierta, cada una de estas lleva a "Iniciá sesión" con "Tu sesión se cerró. Iniciá sesión de nuevo.": "Enviar enlace", "Guardar" de la contraseña, "Eliminar cuenta" y Reintentar de "Mi perfil" (CL20, escenario 1);
   - con el email cambiado desde otro dispositivo, entrar a "Mi perfil" muestra el email nuevo en la pantalla y en el menú, y la sesión sigue (escenario 2, RN7);
   - "Guardar" de la contraseña con `401 sessionClosed` lleva a "Iniciá sesión" sin el aviso "Contraseña actualizada." (escenario 5, CL28);
@@ -523,7 +523,7 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Implementación de User Story 5
 
-- [ ] T061 [US5] `client/src/pages/ChangeEmailPage/ChangeEmailPage.tsx`: después de "No se pudo guardar…", `void enterProfile()`, sin esperarlo y sin cambiar lo escrito ni el mensaje (depende de T057 y T059).
+- [X] T061 [US5] `client/src/pages/ChangeEmailPage/ChangeEmailPage.tsx`: después de "No se pudo guardar…", `void enterProfile()`, sin esperarlo y sin cambiar lo escrito ni el mensaje (depende de T057 y T059).
 
 **Checkpoint**: las cinco historias funcionan; los casos de dos dispositivos y de mala conexión pasan en las pantallas.
 
@@ -535,19 +535,20 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Controles automáticos y del agente
 
-- [ ] T062 [P] Controles del client ([quickstart.md](./quickstart.md#controles-automáticos)), en `client/`: `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`. Anotar el peso con gzip del chunk inicial y del de la libreta, que tiene que seguir fuera del inicial.
-- [ ] T063 [P] Controles del server, en `server/`: `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`.
-- [ ] T064 [P] Ningún valor suelto en los estilos (CLAUDE.md, [004]): `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgb\(" client/src --include=*.css` solo encuentra `client/src/styles/global.css`; `Avatar.tsx` no tiene colores; `AccountMenu.css`, `Avatar.css`, `ProfileSkeleton.css` y los `.css` de las pantallas nuevas usan solo variables; ningún `.css` tiene comentarios; el paso "Sin comentarios" de `.github/workflows/ci.yml`, corrido en local, pasa.
-- [ ] T065 Imagen de producción, con un nombre de proyecto aparte para no tocar la de desarrollo: levantar `prod.docker-compose.yml` con `--build` y el `.env` de desarrollo; a través del nginx del client, `GET /api/me/profile` y `PUT /api/me/password` responden; el registro de nginx muestra las rutas sin los cuerpos (contraseñas); la CSP y los encabezados siguen como en v5. Al terminar, borrar el proyecto con sus volúmenes e imágenes.
-- [ ] T066 `nplus1 scan` otra vez (T069 de 003, T076 de 005; research R17). Si sigue sin ver las rutas con `prefix: "/api"` o sin capturar las consultas de los tests, se anota como en 005, y el N+1 lo siguen controlando ESLint y los tests que cuentan sentencias (T011, T014, T017 y T019).
-- [ ] T067 Recorrido de un agente en Chrome de escritorio con lo que se puede probar ahí (fase 9.1 del plan):
+- [X] T062 [P] Controles del client ([quickstart.md](./quickstart.md#controles-automáticos)), en `client/`: `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`. Anotar el peso con gzip del chunk inicial y del de la libreta, que tiene que seguir fuera del inicial.
+- [X] T063 [P] Controles del server, en `server/`: `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`.
+- [X] T064 [P] Ningún valor suelto en los estilos (CLAUDE.md, [004]): `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgb\(" client/src --include=*.css` solo encuentra `client/src/styles/global.css`; `Avatar.tsx` no tiene colores; `AccountMenu.css`, `Avatar.css`, `ProfileSkeleton.css` y los `.css` de las pantallas nuevas usan solo variables; ningún `.css` tiene comentarios; el paso "Sin comentarios" de `.github/workflows/ci.yml`, corrido en local, pasa.
+- [X] T065 Imagen de producción, con un nombre de proyecto aparte para no tocar la de desarrollo: levantar `prod.docker-compose.yml` con `--build` y el `.env` de desarrollo; a través del nginx del client, `GET /api/me/profile` y `PUT /api/me/password` responden; el registro de nginx muestra las rutas sin los cuerpos (contraseñas); la CSP y los encabezados siguen como en v5. Al terminar, borrar el proyecto con sus volúmenes e imágenes.
+- [X] T066 `nplus1 scan` otra vez (T069 de 003, T076 de 005; research R17). Si sigue sin ver las rutas con `prefix: "/api"` o sin capturar las consultas de los tests, se anota como en 005, y el N+1 lo siguen controlando ESLint y los tests que cuentan sentencias (T011, T014, T017 y T019).
+- [X] T067 Recorrido de un agente en Chrome de escritorio con lo que se puede probar ahí (fase 9.1 del plan):
   - con `dev.docker-compose.yml`, Mailpit y los datos de prueba de [quickstart.md](./quickstart.md#datos-de-prueba) (Ana, Beto, Carla, la cuenta de 60 caracteres y `sinconfirmar@mail.com`);
   - el menú y "Mi perfil" a 320, 375, 800 y 1.280 px (con `<iframe>` del mismo origen si la ventana está maximizada, como en 005) y a 320 px con la letra al 200 % (`font-size: 200%` en la raíz del marco): el encabezado en dos filas con el botón abajo a la derecha (CL21), el menú dentro de la pantalla (CL9), el email de "Mi perfil" debajo de la foto y partido (CL22), las ventanas y las tres pantallas del enlace, sin desplazamiento de costado;
   - la sombra del menú, el anillo blanco de la foto con el menú abierto, el fondo al pasar el mouse y la transición, también con "reducir movimiento" emulado;
   - "Slow 4G" y "Offline" de DevTools si el agente puede usarlos; si no, `docker pause` y `fetch` rechazado en la página, como en 005; el SMTP caído con `docker compose -f dev.docker-compose.yml stop mailpit`;
   - se recorren V1–V7 y V10 de quickstart.md en la computadora y a 320 px, con los emails en Mailpit, y axe-core con el menú abierto y cerrado, "Mi perfil" en sus tres estados, las tres ventanas y la pantalla del enlace en sus cinco estados;
   - lo que se verificó se anota al final de esta lista, como en el cierre de 005; lo que falle se corrige con un test que falle antes, o, si es de disposición (que jsdom no calcula), midiéndolo en Chrome antes y después ([005]).
-- [ ] T068 [P] `README.md`:
+  - _Recorrido hecho el 2026-12-06 (sección "Recorrido en Chrome de escritorio (T067)", al final de esta lista). F1 y F2 se corrigieron en `ProfilePage.css`, medidos en Chrome antes y después._
+- [X] T068 [P] `README.md`:
   - en "Prueba de carga": las acciones nuevas (`profile`, `emailChange` y `passwordChange`) con su umbral de 1 s; las dos contraseñas (`LOAD_PASSWORD` y la misma con `-2`), que se alternan en cada vuelta; que si la prueba se corta a mitad de una vuelta hay que volver a correr `npm run load:seed`; y que el server de la prueba manda a un SMTP de prueba (Mailpit), nunca a casillas reales;
   - en "Registro de actividad": los tres eventos nuevos y la columna `new_email`, que solo tienen "cambio de email pedido" y "email cambiado".
 
@@ -616,7 +617,7 @@ Cada una según su fila en [tasks.md de v5](../005-listas-paginadas/tasks.md#ver
 
 ### Mantenimiento
 
-- [ ] T122 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta feature, una línea por decisión, con referencia a la spec (p. ej. '[003] …'). No agregar entradas por agregar: solo información transversal y relevante para futuras features. Candidatas (del plan):
+- [X] T122 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta feature, una línea por decisión, con referencia a la spec (p. ej. '[003] …'). No agregar entradas por agregar: solo información transversal y relevante para futuras features. Candidatas (del plan):
   - `[006]` El cambio de email pendiente vive en `email_changes` (uno por cuenta, en cascada). Se borra al confirmarse, con cualquier contraseña nueva, si falla el envío y en la limpieza al vencer; confirmar el email anula el enlace de recuperación.
   - `[006]` El contador de RN3 de v2 lo comparten el inicio de sesión y las tres ventanas de "Mi perfil" (`LoginGuardDAO.reserveForAccount`), y la contraseña actual correcta lo vuelve a 0 aunque el pedido falle después.
   - `[006]` Cambiar la contraseña escribe solo si el hash sigue siendo el verificado (gana el primero), cierra las otras sesiones y anula los enlaces, en una sentencia.
@@ -633,6 +634,29 @@ Cada una según su fila en [tasks.md de v5](../005-listas-paginadas/tasks.md#ver
   - las filas de 002, 004 y 005 si cambia su estado;
   - las notas `002 -> 006`, `004 -> 006` y `005 -> 006`, con lo que haya cambiado al implementar;
   - el fuera de alcance acumulado.
+
+## Fase 10: El fondo de la opción con el foco (pedido del dueño, 2026-12-06)
+
+- [X] T123 Al abrir el menú con un clic, "Mi perfil" aparecía con el fondo #EDEEF1 antes de pasar el mouse. El menú le pasa el foco (RN3, patrón de APG), y `AccountMenu.css` pintaba el fondo con `:focus`, que también vale para el foco que no viene del teclado. El dueño lo marcó como error.
+  - Primero la spec (aclaración del 2026-12-06 y RN3) y contracts/ui.md ("Menú de la cuenta"). En specs/README.md, la fila de 006.
+  - Después, en `AccountMenu.css`, `.account-menu__item:hover, .account-menu__item:focus-visible` en lugar de `:focus`. El foco sigue yendo a "Mi perfil", y `useAccountMenu` no cambia.
+  - Es estilo, que jsdom no calcula (Jest no carga los `.css`), así que no tiene un test de Jest. Se midió en Chrome de escritorio, en "Mis vehículos" recién cargada:
+    - antes: abierto con un clic y el mouse afuera, foco en "Mi perfil" sin `:focus-visible` y con fondo `rgb(237, 238, 241)`;
+    - después, con un clic: el mismo foco, sin fondo ni anillo; con el mouse encima de "Mi perfil" o de "Cerrar sesión", fondo solo en esa;
+    - después, con el teclado: con Enter, "Mi perfil" con fondo y anillo azul; la flecha arriba da la vuelta a "Cerrar sesión", que toma el fondo y "Mi perfil" lo pierde; abierto con un clic, la flecha abajo pinta "Cerrar sesión" con fondo y anillo.
+  - Si el foco ya estaba en el botón por el teclado (por ejemplo, después de cerrar con Escape), un clic no lo mueve, y Chrome muestra fondo y anillo al abrir, como lo haría con Enter.
+  - Lint y Prettier del client.
+
+## Fase 11: El tamaño de la foto del encabezado (pedido del dueño, 2026-12-06)
+
+- [X] T124 Al pasar el mouse por el botón de la cuenta, el fondo #082C6E quedaba pegado a la foto: con mouse el botón mide 44 px de alto y la foto 40, así que quedaban 2 px arriba y abajo y 4 a los costados. El dueño propuso achicar la foto.
+  - Primero la spec (aclaración del 2026-12-06, RN1 y RN2) y contracts/ui.md (las variables y "Botón de la cuenta"); en plan.md, la lista de variables. En specs/README.md, la fila de 006.
+  - Después, en `global.css`: `--avatar-size-header` de `2.5rem` a `2rem`, `--account-button-padding` de `--space-1` a `--space-2`, y `--account-button-gap` nueva con `--space-1` para la distancia de la foto a la flecha, que `AccountMenu.css` usa como `gap`. El botón sigue en 72 px de ancho, así que el encabezado no se mueve.
+  - Es estilo, que jsdom no calcula, así que no tiene un test de Jest. Se midió en Chrome de escritorio, en "Mis vehículos":
+    - antes: botón de 72 × 44 px y foto de 40, con 2 px arriba y abajo y 4 a los costados; con el menú abierto, el anillo blanco de 2 px llegaba al borde del fondo;
+    - después: el mismo botón y foto de 32, con 6 px arriba y abajo (8 con pantalla táctil, de 48 px), 8 a los costados y la flecha a 4; el anillo deja 4 px hasta el borde. El encabezado sigue de 64 px;
+    - en `<iframe>` del mismo origen: a 320 y 375 px, nada se desplaza de costado; a 320 px con la letra al 200 %, el botón queda donde estaba (en la segunda fila, de 144 × 88 px, a 32 px del borde) y no hay desplazamiento; en "Mi perfil", la foto grande sigue de 96 px (192 con la letra al 200 %).
+  - Prettier de `global.css` y `AccountMenu.css`.
 
 ---
 
@@ -769,3 +793,72 @@ Task: "T055 Tests de EmailChangeLinkPage en client/__tests__/pages/EmailChangeLi
 - Los tests fallan antes de implementar; cada bug lleva su test que falla antes de corregirlo.
 - El dueño commitea a mano; ninguna tarea commitea.
 - Parar en cualquier checkpoint para validar la historia por separado.
+
+---
+
+## Implementación (2026-12-06)
+
+T001–T068 y T122 hechas por un agente en la rama `006-mi-perfil`, sin commitear; T123 y T124, a pedido del dueño después de probarla. T069–T121 quedan para el dueño.
+
+- **T061**: `void enterProfile()` después de "No se pudo guardar…" entró con T057, porque lo pedía el contrato. Para respetar el orden de los tests, se comprobó que los cuatro de T059 fallan sin esa línea y pasan con ella.
+- **Fuera de la lista**: `EmailResponse` y `PendingEmailResponse` pasaron de `accountService.ts` a `client/src/types/api.ts`, porque los tests los usan y los tipos exportados van solo en `src/types/`. `PROFILE_PATH` (`client/src/constants/vars.ts`) lo comparten el menú, `AccountRoute`, las tres ventanas y la pantalla del enlace.
+- **T062**: en `client/`, lint, type-check, 1.561 tests con cobertura (sentencias / ramas / funciones / líneas) 98,08 / 91,11 / 99,31 / 99,07 % y build. Peso con gzip: chunk inicial `index-*.js` 108,96 kB (105,13 kB en v5) y CSS 5,3 kB (4,32 kB en v5). La libreta, `logbookPdfService-*.js`, sigue afuera del inicial: 573,01 kB.
+- **T063**: en `server/`, lint, type-check, 598 tests con cobertura 96,16 / 89,49 / 96,98 / 96,75 % y build.
+- **T064**: los colores están solo en `global.css` y ningún `.css` tiene comentarios; el paso "Sin comentarios" de CI pasa en local. Los tamaños fijos de `AccountMenu.css` (la flecha de 1,25 rem, los bordes de 0,0625 rem y el desplazamiento del anillo) siguen el criterio de `Action.css` y `ServiceRecordFilters.css`.
+- **T065**: con `-p guantera-prod-check` y el `.env` de desarrollo, a través del nginx del client: `GET /api/me/profile` y `PUT /api/me/password` responden `401 noSession` sin sesión, y `POST /api/email-changes/confirmations` con un enlace desconocido, `410 linkExpired` (la migración 0005 se aplicó al arrancar). El registro de nginx muestra solo la fecha, el método, la ruta, el estado y el tiempo; las contraseñas de prueba del cuerpo no aparecen ni en nginx ni en el server. La CSP, HSTS, `X-Frame-Options`, `X-Content-Type-Options` y `Referrer-Policy` siguen como en v5. El proyecto se borró con sus volúmenes y sus imágenes.
+- **T066**: `nplus1 scan` en modo `tests` no capturó tráfico, como en 005: para capturarlo pide un hook con comentarios en el arranque del server, que las convenciones no permiten. El modo `exercise` no se corrió porque escribe en la base de desarrollo. El N+1 lo siguen controlando ESLint y los tests que cuentan sentencias (T011, T014, T017 y T019).
+- **T068**: "Prueba de carga" y "Registro de actividad" del README.
+
+## Recorrido en Chrome de escritorio (T067, 2026-12-06)
+
+Un agente probó en Chrome de escritorio lo que se puede probar ahí, con `dev.docker-compose.yml` en `localhost`, Mailpit y la migración 0005 aplicada en la base de desarrollo. Lo manual (celular, TalkBack y VoiceOver, throttling real, dos dispositivos reales, producción, SMTP real, k6) queda en T069–T121.
+
+- **Datos de prueba**: para no tocar las contraseñas de las cuentas del dueño, se crearon por la API y se confirmaron con Mailpit `v6-ana@guantera.test` (AB 123 CD y AC 456 EF, con 3 services cada uno), `v6-beto@guantera.test`, `v6-carla@guantera.test` y la cuenta de 60 caracteres de quickstart.md, con contraseñas al azar que no se anotan. Al terminar se eliminaron las cuatro con `POST /api/me/deletion`, así la de 60 caracteres queda libre para el dueño.
+- **La sesión de este Chrome**: la de `diego@gmail.com` se reemplazó por la de prueba sin cerrarla (su fila sigue en la base, pero la cookie ya no está), y al final se cerró la de prueba: hay que volver a iniciar sesión en desarrollo.
+- **Cómo se probó**, como en 005:
+  - otro dispositivo: una sesión de `curl`;
+  - red lenta: `docker compose pause server`;
+  - sin conexión: `fetch` rechazado en la página;
+  - anchos: `<iframe>` del mismo origen de 320, 375, 800 y 1.280 px, con la cuenta de 60 caracteres;
+  - letra al 200 %: `font-size: 200%` en la raíz del marco;
+  - axe-core: el 3.5.6 de `node_modules`, servido por Vite.
+- **Ya verificado**:
+  - **V1**:
+    - La foto y la flecha a la derecha, sin email ni "Cerrar sesión". El menú, de 240 px, con opciones de 44 px y su sombra, sale debajo del botón con el foco en "Mi perfil".
+    - Escape cierra con el foco en el botón, y Atrás cierra sin salir de la pantalla. Con el menú abierto, un toque en una tarjeta abre el vehículo, y un Atrás vuelve a "Mis vehículos".
+    - En un vehículo, después de cerrar el menú con Escape o con Atrás, el Atrás siguiente vuelve a "Mis vehículos", como si no se hubiera abierto.
+    - Con el email de 60 caracteres, "…" y los mismos 240 px (CA8). Con el menú abierto, el anillo blanco de 2 px en la foto. "Reducir movimiento" lleva `--duration` a 0 ms, y la transición del menú la usa.
+  - **V2**:
+    - El orden de CA9, con el foco en el título. "Mis vehículos" termina en la lista, sin "Eliminar cuenta".
+    - Con el server pausado, al actualizar `#/perfil`: el encabezado, "← Mis vehículos", el título, los bloques grises y "Cargando…" (CA11).
+    - "← Mis vehículos" lleva a la página 1 con un toque (CA12). `#/eliminar-cuenta` muestra "Mis vehículos" (CL24).
+    - Las tres ventanas, centradas en la computadora. Cancelar, Escape y Atrás cierran "Eliminar tu cuenta" con el foco en "Eliminar cuenta" (CA28).
+    - Sin conexión, elegir "Mi perfil" en el menú muestra "No se pudo cargar." con Reintentar, sin el pie; con la conexión de vuelta, Reintentar trae la pantalla (escenario 10).
+  - **V3**:
+    - Sin enviar nada, "moto567" y la misma contraseña muestran su mensaje en "Contraseña nueva", con el foco ahí (CA21, CA22).
+    - Al guardar, "Contraseña actualizada.", la ventana se cierra con el foco en "Cambiar contraseña" y la sesión sigue. La sesión de `curl` recibe `401 sessionClosed`, y se entra solo con la contraseña nueva.
+    - Abrir `#/perfil/contrasena` muestra la ventana con los campos vacíos (CL19).
+  - **V4**:
+    - " V6-ANA@guantera.test " muestra "Ese ya es tu email." sin enviar nada (CL1).
+    - El pedido a "V6-Ana.Nueva@Guantera.test": la ventana se cierra con el foco en "Cambiar email" y aparece "Te enviamos un enlace a v6-ana.nueva@guantera.test para confirmar el cambio." (CA14).
+    - En Mailpit, un solo email y solo al email nuevo, con el asunto y el texto de la spec, en UTF-8 y con el enlace solo en su renglón, entre dos renglones vacíos.
+    - El enlace con la sesión de la cuenta: "Email actualizado", con el foco en el título. "Continuar" lleva a "Mi perfil" con el email nuevo en la pantalla y en el menú, sin aviso (CA15, escenario 9). Con el email viejo ya no se entra.
+    - El mismo enlace otra vez, y uno anulado por otro pedido: "Este enlace ya no sirve" (CA18).
+    - El enlace de Beto abierto con la sesión de Ana: "Continuar" muestra el "Mi perfil" de Ana (CL15).
+    - Beto y Carla piden el mismo email y Carla confirma primero: el enlace de Beto muestra "No se pudo cambiar el email" (CA19). Pedir un email que ya confirmó otra cuenta da `409 emailTaken`.
+    - Un segundo pedido al mismo email antes del minuto da `429 emailRateLimited`, aunque sea de otra cuenta: el límite es por email y por tipo (RN4).
+  - **V5**:
+    - Con Mailpit detenido, "Enviar enlace" muestra "Enviando…" unos 10 s (el `connectionTimeout` del SMTP, como al crear la cuenta en v2) y después "No se pudo guardar…", con lo escrito y sin aviso (escenario 7). Con Mailpit de vuelta, el pedido sale enseguida: el intento no contó.
+    - Con un cambio pendiente y Mailpit detenido, el aviso desaparece con la ventana abierta, y el enlace anterior ya no sirve (CL30).
+    - Sin conexión, "Guardar" de la contraseña muestra "No se pudo guardar…" con lo escrito (CL8).
+  - **V6, solo con el teclado**: Tab llega al botón, con el anillo blanco; Espacio abre con el foco en "Mi perfil"; la flecha abajo va a "Cerrar sesión" y vuelve a "Mi perfil", con el anillo azul y el fondo gris; Tab cierra y sigue al elemento siguiente de la pantalla.
+  - **V7**:
+    - Nada se desplaza de costado en "Mi perfil" a 320, 375, 800 y 1.280 px, ni a 320 px con la letra al 200 % (después de F2) en "Mi perfil", las tres ventanas, la pantalla del enlace y "Mis vehículos" con el menú abierto.
+    - A 320 y 375 px, el email de 60 caracteres pasa debajo de la foto, partido; desde 800 px va al lado.
+    - A 320 px con la letra al 200 %, el encabezado en dos filas, con el botón a la derecha (a 32 px del borde) y el menú dentro de la pantalla (CL9, CL21); el email de "Mi perfil", debajo de la foto en 4 renglones (CL22).
+  - **V10**: `email_change_requested` y `email_changed` con el email anterior, el nuevo y la IP; `email_failed` con el SMTP caído; `email_changes` vacío después de confirmar.
+  - **axe-core**: sin errores en "Mi perfil", con el menú abierto, en las tres ventanas y en la pantalla del enlace con "Este enlace ya no sirve", "No se pudo cambiar el email" y sin conexión. Los demás estados (la espera, "Email actualizado" y el error de "Mi perfil") los cubre jest-axe.
+- **Lo que se encontró y se corrigió** (de disposición, que jsdom no calcula: se midieron en Chrome antes y después, [005]):
+  - **F1**: en "Mi perfil", "← Mis vehículos" ocupaba todo el ancho de la columna (960 px), con el texto centrado, y se subrayaba al pasar el mouse por cualquier parte de esa franja. La grilla de la pantalla lo estiraba; en la pantalla del vehículo está en una grilla con `justify-items: start`. Se corrigió con `justify-self: start` en `ProfilePage.css`: mide 131 px y queda alineado con el título, también en la espera de `AccountRoute`.
+  - **F2**: a 320 px con la letra al 200 %, "Mi perfil" se desplazaba de costado (`scrollWidth` 324 contra 303). El `<h2>` "Contraseña", de 40 px, no se podía partir y pedía 224 px en una tarjeta de 173. Se corrigió con el criterio de [005] para los títulos (`hyphens: auto` con `hyphenate-limit-chars: 8 3 3`, y `overflow-wrap: anywhere` como último recurso) en los `<h2>` de las tarjetas: "Contra-seña" en dos renglones, como el botón. Con la letra normal, los títulos siguen en un renglón en los cuatro anchos.
+- **No se probó en el navegador** (lo cubren los tests, y queda en T069–T121): eliminar la cuenta desde la ventana, "Continuar" sin sesión (CL3), el escenario 4 de V5 (dos toques rápidos con la red lenta) y el bloqueo compartido con el inicio de sesión.

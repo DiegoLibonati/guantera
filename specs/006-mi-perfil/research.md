@@ -67,7 +67,8 @@ La spec llegó al plan con once aclaraciones del dueño: siete antes de redactar
      - reserva el envío en `email_sends` con el tipo nuevo `email_change`, contado sobre el email nuevo (1 por minuto y 5 por hora, RN12 de v2). Si se pasa: `429 emailRateLimited`, y el pedido anterior sigue igual (CL17);
      - guarda o reemplaza el cambio pendiente y registra `email_change_requested` con los dos emails, solo si hubo reserva.
   5. **Envío**: `MailService.sendEmailChangeEmail` al email nuevo, con el texto de la spec. El server espera al SMTP antes de responder, como al crear la cuenta en v2. Si falla: una sentencia borra el cambio pendiente (si el enlace sigue siendo el de este pedido), devuelve la reserva y registra `email_failed`; responde `503 emailUnavailable`, que el client muestra como "No se pudo guardar." (CL30). El pedido anterior ya se había reemplazado, así que no queda ninguno.
-- **Por qué una sola sentencia en el paso 4**: el contador tiene que quedar en 0 aunque el email esté ocupado o se pase el límite. Si el contador, el pedido y la reserva fueran sentencias de una transacción, el límite haría `ROLLBACK` y se llevaría también el contador a 0. En una sentencia, el pedido y el registro dependen de la reserva (`FROM r`) y el contador no depende de nada. La reserva copia el SQL de `EmailSendDAO.reserve`, que se comparte como fragmento, igual que `RESERVE_ATTEMPT` en `LoginGuardDAO`.
+- **Por qué una sola sentencia en el paso 4**: el contador tiene que quedar en 0 aunque el email esté ocupado o se pase el límite. Si el contador, el pedido y la reserva fueran sentencias de una transacción, el límite haría `ROLLBACK` y se llevaría también el contador a 0. En una sentencia, el pedido y el registro dependen de la reserva (`FROM r`) y el contador no depende de nada.
+- **La regla del límite, escrita una vez**: `EMAIL_SEND_LIMIT_SQL` en `server/src/constants/vars.constant.ts` (como `WORK_DONE_SEARCH_SQL`) es el `ON CONFLICT (email_key, kind) DO UPDATE SET … WHERE …` de RN12 de v2, sobre el alias `e` de `email_sends`. La usan `EmailSendDAO.reserve` y `EmailChangeDAO.request`, y es un dato fijo que se interpola en el SQL, nunca un valor del dueño. El `unnest` usa el alias `x`, porque `EmailChangeDAO.request` ya tiene un CTE `t`. El tipo de envío (`EMAIL_CHANGE_KIND`) llega como parámetro, como `kind` en `EmailSendDAO.reserve`, y no escrito en el SQL.
 - **Por qué se espera al SMTP**: CL30 pide que la ventana diga que no se pudo, y que "Mi perfil" nunca muestre "Te enviamos un enlace a…" si no salió nada. La recuperación de v2 manda después de responder porque no puede decir si la cuenta existe; acá la sesión ya lo dice.
 - **Tocar dos veces "Enviar enlace"** (RN7): el client no manda un segundo pedido mientras espera (`pendingRef`, como en todas las ventanas). Si igual llegaran dos, el segundo dentro del minuto choca con el límite y no manda otro email. No hace falta `requestId`: repetir el pedido no crea nada nuevo, reemplaza la misma fila.
 - **Alternativas descartadas**:
@@ -92,7 +93,7 @@ La spec llegó al plan con once aclaraciones del dueño: siete antes de redactar
 ## R5. Cambiar la contraseña (RN5, RN7, CA20–CA24, CL5, CL11, CL18, CL28)
 
 - **Decisión**:
-  1. **Campos**, sin tocar la base: la actual, `passwordRequired` si está vacía; la nueva, con las reglas de RN2 de v2 (`passwordHelper.validateNewPassword`). Si las dos, normalizadas en NFC, son iguales: `passwordUnchanged` en `newPassword`, sin sumar un intento ni decir si la actual es correcta (CL18).
+  1. **Campos**, sin tocar la base: la actual, `passwordRequired` si está vacía. La nueva: si las dos tienen valor y, normalizadas en NFC, son iguales, `passwordUnchanged` en `newPassword`, también si la nueva es corta o larga (aclaración del 2026-12-05); si no, las reglas de RN2 de v2 (`passwordHelper.validateNewPassword`). No suma un intento ni dice si la actual es correcta (CL18).
   2. **Intento de RN3** con `reserveForAccount` y **verificación**, como en R3. Incorrecta: `403 wrongPassword`.
   3. **Hash nuevo** con argon2id y **una sentencia** (`AccountDAO.changePassword`) que solo escribe si el hash de la cuenta sigue siendo el que se verificó, y en ese caso:
      - guarda el hash nuevo y vacía `link_*` (el enlace de recuperación deja de servir, CA24);
@@ -102,7 +103,7 @@ La spec llegó al plan con once aclaraciones del dueño: siete antes de redactar
   4. Si la sentencia no escribió, otra contraseña nueva ganó en el mismo momento y la sesión de este pedido ya se cerró: `401 sessionClosed`, y el client va a "Iniciá sesión" con "Tu sesión se cerró…" (CL28).
 - **Por qué comparar el hash en el `WHERE`**: en `READ COMMITTED`, la segunda sentencia espera el bloqueo de la fila y vuelve a evaluar su `WHERE` contra la fila nueva: el hash ya no es el verificado y no escribe. Mirar que la sesión todavía exista no alcanza, porque una subconsulta usa la foto del comienzo de la sentencia y seguiría viéndola. Es una sola sentencia atómica, como pide CLAUDE.md.
 - **Sin email**: cambiar la contraseña no manda nada (RN5).
-- **La sesión de este dispositivo**: sigue abierta, con la misma cookie. No hace falta renovarla.
+- **La sesión de este dispositivo**: sigue abierta, con la misma cookie. No hace falta renovarla. La sentencia la reconoce por `tokenHelper.hashToken(request.sessionToken)`, el token que ya guarda el plugin de sesión: `SessionAccount` no cambia.
 
 ## R6. La recuperación y el cambio de email se anulan entre sí (CL13, CL14)
 
@@ -175,6 +176,7 @@ La spec llegó al plan con once aclaraciones del dueño: siete antes de redactar
 ## R12. Foto genérica (RN1, CA13, SC-009)
 
 - **Decisión**: componente `Avatar` (`components/Avatar/`) con un SVG en línea, dibujado para Guantera: un círculo `--color-line` (#DCDDE1) y la silueta de cabeza y hombros en `--color-ink-muted` (#5C6370), recortada por el círculo. Lleva `aria-hidden="true"` y no tiene texto (RN1). Prop `size`: `"header"` (40 px, `--avatar-size-header: 2.5rem`) o `"profile"` (96 px, `--avatar-size-profile: 6rem`). En `rem`, crece con la letra (RN2 de v4).
+- **El `id` del recorte**: el `clipPath` del SVG toma su `id` de `useId()`. Con "Mi perfil" abierta hay dos fotos en la pantalla (el encabezado y el perfil), y dos `id` iguales son un error de axe (`duplicate-id`).
 - **Por qué no un ícono de `lucide-react`**: la spec la define como un dibujo propio, no como un ícono de la colección (Assumptions), y los íconos de línea no tienen el círculo relleno. Es la única excepción a "íconos solo de `lucide-react`".
 - **Contraste**: los de RN1 de la spec, con los colores de RN1 de v4. SC-009 lo mide con el verificador de contraste.
 
@@ -190,6 +192,7 @@ La spec llegó al plan con once aclaraciones del dueño: siete antes de redactar
   - **Mensajes**: los de campo, en la línea del campo, con el foco en el primero que tiene error. `tooManyAttempts`, `emailRateLimited` y `saveError` al lado de los botones, como en "Eliminar tu cuenta". `sessionClosed` lleva a "Iniciá sesión" con su mensaje (CL20).
   - **Al terminar**: "Cambiar email" llama a `setPendingEmail` con el email de la respuesta y se cierra; el aviso de la tarjeta está en una región `role="status"`, que el lector anuncia (RN4). "Cambiar contraseña" llama a `setPendingEmail(null)`, muestra el aviso "Contraseña actualizada." y se cierra (FR-012).
 - **Sin conexión o con el SMTP caído** (CL8, CL30): `apiService` ya trata `5xx` como falta de conexión, así que `emailUnavailable` da "No se pudo guardar. Revisá tu conexión e intentá de nuevo." sin código nuevo en el client. Lo escrito no se borra.
+- **El aviso anterior con el SMTP caído** (CL30, aclaración del 2026-12-05): si había un cambio pendiente, el server ya lo borró al fallar el envío, y el aviso de "Mi perfil" tiene que desaparecer en ese momento. El client no distingue el SMTP caído de la falta de conexión, así que después de "No se pudo guardar…" "Cambiar email" pide otra vez "Mi perfil" (`enterProfile()`, sin esperarlo y sin tocar lo escrito ni el mensaje): con el SMTP caído la respuesta trae `pendingEmail` `null` y el aviso se va; sin conexión el pedido también falla y el aviso queda como estaba.
 
 ## R14. Pantalla del enlace de cambio de email (FR-011, RN4, RN6, CL3, CL15, CL16)
 

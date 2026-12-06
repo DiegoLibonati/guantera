@@ -74,7 +74,6 @@ describe("MyVehiclesPage", () => {
         heading,
         screen.getByRole("button", { name: "Agregar vehículo" }),
         screen.getByRole("list"),
-        screen.getByRole("button", { name: "Eliminar cuenta" }),
       ]);
     });
 
@@ -87,11 +86,23 @@ describe("MyVehiclesPage", () => {
       expect(getMain().querySelectorAll(".action--primary")).toHaveLength(1);
     });
 
-    it("should have Eliminar cuenta as danger text at the end", async () => {
-      await renderPage();
-      const button = screen.getByRole("button", { name: "Eliminar cuenta" });
-      expect(button).toHaveClass("action--dangerText");
-      expect(button).toHaveAttribute("id", "delete-account");
+    it("should not have Eliminar cuenta nor its footer, and end with the list (CA10, FR-009)", async () => {
+      const { container } = await renderPage();
+      expect(screen.queryByRole("button", { name: "Eliminar cuenta" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Eliminar cuenta" })).not.toBeInTheDocument();
+      expect(container.querySelector(".my-vehicles-page__footer")).toBeNull();
+      expect(container.querySelector(".delete-account")).toBeNull();
+      const pagedList = getMain().querySelector(".paged-list");
+      expect(pagedList).not.toBeNull();
+      expect(getMain().lastElementChild).toBe(pagedList);
+    });
+
+    it("should end with the paginator, after the list, with 13 vehicles (CA10)", async () => {
+      await renderPage(createMockVehicleSummaryList(13));
+      const paginator = getMain().querySelector(".paginator");
+      expect(paginator).not.toBeNull();
+      expectInOrder([screen.getByRole("list"), paginator as HTMLElement]);
+      expect(screen.queryByRole("button", { name: "Eliminar cuenta" })).not.toBeInTheDocument();
     });
 
     it("should not have Cerrar sesión nor Entraste como in the screen", async () => {
@@ -138,13 +149,6 @@ describe("MyVehiclesPage", () => {
       expect(await screen.findByRole("dialog", { name: "Agregar vehículo" })).toBeInTheDocument();
     });
 
-    it("should open the window Eliminar tu cuenta with Eliminar cuenta", async () => {
-      await renderPage();
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Eliminar cuenta" }));
-      expect(await screen.findByRole("dialog", { name: "Eliminar tu cuenta" })).toBeInTheDocument();
-    });
-
     it("should not focus the heading when it opens with a window on top", async () => {
       await renderPage(createMockMe().vehicles, ["/vehiculos/nuevo"]);
       await screen.findByRole("dialog", { name: "Agregar vehículo" });
@@ -170,7 +174,7 @@ describe("MyVehiclesPage", () => {
       expect(buttons[0]).toHaveAttribute("id", "empty-add-vehicle");
       expect(buttons[0]).toHaveClass("action--primary");
       expect(screen.queryByRole("list")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Eliminar cuenta" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Eliminar cuenta" })).not.toBeInTheDocument();
     });
 
     it("should open the window Agregar vehículo from the empty state", async () => {
@@ -365,7 +369,6 @@ describe("MyVehiclesPage", () => {
       await user.click(next());
       expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Agregar vehículo" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Eliminar cuenta" })).toBeInTheDocument();
       expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
       expect(within(getContent()).getByRole("status")).toHaveTextContent("Cargando…");
       expect(

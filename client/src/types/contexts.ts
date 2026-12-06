@@ -41,6 +41,7 @@ export type LatestResult =
 export interface GuanteraContext {
   status: SessionStatus;
   email: string | null;
+  pendingEmail: string | null;
   vehicleList: VehicleList;
   vehicle: VehicleRecordsPage | null;
   recordsQuery: string;
@@ -51,6 +52,8 @@ export interface GuanteraContext {
   enterMyVehicles: (page?: number) => Promise<ListResult>;
   showVehiclesPage: (page: number) => Promise<ListResult>;
   discardFreshList: () => void;
+  enterProfile: () => Promise<ListResult>;
+  setPendingEmail: (email: string | null) => void;
   openVehicle: (vehicleId: number, view?: ListView) => Promise<OpenResult>;
   changeRecordsPage: (page: number) => Promise<OpenResult>;
   searchRecords: (query: string, year: number | null) => Promise<OpenResult>;

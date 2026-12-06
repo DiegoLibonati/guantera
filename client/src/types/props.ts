@@ -32,7 +32,7 @@ export interface NoticeProviderProps {
 }
 
 export interface AuthCardProps {
-  title: string;
+  title?: string | undefined;
   loading?: boolean | undefined;
   headingRef?: React.Ref<HTMLHeadingElement> | undefined;
   children?: React.ReactNode;
@@ -100,6 +100,15 @@ export interface WorkDoneFieldProps {
   onChange: (value: string) => void;
   error?: string | undefined;
   textareaRef?: React.Ref<HTMLTextAreaElement> | undefined;
+}
+
+export interface AccountMenuProps {
+  email: string;
+  onLogout: () => void;
+}
+
+export interface AvatarProps {
+  size: "header" | "profile";
 }
 
 export interface PlateProps {

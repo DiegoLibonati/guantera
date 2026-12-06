@@ -21,6 +21,15 @@ interface DeletionInput {
   ip: string | null;
 }
 
+interface PasswordChangeInput {
+  accountId: string;
+  passwordHash: string;
+  verifiedHash: string;
+  sessionHash: Buffer;
+  emailKey: Buffer;
+  ip: string | null;
+}
+
 interface ConfirmInput {
   linkHash: Buffer;
   sessionHash: Buffer;
@@ -126,6 +135,8 @@ const AccountDAO = {
         RETURNING id, email
       ), s AS (
         DELETE FROM sessions WHERE account_id IN (SELECT id FROM a)
+      ), c AS (
+        DELETE FROM email_changes WHERE account_id IN (SELECT id FROM a)
       ), g AS (
         DELETE FROM login_guards WHERE email_key = $3 AND EXISTS (SELECT 1 FROM a)
       ), l AS (
@@ -133,6 +144,30 @@ const AccountDAO = {
       )
       SELECT count(*)::int AS changed FROM a`,
       [linkHash, passwordHash, emailKey, ip]
+    );
+    return (result.rows[0]?.changed ?? 0) > 0;
+  },
+
+  changePassword: async (
+    { accountId, passwordHash, verifiedHash, sessionHash, emailKey, ip }: PasswordChangeInput,
+    executor: Queryable = Db
+  ): Promise<boolean> => {
+    const result = await executor.query<{ changed: number }>(
+      `WITH a AS (
+        UPDATE accounts SET password_hash = $2, link_purpose = NULL, link_token_hash = NULL, link_expires_at = NULL
+        WHERE id = $1 AND password_hash = $3
+        RETURNING id, email
+      ), s AS (
+        DELETE FROM sessions WHERE account_id IN (SELECT id FROM a) AND token_hash <> $4
+      ), c AS (
+        DELETE FROM email_changes WHERE account_id IN (SELECT id FROM a)
+      ), g AS (
+        DELETE FROM login_guards WHERE email_key = $5
+      ), l AS (
+        INSERT INTO activity_log (event, email, ip) SELECT 'password_changed', email, $6::inet FROM a
+      )
+      SELECT count(*)::int AS changed FROM a`,
+      [accountId, passwordHash, verifiedHash, sessionHash, emailKey, ip]
     );
     return (result.rows[0]?.changed ?? 0) > 0;
   },
