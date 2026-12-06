@@ -47,6 +47,8 @@ Preguntas hechas antes de redactar la spec, a pedido del dueño.
   - Ninguna pantalla ni proceso de Guantera lo usaría.
 
   Avisar al email anterior con un enlace para deshacer el cambio, que es lo que protege del robo, sigue fuera de alcance. Queda en Assumptions y Fuera de alcance.
+- Q: (durante `/speckit-analyze`) Si en "Contraseña nueva" se escribe lo mismo que en "Contraseña actual" y además es corta o larga, ¿qué error aparece? → A: "La contraseña nueva tiene que ser distinta de la actual.", como dice CL18: se compara primero con lo escrito, y las reglas de RN2 de v2 se miran solo si son distintas. Queda en RN5 y CL18.
+- Q: (durante `/speckit-analyze`) Si el email de un pedido nuevo no se pudo mandar y había un cambio pendiente de antes, ¿cuándo desaparece su aviso de "Mi perfil"? → A: En ese momento, con la ventana todavía abierta. Sin conexión, el aviso sigue, porque no se sabe si el pedido llegó, hasta que se vuelve a abrir "Mi perfil". Queda en RN4 y CL30.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -216,7 +218,7 @@ Los casos CL1 a CL9 son los de la descripción. Del CL10 en adelante salen de la
 - **CL15** — El enlace se abre en un dispositivo con la sesión de otra cuenta: el email que cambia es el de la cuenta que pidió el cambio. "Continuar" lleva al "Mi perfil" de la sesión abierta, que sigue mostrando su propio email.
 - **CL16** — El enlace se abre dos veces: la primera cambia el email; la segunda muestra "Este enlace ya no sirve".
 - **CL17** — Se pasa el límite de emails (RN4): aparece "Esperá unos minutos para pedir otro enlace.", no se manda nada y el cambio pendiente anterior, si lo hay, sigue igual. Los emails de confirmación y de recuperación que se mandaron a ese email no cuentan para este límite, porque cada tipo tiene el suyo (RN12 de v2).
-- **CL18** — La contraseña nueva es igual a lo escrito en "Contraseña actual": aparece "La contraseña nueva tiene que ser distinta de la actual.". No se envía nada, así que no suma un intento fallido ni dice si la contraseña actual es correcta.
+- **CL18** — La contraseña nueva es igual a lo escrito en "Contraseña actual": aparece "La contraseña nueva tiene que ser distinta de la actual.", también si además es corta o larga (aclaración del 2026-12-05). No se envía nada, así que no suma un intento fallido ni dice si la contraseña actual es correcta.
 - **CL19** — Se actualiza la pantalla con "Cambiar email" o "Cambiar contraseña" abierta: la ventana se vuelve a abrir sobre "Mi perfil", con los campos vacíos (CL22 de v4).
 - **CL20** — La sesión se cerró desde otro dispositivo mientras se ve "Mi perfil": la próxima acción que llega a Guantera lleva a "Iniciá sesión" con "Tu sesión se cerró. Iniciá sesión de nuevo." (RN5 de v2). Son acciones así enviar el cambio de email, guardar la contraseña, eliminar la cuenta y actualizar la pantalla.
 - **CL21** — Con la letra al 200 % en un celular de 320 px, "Guantera" y el botón de la cuenta no entran en una fila: el botón pasa a una segunda fila, a la derecha, como "Cerrar sesión" en v5. El menú se abre debajo del botón y nunca es más ancho que la pantalla.
@@ -228,7 +230,7 @@ Los casos CL1 a CL9 son los de la descripción. Del CL10 en adelante salen de la
 - **CL27** — No hay conexión al elegir "Cerrar sesión" en el menú: el menú se cierra, la sesión sigue y en el encabezado aparece "No se pudo guardar. Revisá tu conexión e intentá de nuevo.", como hoy.
 - **CL28** — Se cambia la contraseña en dos dispositivos casi a la vez: queda la del primero que guarda. El otro va a "Iniciá sesión", porque su sesión se cerró con el primer cambio, y la contraseña que escribió no queda guardada.
 - **CL29** — El dispositivo tiene activada la opción de reducir el movimiento: el menú aparece y desaparece sin transición (RN11 de v4).
-- **CL30** — Guantera no logra mandar el email de cambio, por ejemplo porque el servicio de envío de emails está caído. La ventana muestra "No se pudo guardar. Revisá tu conexión e intentá de nuevo." y lo escrito no se borra. No queda ningún cambio pendiente: si había uno anterior, su enlace muestra "Este enlace ya no sirve" y su aviso desaparece. Pedirlo de nuevo enseguida no choca con el límite de emails, porque el intento no contó (aclaración del 2026-12-05).
+- **CL30** — Guantera no logra mandar el email de cambio, por ejemplo porque el servicio de envío de emails está caído. La ventana muestra "No se pudo guardar. Revisá tu conexión e intentá de nuevo." y lo escrito no se borra. No queda ningún cambio pendiente: si había uno anterior, su enlace muestra "Este enlace ya no sirve" y su aviso desaparece en ese momento (aclaración del 2026-12-05). Pedirlo de nuevo enseguida no choca con el límite de emails, porque el intento no contó (aclaración del 2026-12-05).
 
 ## Requirements _(mandatory)_
 
@@ -386,7 +388,7 @@ Todo lo de v1 a v5 se mantiene igual, salvo lo de esta tabla.
   - "Confirmá tu nuevo email de Guantera" es un tercer tipo de RN12 de v2: como máximo 1 por minuto y 5 en los últimos 60 minutos a un mismo email nuevo (aclaración del 2026-12-05).
   - Si se pasa el límite, aparece "Esperá unos minutos para pedir otro enlace." al lado de los botones y no se manda nada. El cambio pendiente anterior, si lo hay, sigue igual (CL17).
 - **Sin conexión**, aparece "No se pudo guardar. Revisá tu conexión e intentá de nuevo." al lado de los botones, y lo escrito no se borra (CL8).
-- **Si el email no se puede mandar**, por ejemplo porque el servicio de envío de emails está caído, aparece el mismo mensaje, como al crear la cuenta en v2, y lo escrito no se borra. Además, no queda ningún cambio pendiente: si había uno anterior, su enlace deja de servir y su aviso desaparece. El intento no cuenta para el límite de emails (CL30, aclaración del 2026-12-05).
+- **Si el email no se puede mandar**, por ejemplo porque el servicio de envío de emails está caído, aparece el mismo mensaje, como al crear la cuenta en v2, y lo escrito no se borra. Además, no queda ningún cambio pendiente: si había uno anterior, su enlace deja de servir y su aviso desaparece en ese momento. El intento no cuenta para el límite de emails (CL30, aclaración del 2026-12-05).
 - **Al enviar:**
   - Llega al email nuevo un email con el asunto "Confirmá tu nuevo email de Guantera" y un enlace (Textos de la interfaz).
   - La cuenta sigue con el email actual hasta que se abre el enlace: el inicio de sesión, la recuperación y todo lo demás usan el email actual.
@@ -419,7 +421,7 @@ Todo lo de v1 a v5 se mantiene igual, salvo lo de esta tabla.
   - El campo "Contraseña nueva", con "Mostrar" y la pista "Entre 8 y 64 caracteres.".
   - Los botones "Cancelar" y "Guardar" (principal). Mientras se guarda, "Guardar" dice "Guardando…" (RN5 de v4).
 - **La contraseña nueva** sigue las reglas de RN2 de v2, con sus mensajes ("Ingresá tu contraseña.", "La contraseña tiene que tener al menos 8 caracteres." y "La contraseña puede tener hasta 64 caracteres.").
-- **Tiene que ser distinta de la actual.** Si es igual a lo escrito en "Contraseña actual", aparece "La contraseña nueva tiene que ser distinta de la actual." en la línea de "Contraseña nueva". No se envía nada, así que no suma un intento ni dice si la contraseña actual es correcta (CL18).
+- **Tiene que ser distinta de la actual.** Si es igual a lo escrito en "Contraseña actual", aparece "La contraseña nueva tiene que ser distinta de la actual." en la línea de "Contraseña nueva", también si además es corta o larga: se compara antes que las reglas de RN2 de v2. No se envía nada, así que no suma un intento ni dice si la contraseña actual es correcta (CL18).
 - **La contraseña actual:**
   - Vacía: "Ingresá tu contraseña.".
   - Incorrecta: "La contraseña es incorrecta." (aclaración del 2026-12-05), y suma al mismo contador de RN4. Con la cuenta bloqueada aparece el mensaje de bloqueo al lado de los botones (CL11).
