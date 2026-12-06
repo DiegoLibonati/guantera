@@ -95,10 +95,12 @@ export const useAccountMenu = (onLogout: () => void): UseAccountMenu => {
     if (pathname !== PROFILE_PATH) return;
     event.preventDefault();
     void closeAndRelease();
+    buttonRef.current?.focus();
   };
 
   const handleLogoutClick = (): void => {
     void closeAndRelease().then(onLogout);
+    buttonRef.current?.focus();
   };
 
   return {

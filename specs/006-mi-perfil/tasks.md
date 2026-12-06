@@ -554,6 +554,8 @@ Siguen todas las [reglas de la lista de v5](../005-listas-paginadas/tasks.md#reg
 
 ### Verificaciones manuales de V1–V10 (las hace el dueño)
 
+_En el cierre (2026-12-06), un agente hizo en Chrome de escritorio lo que se puede probar ahí (sección "Recorrido de cierre en Chrome de escritorio", al final de esta lista). T078 quedó hecha; a las demás les falta lo del celular, los dispositivos reales o producción, y pasan a la próxima spec._
+
 Cada una con el "Cómo" y el "Resultado esperado" de su fila en [quickstart.md](./quickstart.md#escenarios-de-validación), con los datos de prueba de quickstart.md.
 
 - [ ] T069 V1 (US1): el menú en "Mis vehículos", en un vehículo y en "Mi perfil", en el celular y en la computadora, contando los Atrás, con "Offline" para CL27 y "reducir movimiento" para CL29.
@@ -565,9 +567,11 @@ Cada una con el "Cómo" y el "Resultado esperado" de su fila en [quickstart.md](
 - [ ] T075 V7: el celular de 320 px con la letra al 200 % y Chrome de escritorio a 320, 375, 800 y 1.280 px, con el verificador de contraste (CL9, CL21, CL22, SC-008, SC-009).
 - [ ] T076 V8: los tiempos en el celular de referencia con 4G (SC-001, SC-003) y, en producción, el email en Gmail y en Outlook (SC-004).
 - [ ] T077 V9: la prueba de 1.000 dueños con `seed.ts` y `load-test.js` de esta rama (T026), contra producción o un servidor igual, con el SMTP apuntando a un correo de prueba (CA27, SC-002).
-- [ ] T078 V10: lo que se guarda, en `activity_log` y `email_changes` después de V3 y V4, el destinatario y el texto del email en Mailpit, y un pedido vencido que la limpieza borra (FR-015, FR-016, SC-010).
+- [X] T078 V10: lo que se guarda, en `activity_log` y `email_changes` después de V3 y V4, el destinatario y el texto del email en Mailpit, y un pedido vencido que la limpieza borra (FR-015, FR-016, SC-010).
 
 ### Verificaciones que vienen de 005 (las hace el dueño)
+
+_En el cierre (2026-12-06), un agente repitió en Chrome de escritorio la parte de la computadora de T079–T082, T084, T085, T088–T090, T092 y T119 (sección "Recorrido de cierre en Chrome de escritorio"). Todas pasan a la próxima spec con lo que les falta._
 
 Cada una según su fila en [tasks.md de v5](../005-listas-paginadas/tasks.md#verificaciones-manuales-de-v1v12-las-hace-el-dueño) y la [guía de v5](../005-listas-paginadas/quickstart.md), leída en v6 con la tabla "Cómo leer los escenarios de v5 y v4 en v6" de [quickstart.md](./quickstart.md#cómo-leer-los-escenarios-de-v5-y-v4-en-v6): el email y "Cerrar sesión" están en el menú de la cuenta, y "Eliminar cuenta" en "Mi perfil". Las que repiten un V de arriba se pueden marcar juntas.
 
@@ -657,6 +661,14 @@ Cada una según su fila en [tasks.md de v5](../005-listas-paginadas/tasks.md#ver
     - después: el mismo botón y foto de 32, con 6 px arriba y abajo (8 con pantalla táctil, de 48 px), 8 a los costados y la flecha a 4; el anillo deja 4 px hasta el borde. El encabezado sigue de 64 px;
     - en `<iframe>` del mismo origen: a 320 y 375 px, nada se desplaza de costado; a 320 px con la letra al 200 %, el botón queda donde estaba (en la segunda fila, de 144 × 88 px, a 32 px del borde) y no hay desplazamiento; en "Mi perfil", la foto grande sigue de 96 px (192 con la letra al 200 %).
   - Prettier de `global.css` y `AccountMenu.css`.
+
+## Fase 12: El foco después de una opción del menú (recorrido de cierre, 2026-12-06)
+
+- [X] T125 Sin conexión, "Cerrar sesión" cerraba el menú y la sesión seguía (CL27), pero el foco quedaba en `<body>`: la opción enfocada desaparecía con el menú. Con el teclado, el Tab siguiente saltaba a "Agregar vehículo". Pasaba lo mismo al elegir "Mi perfil" estando en "Mi perfil" (CL25). En v5, sin conexión, el foco se quedaba en "Cerrar sesión" del encabezado.
+  - Primero tres tests en `AccountMenu.test.tsx`: después de "Cerrar sesión" con un clic y con Enter, y después de "Mi perfil" en `#/perfil`, el menú cerrado deja el foco en el botón. Fallaron los tres porque el foco seguía en la opción escondida.
+  - Después `useAccountMenu`: `handleLogoutClick` y `handleProfileClick` (en `#/perfil`) llevan el foco al botón al cerrar, como Escape. Con la sesión cerrada, "Iniciá sesión" pone el foco en su título, como antes.
+  - En contracts/ui.md, las filas de "Mi perfil" en `#/perfil` y de "Cerrar sesión".
+  - Medido en Chrome: con el teclado, el foco queda en el botón con el anillo; con el mouse, en el botón sin anillo (`:focus-visible`).
 
 ---
 
@@ -862,3 +874,142 @@ Un agente probó en Chrome de escritorio lo que se puede probar ahí, con `dev.d
   - **F1**: en "Mi perfil", "← Mis vehículos" ocupaba todo el ancho de la columna (960 px), con el texto centrado, y se subrayaba al pasar el mouse por cualquier parte de esa franja. La grilla de la pantalla lo estiraba; en la pantalla del vehículo está en una grilla con `justify-items: start`. Se corrigió con `justify-self: start` en `ProfilePage.css`: mide 131 px y queda alineado con el título, también en la espera de `AccountRoute`.
   - **F2**: a 320 px con la letra al 200 %, "Mi perfil" se desplazaba de costado (`scrollWidth` 324 contra 303). El `<h2>` "Contraseña", de 40 px, no se podía partir y pedía 224 px en una tarjeta de 173. Se corrigió con el criterio de [005] para los títulos (`hyphens: auto` con `hyphenate-limit-chars: 8 3 3`, y `overflow-wrap: anywhere` como último recurso) en los `<h2>` de las tarjetas: "Contra-seña" en dos renglones, como el botón. Con la letra normal, los títulos siguen en un renglón en los cuatro anchos.
 - **No se probó en el navegador** (lo cubren los tests, y queda en T069–T121): eliminar la cuenta desde la ventana, "Continuar" sin sesión (CL3), el escenario 4 de V5 (dos toques rápidos con la red lenta) y el bloqueo compartido con el inicio de sesión.
+
+## Recorrido de cierre en Chrome de escritorio (2026-12-06)
+
+A pedido del dueño ("comprobá todo lo que puedas comprobar de forma automática con Claude Chrome"), un agente repitió en Chrome de escritorio lo de T069–T121 que se puede probar ahí. Usó `dev.docker-compose.yml`, después de T123 y T124.
+
+- **Datos de prueba**: cuentas nuevas, creadas por la API y confirmadas con Mailpit, con contraseñas al azar que no se anotan:
+  - `v6c-ana@guantera.test`, con AB 123 CD (37 services de 2019 a 2026, 8 con "aceite") y AC 456 EF (3);
+  - `v6c-beto@guantera.test`, con 20 vehículos;
+  - `v6c-carla@guantera.test`, con 12;
+  - `v6c-dora@guantera.test`;
+  - `v6c-sinconfirmar@guantera.test`, sin confirmar.
+
+  Al terminar se eliminaron todas. Las cuentas del dueño no se tocaron.
+- **Cómo se probó**, como en T067:
+  - otro dispositivo: sesiones de `curl`;
+  - red lenta: `docker compose pause server`;
+  - sin conexión: `fetch` rechazado en la página;
+  - anchos: `<iframe>` del mismo origen;
+  - accesibilidad: axe-core 3.5.6 de `node_modules`.
+- **V1 (T069)**:
+  - El menú se cierra con otro toque en la foto y con un clic en un lugar vacío, sin pasos de más.
+  - Con el menú abierto, hacen lo suyo con un solo toque:
+    - "Guantera" desde un vehículo;
+    - el buscador de un vehículo, que recibe el foco y se escribe;
+    - "Siguiente" en la página 1 de Beto, que pasa a `#/?pagina=2`.
+  - En cada caso, el Atrás siguiente hace lo mismo que sin el menú.
+  - CL25: "Mi perfil" estando en "Mi perfil" no agrega un paso, y un Atrás vuelve a "Mis vehículos". Atrás desde "Mi perfil" vuelve a la pantalla donde se abrió el menú.
+  - CL27: sin conexión, "Cerrar sesión" muestra "No se pudo guardar…" debajo de la franja y la sesión sigue. Acá se encontró T125.
+  - Escenario 8: "Cerrar sesión" lleva a "Iniciá sesión" con el foco en el título, y la otra sesión sigue abierta.
+- **V2 (T070)**:
+  - CL26: `#/perfil` y `#/perfil/email` sin sesión llevan a "Iniciá sesión", y después de entrar se ve "Mis vehículos".
+  - CL19: al actualizar con "Cambiar email" abierta y algo escrito, la ventana vuelve vacía, sobre "Mi perfil".
+  - CA13: la foto del encabezado y la de "Mi perfil" son iguales en dos cuentas, y "Mi perfil" no tiene ninguna opción para cambiarla.
+  - Escenario 6: eliminar la cuenta desde la ventana lleva a "Iniciá sesión" con "Tu cuenta fue eliminada.". No quedan la cuenta ni su cambio de email pendiente.
+  - La confirmación se cierra con Escape, Atrás y Cancelar, con el foco de vuelta en el botón que la abrió.
+- **V3 (T071)**:
+  - Escenario 1: con un cambio de email y un enlace de recuperación pedidos antes, la contraseña se cambia desde la ventana. La ventana se cierra con el foco en "Cambiar contraseña" y el aviso del cambio desaparece (CL5).
+  - Las dos sesiones de `curl` reciben `401 sessionClosed`, la de Chrome sigue, y se entra solo con la contraseña nueva.
+  - Los dos enlaces muestran "Este enlace ya no sirve" (CA24, CL5).
+  - Escenario 8: con el server pausado, tres clics en "Guardar" muestran "Guardando…" y dejan un solo `password_changed`.
+  - Escenario 5 (CA23): 3 fallos al iniciar sesión por `curl` y 2 en la ventana. Después, la contraseña correcta da "Demasiados intentos. Probá de nuevo en 15 minutos." en la ventana y `429 tooManyAttempts` al iniciar sesión.
+  - CL28: dos sesiones guardan a la vez. Una recibe 204 y la otra `401 sessionClosed`, y solo entra la contraseña de la primera.
+  - La misma contraseña en los dos campos, con el teclado, da "La contraseña nueva tiene que ser distinta de la actual.".
+- **V4 (T072)**:
+  - Escenario 3 (CA16, CL1): el email de otra cuenta da "Ya existe una cuenta con ese email."; " V6C-ANA@guantera.test " da "Ese ya es tu email.".
+  - Escenario 4 (CA17): con la contraseña incorrecta, "La contraseña es incorrecta." y ningún email.
+  - " V6C-Ana.Perez@Guantera.test " se pide como `v6c-ana.perez@guantera.test`, con un solo email.
+  - Escenario 11: la otra sesión ve el pedido en `GET /api/me/profile`.
+  - Escenario 2: después de abrir el enlace, el email anterior ya no entra y el nuevo entra con los mismos 2 vehículos y 37 services. La otra sesión sigue abierta y ve el email nuevo (escenario 2 de V5). Con el email anterior se crea una cuenta nueva, vacía.
+  - CL14: el enlace de recuperación pedido antes muestra "Este enlace ya no sirve".
+  - CL6: el enlace de una cuenta eliminada muestra "Este enlace ya no sirve".
+  - CL12: Beto pide el email de la cuenta sin confirmar y abre el enlace sin sesión. Ve "Email actualizado", la cuenta sin confirmar deja de existir y su enlace de confirmación muestra "Este enlace ya no sirve".
+  - CL3: "Continuar" sin sesión lleva a "Iniciá sesión".
+- **V5 (T073)**:
+  - Escenario 3 (CL8): sin conexión, "Enviar enlace" muestra "No se pudo guardar…" y lo escrito sigue ahí. "Mi perfil" sigue bien después de pedirse sin conexión.
+  - Escenario 4: con el server pausado, tres clics en "Enviar enlace" muestran "Enviando…" y llega un solo email.
+  - Escenario 1: después de cambiar la contraseña desde `curl`, la próxima acción en Chrome lleva a "Iniciá sesión" con "Tu sesión se cerró. Iniciá sesión de nuevo.".
+  - CL20: lo mismo al tocar "Enviar enlace" con la ventana abierta.
+- **V6 (T074), solo con el teclado**:
+  - Mayúsculas+Tab llega a la foto, Espacio abre con el foco en "Mi perfil", y Enter lleva a "Mi perfil" con el foco en el título.
+  - Tab recorre "Cambiar email", "Cambiar contraseña" y "Eliminar cuenta". Enter abre cada ventana con el foco en su primer campo, y Escape o Cancelar la cierran con el foco en el botón que la abrió.
+- **V7 (T075)**:
+  - Contraste con el CSS calculado:
+    - texto: 5,88 a 1 o más ("Eliminar cuenta" sobre el fondo; el email del menú da 6,05);
+    - flecha: 10,45 sobre la franja y 13,16 sobre #082C6E;
+    - silueta sobre el círculo: 4,45;
+    - círculo sobre la franja: 7,7;
+    - anillos de foco: 9,01 o más.
+  - Los anchos y la letra al 200 % se midieron en T067 y, con la foto nueva, en T124.
+- **V10 (T078, hecha)**:
+  - `email_change_requested` y `email_changed` con los dos emails; `password_changed`, `login_locked` y `account_deleted`, todos con IP.
+  - `new_email` está vacío en los demás eventos.
+  - Ninguna fila tiene una contraseña de prueba o un enlace, y el registro del server tampoco.
+  - El email del cambio va solo al email nuevo.
+  - Un pedido vencido a propósito (`expires_at` en el pasado) ya no estaba en `email_changes` 13 minutos después, por la limpieza.
+- **Lo que viene de 005, en la computadora**:
+  - T079 y T119: en AB 123 CD, dos clics en "Siguiente" abajo de todo avanzan una sola página y llevan la pantalla arriba (`?pagina=2`). Al elegir 2019, la dirección pasa a `?anio=2019`, con "Mostrando 4 de 37 services". Al actualizar se sigue en 2019, y "aceite" nunca está en la dirección. `…?pagina=2&anio=2025`, abierta en otra pestaña, muestra "Página 2 de 2" con 2025 elegido y "Mostrando 12 de 36 services".
+  - Ida y vuelta entre "Mi perfil" y un vehículo: desde la página 3, "Mi perfil" en el menú y Atrás vuelven a la página 3 con sus 10 services, sin bloques grises.
+  - T080: escribir "aceite" rápido hace un solo `services/search`, y el foco queda en la búsqueda.
+  - T081, con Beto (20 vehículos):
+    - "Agregar vehículo" muestra "Llegaste al máximo de 20 vehículos." sin abrir la ventana;
+    - `#/?pagina=2` sigue al actualizar y con Atrás desde un vehículo, con 8 tarjetas;
+    - Carla, con 12, no tiene paginador; al agregar el 13 se abre su pantalla con "Vehículo agregado.", y al volver se ve "Página 1 de 2".
+  - T082: eliminar un service en la página 4 sigue en la página 4, con "Service eliminado." y 6 services.
+  - T084: el paginador de AB 123 CD:
+    - a 320 y 375 px, en dos filas;
+    - a 800 y 1.280 px, en una;
+    - a 320 px con la letra al 200 %, "Anterior" y "Siguiente" enteros, cada uno en su fila;
+    - sin desplazamiento de costado en ningún ancho.
+  - T085: Enter en "Anterior" deja "Página 3 de 4" en el estado, y el Tab siguiente va al primer service.
+  - T088: "zzprivado" no aparece en los registros de `client`, `server`, `db` y `mailpit` ni en `activity_log`.
+  - T089:
+    - al actualizar con "Editar service" abierto en `?pagina=3`, se vuelve a abrir con sus datos y la página 3 debajo;
+    - `?pagina=99` se corrige a `?pagina=4`;
+    - un service que no existe y el vehículo de otra cuenta muestran "No encontramos lo que buscás.".
+  - T090: el Email de iniciar sesión, crear cuenta y recuperar la contraseña es `type="text"`, `inputmode="email"` y `autocomplete="username"`, sin mayúscula ni corrector. "Email nuevo" lleva `autocomplete="email"`.
+  - T092: la confirmación de eliminar un service sale centrada (480 px), con el foco en Cancelar, y se cierra con Escape, Atrás y Cancelar.
+- **axe-core**, sin errores:
+  - "Mis vehículos", con el menú abierto y cerrado;
+  - "Mi perfil" y las tres ventanas;
+  - "Email actualizado", que faltaba en T067;
+  - iniciar sesión, crear cuenta y recuperar la contraseña.
+- **Lo que se encontró**:
+  - **F3, corregida en T125**: el foco quedaba en `<body>` después de "Cerrar sesión" sin conexión y de "Mi perfil" en "Mi perfil".
+  - **Una libreta descargada sin querer**: en el recorrido con el teclado, un Enter cayó en "Descargar libreta" de AB 123 CD y Chrome guardó `guantera-AB123CD (1).pdf` en Descargas. Son datos de prueba. Se aprovechó para revisarla con Python, descomprimiendo sus streams (la máquina no tiene `pdffonts` ni `pypdf`): 38 páginas, la portada y las 37 de los services que había, con Inter Regular, SemiBold y Bold y Barlow Semi Condensed Bold incluidas como subconjuntos (`/FontFile2`). Verla en Acrobat Reader, en el celular y en una computadora sin las tipografías sigue en T098 y T106.
+- **Observaciones**:
+  - Esto no contradice la spec: en "Mi perfil", el círculo gris de la foto sobre el fondo da 1,22 a 1. RN1 pide 3 a 1 solo para el círculo sobre la franja azul, y la foto es decorativa.
+  - Comportamiento de v4, sin cambios:
+    - en las ventanas, el botón principal va antes que Cancelar en el orden del foco y se ve a la derecha (`row-reverse` desde la tablet);
+    - con Tab después del último botón, el foco sale a la barra del navegador, como en todo `<dialog>` modal.
+- **Pasa a la próxima spec** (sin marcar en esta lista):
+  - De T069–T077:
+    - el celular real (Android e iPhone), con Atrás y el gesto de Atrás;
+    - TalkBack y VoiceOver;
+    - el throttling real y "reducir movimiento" del sistema, que Chrome con la extensión no emula;
+    - dos dispositivos reales;
+    - los tiempos en el celular de referencia;
+    - el email en Gmail y en Outlook en producción;
+    - la prueba de 1.000 dueños con k6.
+  - T079–T121, con lo que les falta:
+    - el celular real y el iPhone;
+    - los gestores de contraseñas y el teclado del celular;
+    - Lighthouse y el modo oscuro;
+    - Firefox y Safari;
+    - las libretas con Acrobat Reader o `pdffonts`;
+    - producción: los encabezados, el proxy, las copias, Uptime Kuma y el SMTP real;
+    - la revisión de FR-011 de v2;
+    - el pre-commit;
+    - los 48 px con pantalla táctil;
+    - la letra grande en el celular;
+    - el subrayado de "Editar" en el celular;
+    - T069 de 003 (`nplus1`).
+
+## Cierre (2026-12-06)
+
+**Cierre**: el dueño dio por terminada esta spec, sin commitear todavía (el commit lo hace el dueño). Están hechas T001–T068, T078 y T122–T125. T069–T077 y T079–T121 quedan sin marcar porque pasan a la próxima spec, con lo que les falta según "Pasa a la próxima spec" del recorrido de cierre.
+
+- **Controles al cerrar**, en `client/` después de T125: lint, type-check, Prettier, los 1.564 tests con cobertura (sentencias, ramas, funciones y líneas) de 98,08, 91,19, 99,31 y 99,07 %, y el build, con el chunk inicial de 108,96 kB con gzip, el CSS de 5,27 kB y la libreta afuera, de 573,01 kB. El server no cambió desde T063.
+- **El entorno de desarrollo**: las cuentas `v6c-*` se eliminaron por la API. Las del dueño no se tocaron. En Chrome quedó abierta la sesión de `prueba-v6@guantera.test`, como antes del recorrido.

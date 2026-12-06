@@ -17,14 +17,14 @@ const mockedService = jest.mocked(VehicleService);
 
 const mockLogout = jest.fn();
 
-const renderMenu = (email = "ana@mail.com"): RenderResult => {
+const renderMenu = (email = "ana@mail.com", address = "/vehiculos/42"): RenderResult => {
   mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
   return renderWithProvider(
     <>
       <AccountMenu email={email} onLogout={mockLogout} />
       <p>Lugar vacío</p>
     </>,
-    ["/vehiculos/42"]
+    [address]
   );
 };
 
@@ -161,6 +161,20 @@ describe("AccountMenu", () => {
       expect(logoutItem()).toHaveFocus();
     });
 
+    it("should put the focus on the button after Enter on Cerrar sesión (CL27)", async () => {
+      const { container } = renderMenu();
+      const user = await openWithClick();
+
+      await user.keyboard("{ArrowDown}");
+      await user.keyboard("{Enter}");
+
+      await waitFor(() => {
+        expect(mockLogout).toHaveBeenCalledTimes(1);
+      });
+      expectClosed(container);
+      expect(menuButton()).toHaveFocus();
+    });
+
     it("should close with Escape and put the focus on the button", async () => {
       const { container } = renderMenu();
       const user = await openWithClick();
@@ -219,6 +233,31 @@ describe("AccountMenu", () => {
         expect(mockLogout).toHaveBeenCalledTimes(1);
       });
       expectClosed(container);
+    });
+
+    it("should put the focus back on the button after Cerrar sesión, so it is not lost when the session stays (CL27)", async () => {
+      const { container } = renderMenu();
+      const user = await openWithClick();
+
+      await user.click(logoutItem());
+
+      await waitFor(() => {
+        expect(mockLogout).toHaveBeenCalledTimes(1);
+      });
+      expectClosed(container);
+      expect(menuButton()).toHaveFocus();
+    });
+
+    it("should put the focus back on the button after Mi perfil in Mi perfil (CL25)", async () => {
+      const { container } = renderMenu("ana@mail.com", "/perfil");
+      const user = await openWithClick();
+
+      await user.click(profileItem());
+
+      await waitFor(() => {
+        expectClosed(container);
+      });
+      expect(menuButton()).toHaveFocus();
     });
 
     it("should close with a touch on an empty place and do nothing else", async () => {
