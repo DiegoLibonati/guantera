@@ -142,6 +142,23 @@ export const texts = {
   savePassword: "Guardar contraseña",
   previousPage: "Anterior",
   nextPage: "Siguiente",
+  accountMenu: "Menú de la cuenta",
+  myProfile: "Mi perfil",
+  profileTitle: "Mi perfil",
+  emailCardTitle: "Email",
+  passwordCardTitle: "Contraseña",
+  changeEmail: "Cambiar email",
+  changePassword: "Cambiar contraseña",
+  newEmailLabel: "Email nuevo",
+  currentPasswordLabel: "Contraseña actual",
+  emailUnchanged: "Ese ya es tu email.",
+  passwordUnchanged: "La contraseña nueva tiene que ser distinta de la actual.",
+  passwordChanged: "Contraseña actualizada.",
+  emailChangedTitle: "Email actualizado",
+  emailChangeLinkExpired: "Venció o ya se usó. Pedí el cambio de nuevo desde Mi perfil.",
+  emailChangeFailedTitle: "No se pudo cambiar el email",
+  emailChangeFailedText: "Ese email ya lo usa otra cuenta.",
+  continue: "Continuar",
 
   recordHeading: (n: number): string => `Service N.º ${n}`,
   recordCount: (n: number): string =>
@@ -159,6 +176,9 @@ export const texts = {
   deleteRecordText: (date: string, km: string): string => `${date} · ${km}. No se puede deshacer.`,
   deleteVehicleTitle: (plate: string): string => `¿Eliminar ${plate}?`,
   pageStatus: (page: string, pageCount: string): string => `Página ${page} de ${pageCount}`,
+  emailChangePending: (email: string): string =>
+    `Te enviamos un enlace a ${email} para confirmar el cambio.`,
+  emailChangedText: (email: string): string => `Desde ahora entrás con ${email}.`,
   deleteVehicleRecords: (n: string): string =>
     `También se borran sus ${n} services. No se puede deshacer. Si querés una copia, descargá la libreta antes.`,
 } as const;

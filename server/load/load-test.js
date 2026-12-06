@@ -23,6 +23,9 @@ export const options = {
     "http_req_duration{action:addVehicle}": ["p(95)<1000"],
     "http_req_duration{action:deleteVehicle}": ["p(95)<1000"],
     "http_req_duration{action:logbook}": ["p(95)<3000"],
+    "http_req_duration{action:profile}": ["p(95)<1000"],
+    "http_req_duration{action:emailChange}": ["p(95)<1000"],
+    "http_req_duration{action:passwordChange}": ["p(95)<1000"],
     "write_with_page{action:create}": ["p(95)<1000"],
     "write_with_page{action:edit}": ["p(95)<1000"],
     "write_with_page{action:delete}": ["p(95)<1000"],
@@ -32,7 +35,7 @@ export const options = {
 };
 
 const BASE_URL = __ENV.BASE_URL;
-const PASSWORD = __ENV.LOAD_PASSWORD;
+const PASSWORDS = [__ENV.LOAD_PASSWORD, `${__ENV.LOAD_PASSWORD}-2`];
 const PAUSE_SECONDS = 30;
 const FULL_ACCOUNT_VEHICLES = 20;
 const REGULAR_VEHICLES = 19;
@@ -45,7 +48,7 @@ const SEARCH_MATCHES = 200;
 const SEARCH_PREFIX = "Cambio de aceite";
 const SEARCH_YEAR = 2020;
 const JSON_HEADERS = { "Content-Type": "application/json" };
-const SEARCH_HEADERS = { "Content-Type": "application/json", Origin: BASE_URL };
+const ORIGIN_JSON_HEADERS = { "Content-Type": "application/json", Origin: BASE_URL };
 const FIRST_PAGE = { page: 1, query: "", year: null };
 
 let listed = [];
@@ -55,6 +58,10 @@ const ownerNumber = () => __VU - 1;
 const ownerDigits = () => String(ownerNumber()).padStart(3, "0");
 
 const ownerEmail = () => `carga-${String(ownerNumber()).padStart(4, "0")}@guantera.test`;
+
+const changeEmail = () => `cambio-${String(ownerNumber()).padStart(4, "0")}@guantera.test`;
+
+const passwordOf = (iteration) => PASSWORDS[iteration % PASSWORDS.length];
 
 const hasOneVehicle = () => ownerNumber() % 2 === 0;
 
@@ -135,11 +142,47 @@ const recordBody = (km, workDone) => ({
 
 const withJson = (action) => ({ headers: JSON_HEADERS, tags: { action } });
 
+const withOrigin = (action) => ({ headers: ORIGIN_JSON_HEADERS, tags: { action } });
+
+const isOwnProfile = (response) => {
+  if (response.status !== 200) return false;
+  const body = response.json();
+  return (
+    body.email === ownerEmail() &&
+    (body.pendingEmail === null || body.pendingEmail === changeEmail())
+  );
+};
+
+const isOwnPendingEmail = (response) =>
+  response.status === 202 && response.json().pendingEmail === changeEmail();
+
+const visitProfile = () => {
+  const profile = http.get(`${BASE_URL}/api/me/profile`, tagOnly("profile"));
+  check(profile, { "Mi perfil es del dueño": isOwnProfile });
+  sleep(PAUSE_SECONDS);
+
+  const requested = http.post(
+    `${BASE_URL}/api/me/email-changes`,
+    JSON.stringify({ email: changeEmail(), password: passwordOf(__ITER) }),
+    withOrigin("emailChange")
+  );
+  check(requested, { "pedir el cambio responde 202 con su buzón": isOwnPendingEmail });
+  sleep(PAUSE_SECONDS);
+
+  const changed = http.put(
+    `${BASE_URL}/api/me/password`,
+    JSON.stringify({ password: passwordOf(__ITER), newPassword: passwordOf(__ITER + 1) }),
+    withOrigin("passwordChange")
+  );
+  check(changed, { "cambiar la contraseña responde 204": (response) => response.status === 204 });
+  sleep(PAUSE_SECONDS);
+};
+
 const tagOnly = (action) => ({ tags: { action } });
 
 const searchRecords = (vehicleId, view, action) =>
   http.post(`${BASE_URL}/api/vehicles/${vehicleId}/services/search`, JSON.stringify(view), {
-    headers: SEARCH_HEADERS,
+    headers: ORIGIN_JSON_HEADERS,
     tags: { action },
   });
 
@@ -204,7 +247,7 @@ export default function ownerCycle() {
 
   const login = http.post(
     `${BASE_URL}/api/sessions`,
-    JSON.stringify({ email: ownerEmail(), password: PASSWORD }),
+    JSON.stringify({ email: ownerEmail(), password: passwordOf(__ITER) }),
     withJson("login")
   );
   check(login, { "login responde 200": (response) => response.status === 200 });
@@ -297,4 +340,6 @@ export default function ownerCycle() {
     check(removed, { "eliminar vehículo responde 204": (response) => response.status === 204 });
     sleep(PAUSE_SECONDS);
   }
+
+  visitProfile();
 }

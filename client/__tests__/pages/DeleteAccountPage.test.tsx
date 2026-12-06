@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -8,7 +8,10 @@ import type { ApiResult } from "@/types/api";
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
-import { renderApp } from "@tests/__mocks__/render.mock";
+import { GuanteraRouter } from "@/router/GuanteraRouter";
+
+import { AddressProbe } from "@tests/__mocks__/addressProbe.mock";
+import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
   apiNetworkError,
@@ -23,31 +26,50 @@ jest.mock("@/services/accountService");
 const mockedVehicles = jest.mocked(VehicleService);
 const mockedAccounts = jest.mocked(AccountService);
 
-const renderPage = async (): Promise<RenderResult> => {
+const renderPage = async (
+  entries: string[] = ["/perfil", "/perfil/eliminar-cuenta"]
+): Promise<RenderResult> => {
   mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe()));
-  const result = renderApp(["/", "/eliminar-cuenta"]);
+  mockedAccounts.getProfile.mockResolvedValue(apiOk({ email: "ana@mail.com", pendingEmail: null }));
+  const result = renderWithProvider(
+    <>
+      <GuanteraRouter />
+      <AddressProbe />
+    </>,
+    entries
+  );
   await screen.findByRole("dialog", { name: "Eliminar tu cuenta" });
+  await screen.findByRole("region", { name: "Email" });
   return result;
+};
+
+const expectBackOnProfile = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  expect(screen.getByTestId("address")).toHaveTextContent(/^\/perfil$/);
+  expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Eliminar cuenta" })).toHaveFocus();
 };
 
 const getWindow = (): HTMLElement => screen.getByRole("dialog", { name: "Eliminar tu cuenta" });
 
 const submit = async (password: string): Promise<void> => {
   const user = userEvent.setup();
-  if (password !== "") await user.type(screen.getByLabelText("Contraseña"), password);
+  if (password !== "") await user.type(within(getWindow()).getByLabelText("Contraseña"), password);
   await user.click(
     within(getWindow()).getByRole("button", { name: /^Eliminar cuenta$|^Eliminando…$/ })
   );
 };
 
 describe("DeleteAccountPage", () => {
-  it("should be a window over Mis vehículos with the texts of RN8 (escenario 1)", async () => {
+  it("should be a window over Mi perfil with the texts of RN8 (escenario 1, FR-008)", async () => {
     await renderPage();
     const window = getWindow();
     expect(
       within(window).getByRole("heading", { level: 2, name: "Eliminar tu cuenta" })
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
     const text = within(window).getByText(
       /^Se borran tu email, tus vehículos y todos sus services\./
     );
@@ -59,7 +81,7 @@ describe("DeleteAccountPage", () => {
 
   it("should have Contraseña with the focus and Mostrar inside", async () => {
     await renderPage();
-    const input = screen.getByLabelText("Contraseña");
+    const input = within(getWindow()).getByLabelText("Contraseña");
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute("autocomplete", "current-password");
     expect(within(getWindow()).getByRole("button", { name: "Mostrar" })).toBeInTheDocument();
@@ -75,16 +97,32 @@ describe("DeleteAccountPage", () => {
     );
   });
 
-  it("should go back without calling the API with Cancelar (escenario 2)", async () => {
-    await renderPage();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-    expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
-    expect(mockedAccounts.deleteAccount).not.toHaveBeenCalled();
-  });
+  it.each([
+    ["coming from Mi perfil", ["/perfil", "/perfil/eliminar-cuenta"]],
+    ["opened directly", ["/perfil/eliminar-cuenta"]],
+  ])(
+    "should go back to /perfil without calling the API with Cancelar, %s, with the focus on Eliminar cuenta (escenario 2, CA28)",
+    async (_case, entries) => {
+      await renderPage(entries);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+      await expectBackOnProfile();
+      expect(mockedAccounts.deleteAccount).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ["coming from Mi perfil", ["/perfil", "/perfil/eliminar-cuenta"]],
+    ["opened directly", ["/perfil/eliminar-cuenta"]],
+  ])(
+    "should go back to /perfil with Escape, %s, with the focus on Eliminar cuenta (CA28)",
+    async (_case, entries) => {
+      await renderPage(entries);
+      fireEvent(getWindow(), new Event("cancel", { cancelable: true }));
+      await expectBackOnProfile();
+      expect(mockedAccounts.deleteAccount).not.toHaveBeenCalled();
+    }
+  );
 
   it("should ask for the password when it is empty", async () => {
     await renderPage();
@@ -107,7 +145,10 @@ describe("DeleteAccountPage", () => {
     await renderPage();
     await submit("mala1234");
     expect(await screen.findByText("La contraseña es incorrecta.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Contraseña")).toHaveAttribute("aria-invalid", "true");
+    expect(within(getWindow()).getByLabelText("Contraseña")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    );
   });
 
   it("should show tooManyAttempts in the alert (CL30)", async () => {

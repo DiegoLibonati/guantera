@@ -19,6 +19,7 @@ import { send } from "@tests/__mocks__/inject.mock";
 import {
   readVehicleCount,
   seedAccount,
+  seedEmailChange,
   seedServices,
   seedSession,
   seedVehicle,
@@ -233,6 +234,36 @@ describe("POST /api/me/deletion", () => {
 
     expect((await deleteAccount(cookie, "auto1234")).statusCode).toBe(204);
     expect((await stat(path.join(directory, "tombstones", accountId))).isFile()).toBe(true);
+  });
+
+  it("borra el cambio de email pendiente, y su enlace deja de servir (CL6 de v6)", async () => {
+    const { accountId, cookie } = await seedFullAccount();
+    const token = await seedEmailChange(accountId, "ana.perez@mail.com");
+
+    expect((await deleteAccount(cookie, "auto1234")).statusCode).toBe(204);
+
+    expect(await countRows("email_changes")).toBe(0);
+    const confirm = await send(app, "POST", "/api/email-changes/confirmations", undefined, {
+      token,
+    });
+    expect(confirm.statusCode).toBe(410);
+  });
+
+  it("comparte el contador con Cambiar contraseña: 4 fallos aquí y 1 allá bloquean la cuenta (CA23 de v6)", async () => {
+    const { cookie } = await seedFullAccount();
+
+    expect(await deleteTimes(4, cookie, "mala1234")).toEqual([403, 403, 403, 403]);
+    const change = await send(app, "PUT", "/api/me/password", cookie, {
+      password: "mala1234",
+      newPassword: "moto5678",
+    });
+    expect(change.statusCode).toBe(403);
+
+    const response = await deleteAccount(cookie, "auto1234");
+
+    expect(response.statusCode).toBe(429);
+    expect(response.json()).toEqual({ code: "tooManyAttempts" });
+    expect(await countRows("accounts")).toBe(1);
   });
 
   it("si el tombstone no se puede escribir responde 503 unavailable y no borra nada", async () => {

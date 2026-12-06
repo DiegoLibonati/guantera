@@ -59,6 +59,8 @@ export const FIELD_CODES = {
   passwordRequired: "passwordRequired",
   passwordTooShort: "passwordTooShort",
   passwordTooLong: "passwordTooLong",
+  emailUnchanged: "emailUnchanged",
+  passwordUnchanged: "passwordUnchanged",
 } as const;
 
 export const FASTIFY_INVALID_MEDIA_TYPE_CODE = "FST_ERR_CTP_INVALID_MEDIA_TYPE";

@@ -9,6 +9,7 @@ import accountRoutes from "@/routes/account.route";
 import healthRoutes from "@/routes/health.route";
 import meRoutes from "@/routes/me.route";
 import passwordResetRoutes from "@/routes/password_reset.route";
+import profileRoutes from "@/routes/profile.route";
 import serviceRecordRoutes from "@/routes/service_record.route";
 import sessionRoutes from "@/routes/session.route";
 import vehicleRoutes from "@/routes/vehicle.route";
@@ -75,6 +76,7 @@ export const buildApp = (): GuanteraApp => {
   void app.register(vehicleRoutes, { prefix: "/api" });
   void app.register(serviceRecordRoutes, { prefix: "/api" });
   void app.register(passwordResetRoutes, { prefix: "/api" });
+  void app.register(profileRoutes, { prefix: "/api" });
 
   return app;
 };

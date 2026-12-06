@@ -13,6 +13,7 @@ export const MAX_VEHICLES = 20;
 export const TOAST_DURATION_MS = 3_000;
 export const SEARCH_DEBOUNCE_MS = 300;
 export const SEARCH_QUERY_MAX_CHARS = 500;
+export const PROFILE_PATH = "/perfil";
 export const PAGE_PARAM = "pagina";
 export const YEAR_PARAM = "anio";
 export const MAX_PAGE = 999_999;

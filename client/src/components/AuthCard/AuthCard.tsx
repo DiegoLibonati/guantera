@@ -21,9 +21,11 @@ const AuthCard = ({ title, loading, headingRef, children }: AuthCardProps): JSX.
         </>
       ) : (
         <>
-          <h1 ref={headingRef} tabIndex={-1} className="auth-card__title">
-            {title}
-          </h1>
+          {title !== undefined && (
+            <h1 ref={headingRef} tabIndex={-1} className="auth-card__title">
+              {title}
+            </h1>
+          )}
           {children}
         </>
       )}

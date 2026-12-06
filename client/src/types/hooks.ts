@@ -1,3 +1,4 @@
+import type { KeyboardEvent, MouseEvent, RefObject } from "react";
 import type { ListView } from "@/types/app";
 import type { GuanteraContext, NoticeContext } from "@/types/contexts";
 
@@ -9,6 +10,16 @@ export type UseCoarsePointer = boolean;
 
 export interface UseConfirmHistory {
   release: () => Promise<void>;
+}
+
+export interface UseAccountMenu {
+  open: boolean;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  panelRef: RefObject<HTMLDivElement | null>;
+  toggle: () => void;
+  handleKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  handleProfileClick: (event: MouseEvent<HTMLAnchorElement>) => void;
+  handleLogoutClick: () => void;
 }
 
 export interface UseListAddressOptions {

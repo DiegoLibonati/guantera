@@ -55,6 +55,33 @@ describe("MailService", () => {
     );
   });
 
+  it("sendEmailChangeEmail manda al email nuevo, y a nadie más, el texto de la spec con el enlace (FR-016)", async () => {
+    const send = jest.spyOn(Mailer, "send").mockResolvedValue(undefined);
+
+    await MailService.sendEmailChangeEmail("ana.perez@mail.com", TOKEN);
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      from: "Guantera <no-responder@guantera.test>",
+      to: "ana.perez@mail.com",
+      subject: "Confirmá tu nuevo email de Guantera",
+      text: `Hola. Tocá este enlace para confirmar tu nuevo email de Guantera:\n\nhttp://localhost:3000/#/confirmar-nuevo-email/${TOKEN}\n\nEl enlace sirve una sola vez y vence en 24 horas. Si no pediste este cambio, ignorá este email.`,
+    });
+  });
+
+  it("sendEmailChangeEmail deja el enlace solo en su renglón, con un renglón vacío antes y otro después", async () => {
+    const send = jest.spyOn(Mailer, "send").mockResolvedValue(undefined);
+
+    await MailService.sendEmailChangeEmail("ana.perez@mail.com", TOKEN);
+
+    const { text } = send.mock.calls[0]![0] as { text: string };
+    const lines = text.split("\n");
+    const linkLine = lines.indexOf(`http://localhost:3000/#/confirmar-nuevo-email/${TOKEN}`);
+    expect(linkLine).toBeGreaterThan(0);
+    expect(lines[linkLine - 1]).toBe("");
+    expect(lines[linkLine + 1]).toBe("");
+  });
+
   it("sendConfirmationEmail deja subir el error del SMTP", async () => {
     jest.spyOn(Mailer, "send").mockRejectedValue(new Error("smtp"));
 

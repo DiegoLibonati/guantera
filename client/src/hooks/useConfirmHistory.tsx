@@ -12,9 +12,11 @@ export const useConfirmHistory = (open: boolean, onBack: () => void): UseConfirm
   const entryKeyRef = useRef<string | null>(null);
   const releaseRef = useRef<(() => void) | null>(null);
   const onBackRef = useRef(onBack);
+  const openRef = useRef(open);
 
   useEffect(() => {
     onBackRef.current = onBack;
+    openRef.current = open;
   });
 
   useEffect(() => {
@@ -32,6 +34,9 @@ export const useConfirmHistory = (open: boolean, onBack: () => void): UseConfirm
       if (location.key === pushedFromKey) return;
       pushedFromKeyRef.current = null;
       entryKeyRef.current = location.key;
+      if (openRef.current && releaseRef.current === null) return;
+      releaseRef.current ??= (): void => undefined;
+      void navigate(-1);
       return;
     }
     const entryKey = entryKeyRef.current;
@@ -41,13 +46,21 @@ export const useConfirmHistory = (open: boolean, onBack: () => void): UseConfirm
     releaseRef.current = null;
     if (resolveRelease) resolveRelease();
     else onBackRef.current();
-  }, [location.key]);
+  }, [location.key, navigate]);
 
   const release = useCallback((): Promise<void> => {
-    if (entryKeyRef.current === null) return Promise.resolve();
+    if (entryKeyRef.current === null && pushedFromKeyRef.current === null) {
+      return Promise.resolve();
+    }
     return new Promise<void>((resolve) => {
-      releaseRef.current = resolve;
-      void navigate(-1);
+      const removing = releaseRef.current;
+      releaseRef.current = removing
+        ? (): void => {
+            removing();
+            resolve();
+          }
+        : resolve;
+      if (removing === null && entryKeyRef.current !== null) void navigate(-1);
     });
   }, [navigate]);
 

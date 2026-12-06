@@ -1,11 +1,12 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useNavigate } from "react-router";
 
 import type { JSX } from "react";
 import type { RenderResult } from "@testing-library/react";
-import type { MemoryRouterProps } from "react-router";
-import type { Vehicle } from "@/types/app";
+import type { MemoryRouterProps, NavigateFunction } from "react-router";
+import type { ApiResult } from "@/types/api";
+import type { Me, Vehicle } from "@/types/app";
 
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
@@ -24,6 +25,7 @@ import {
   createMockRecords37,
   createMockVehicle,
   createMockVehicleSummaryList,
+  deferred,
 } from "@tests/__mocks__/vehicle.mock";
 import { serveAccount, serveVehicles } from "@tests/__mocks__/vehicleServer.mock";
 
@@ -105,6 +107,11 @@ const signedIn = (): void => {
   serveVehicles([createMockVehicle(), { id: 57, plate: "A 123 BCD", records: [] }]);
 };
 
+const logoutFromMenu = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+  await user.click(await screen.findByRole("button", { name: "Menú de la cuenta" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Cerrar sesión" }));
+};
+
 const backToMyVehicles = (): HTMLElement =>
   screen.queryByRole("link", { name: "Mis vehículos" }) ??
   screen.getByRole("button", { name: "Mis vehículos" });
@@ -158,12 +165,9 @@ describe("GuanteraRouter", () => {
       });
     });
 
-    it.each([
-      ["/vehiculos/nuevo", "Agregar vehículo"],
-      ["/eliminar-cuenta", "Eliminar tu cuenta"],
-    ])("should show Mis vehículos below the window at %s", async (path, title) => {
-      renderApp([path]);
-      expect(await findWindow(title)).toBeInTheDocument();
+    it("should show Mis vehículos below the window at /vehiculos/nuevo", async () => {
+      renderApp(["/vehiculos/nuevo"]);
+      expect(await findWindow("Agregar vehículo")).toBeInTheDocument();
       expect(screen.getByRole("heading", { level: 1, name: myVehicles })).toBeInTheDocument();
       expect(await screen.findByRole("list")).toBeInTheDocument();
     });
@@ -187,7 +191,6 @@ describe("GuanteraRouter", () => {
 
     describe.each([
       ["Agregar vehículo", "/", "Agregar vehículo", myVehicles],
-      ["Eliminar cuenta", "/", "Eliminar tu cuenta", myVehicles],
       ["Agregar service", "/vehiculos/42", "Agregar service", "AB 123 CD"],
       ["Corregir patente", "/vehiculos/42", "Corregir patente", "AB 123 CD"],
     ])("the window opened with %s", (opener, screenPath, title, screenTitle) => {
@@ -431,9 +434,9 @@ describe("GuanteraRouter", () => {
       expect(mockedService.getMe).toHaveBeenCalledTimes(2);
     });
 
-    it("should keep the list below /eliminar-cuenta without asking again after Cancelar", async () => {
-      renderApp(["/eliminar-cuenta"]);
-      await findWindow("Eliminar tu cuenta");
+    it("should keep the list below /vehiculos/nuevo without asking again after Cancelar", async () => {
+      renderApp(["/vehiculos/nuevo"]);
+      await findWindow("Agregar vehículo");
       expect(await screen.findByRole("list")).toBeInTheDocument();
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -617,7 +620,7 @@ describe("GuanteraRouter", () => {
       renderApp(["/"]);
       await findHeading(myVehicles);
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+      await logoutFromMenu(user);
       expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
     });
 
@@ -628,7 +631,8 @@ describe("GuanteraRouter", () => {
         mockedAccounts.logout.mockResolvedValue(apiOk(null, 204));
         renderWithNavigator([previous, "/"]);
         const user = userEvent.setup();
-        await user.click(await screen.findByRole("button", { name: "Cerrar sesión" }));
+        await findHeading(myVehicles);
+        await logoutFromMenu(user);
         await findHeading("Iniciá sesión");
         await user.click(screen.getByRole("button", { name: "volver" }));
         expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
@@ -639,21 +643,9 @@ describe("GuanteraRouter", () => {
   });
 
   describe("delete account", () => {
-    it.each([
-      ["without vehicles", createMockMe([])],
-      ["with vehicles", createMockMe()],
-    ])("should go from Mis vehículos %s to /eliminar-cuenta", async (_case, me) => {
-      mockedService.getMe.mockResolvedValue(apiOk(me));
-      renderApp(["/"]);
-      await findHeading(myVehicles);
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Eliminar cuenta" }));
-      expect(await findWindow("Eliminar tu cuenta")).toBeInTheDocument();
-    });
-
-    it("should go from /eliminar-cuenta to L1 without a session", async () => {
+    it("should go from /perfil/eliminar-cuenta to L1 without a session", async () => {
       mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
-      renderApp(["/eliminar-cuenta"]);
+      renderApp(["/perfil/eliminar-cuenta"]);
       expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
     });
   });
@@ -1211,17 +1203,11 @@ describe("GuanteraRouter", () => {
       expect(mockedService.deleteVehicle).toHaveBeenCalledWith(15);
     });
 
-    it("should stay on page 2 without asking again after Agregar vehículo and Eliminar tu cuenta are closed (RN4)", async () => {
+    it("should stay on page 2 without asking again after Agregar vehículo is closed (RN4)", async () => {
       const user = await openPage2(13);
       const calls = mockedService.getMe.mock.calls.length;
       await user.click(screen.getByRole("button", { name: "Agregar vehículo" }));
       await findWindow("Agregar vehículo");
-      await user.click(screen.getByRole("button", { name: "Cancelar" }));
-      await waitFor(() => {
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      });
-      await user.click(screen.getByRole("button", { name: "Eliminar cuenta" }));
-      await findWindow("Eliminar tu cuenta");
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -1279,18 +1265,11 @@ describe("GuanteraRouter", () => {
       expect(currentAddress()).toBe("/");
     });
 
-    it("should keep the page in the address of Agregar vehículo and Eliminar tu cuenta", async () => {
+    it("should keep the page in the address of Agregar vehículo", async () => {
       const user = await openPage2(13);
       await user.click(screen.getByRole("button", { name: "Agregar vehículo" }));
       await findWindow("Agregar vehículo");
       expect(currentAddress()).toBe("/vehiculos/nuevo?pagina=2");
-      await user.click(screen.getByRole("button", { name: "Cancelar" }));
-      await waitFor(() => {
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      });
-      await user.click(screen.getByRole("button", { name: "Eliminar cuenta" }));
-      await findWindow("Eliminar tu cuenta");
-      expect(currentAddress()).toBe("/eliminar-cuenta?pagina=2");
     });
 
     it("should show page 1 of Mis vehículos when mounting the app again at / after entering a vehicle of page 2 (RN4)", async () => {
@@ -1325,6 +1304,749 @@ describe("GuanteraRouter", () => {
       const recordsPaginator = document.querySelector(".paginator")?.outerHTML;
       expect(listPaginator).toBeDefined();
       expect(recordsPaginator?.replace("Página 1 de 4", "Página 1 de 2")).toBe(listPaginator);
+    });
+  });
+
+  describe("Mi perfil", () => {
+    const PROFILE = { email: "ana@mail.com", pendingEmail: null };
+
+    const profileReady = (): void => {
+      mockedAccounts.getProfile.mockResolvedValue(apiOk(PROFILE));
+    };
+
+    const waitForProfile = async (): Promise<void> => {
+      await findHeading("Mi perfil");
+      await screen.findByRole("region", { name: "Email" });
+    };
+
+    it("should show the header, Mis vehículos, the title and the gray blocks while the session loads, and then Mi perfil (CA11)", async () => {
+      const pendingMe = deferred<ApiResult<Me>>();
+      mockedService.getMe.mockReturnValueOnce(pendingMe.promise);
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      profileReady();
+      renderAppStrict(["/perfil"]);
+
+      expect(screen.getByRole("link", { name: "Guantera" })).toBeInTheDocument();
+      const main = screen.getByRole("main");
+      expect(main).toHaveClass("screen", "profile-page");
+      expect(within(main).getByRole("link", { name: /Mis vehículos/ })).toBeInTheDocument();
+      expect(
+        within(main).getByRole("heading", { level: 1, name: "Mi perfil" })
+      ).toBeInTheDocument();
+      expect(main.querySelector(".profile-skeleton")).not.toBeNull();
+
+      pendingMe.resolve(apiOk(createMockMe()));
+
+      await waitForProfile();
+      expect(
+        within(screen.getByRole("region", { name: "Email" })).getByText("ana@mail.com")
+      ).toBeInTheDocument();
+    });
+
+    it.each([["/perfil"], ["/?pagina=2", "/perfil"]])(
+      "should reach page 1 of Mis vehículos with one tap on Mis vehículos, asking for it again (CA12)",
+      async (...entries) => {
+        serveAccount(createMockVehicleSummaryList(13));
+        profileReady();
+        renderAppStrict(entries);
+        await waitForProfile();
+        const calls = mockedService.getMe.mock.calls.length;
+        const user = userEvent.setup();
+
+        await user.click(
+          within(screen.getByRole("main")).getByRole("link", { name: /Mis vehículos/ })
+        );
+
+        await waitFor(() => {
+          expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+        });
+        expect(currentAddress()).toBe("/");
+        expect(mockedService.getMe.mock.calls.length).toBeGreaterThan(calls);
+      }
+    );
+
+    it("should take #/eliminar-cuenta to Mis vehículos with a session (CL24)", async () => {
+      signedIn();
+      renderAppStrict(["/eliminar-cuenta"]);
+
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(currentAddress()).toBe("/");
+      });
+    });
+
+    it("should go to Iniciá sesión without a session, and to Mis vehículos after logging in (CL26)", async () => {
+      let loggedIn = false;
+      mockedService.getMe.mockImplementation(() =>
+        Promise.resolve(
+          loggedIn ? apiOk(createMockMe()) : apiHttpError<Me>(401, { code: "noSession" })
+        )
+      );
+      mockedAccounts.login.mockImplementation(() => {
+        loggedIn = true;
+        return Promise.resolve(apiOk({ email: "ana@mail.com" }));
+      });
+      profileReady();
+      renderAppStrict(["/perfil"]);
+      await findHeading("Iniciá sesión");
+      const user = userEvent.setup();
+
+      await user.type(screen.getByLabelText("Email"), "ana@mail.com");
+      await user.type(screen.getByLabelText("Contraseña"), "auto1234");
+      await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+      expect(currentAddress()).toBe("/");
+    });
+
+    describe("Eliminar cuenta", () => {
+      const openDeleteWindow = async (): Promise<ReturnType<typeof userEvent.setup>> => {
+        signedIn();
+        profileReady();
+        renderWithNavigator(["/", "/perfil"]);
+        await waitForProfile();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("link", { name: "Eliminar cuenta" }));
+        await findWindow("Eliminar tu cuenta");
+        return user;
+      };
+
+      const expectBackOnProfile = async (): Promise<void> => {
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+        expect(currentAddress()).toBe("/perfil");
+        expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Eliminar cuenta" })).toHaveFocus();
+      };
+
+      it("should open the window over Mi perfil at #/perfil/eliminar-cuenta", async () => {
+        await openDeleteWindow();
+        expect(currentAddress()).toBe("/perfil/eliminar-cuenta");
+        expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
+      });
+
+      it("should close with Cancelar and give the focus back to Eliminar cuenta (CA28)", async () => {
+        const user = await openDeleteWindow();
+        await user.click(screen.getByRole("button", { name: "Cancelar" }));
+        await expectBackOnProfile();
+      });
+
+      it("should close with Escape and give the focus back to Eliminar cuenta (CA28)", async () => {
+        await openDeleteWindow();
+        fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+        await expectBackOnProfile();
+        expect(mockedAccounts.deleteAccount).not.toHaveBeenCalled();
+      });
+
+      it("should close with Atrás and stay in Mi perfil without asking again", async () => {
+        const user = await openDeleteWindow();
+        const calls = mockedAccounts.getProfile.mock.calls.length;
+        await user.click(screen.getByRole("button", { name: "volver" }));
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+        expect(currentAddress()).toBe("/perfil");
+        expect(mockedAccounts.getProfile).toHaveBeenCalledTimes(calls);
+      });
+
+      it("should go to Iniciá sesión with Tu cuenta fue eliminada. with the password (CA25)", async () => {
+        mockedAccounts.deleteAccount.mockResolvedValue(apiOk(null, 204));
+        const user = await openDeleteWindow();
+        await user.type(
+          within(screen.getByRole("dialog")).getByLabelText("Contraseña"),
+          "auto1234"
+        );
+        await user.click(
+          within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar cuenta" })
+        );
+        expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
+        expect(screen.getByText("Tu cuenta fue eliminada.")).toBeInTheDocument();
+      });
+
+      it("should open the window again over Mi perfil, with the field empty, when the app mounts there (F5)", async () => {
+        signedIn();
+        profileReady();
+        renderAppStrict(["/perfil/eliminar-cuenta"]);
+        await findWindow("Eliminar tu cuenta");
+        await screen.findByRole("region", { name: "Email" });
+        expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
+        expect(within(screen.getByRole("dialog")).getByLabelText("Contraseña")).toHaveValue("");
+      });
+    });
+
+    describe("Cambiar contraseña", () => {
+      const PENDING = { email: "ana@mail.com", pendingEmail: "ana.perez@mail.com" };
+
+      const openPasswordWindow = async (): Promise<ReturnType<typeof userEvent.setup>> => {
+        signedIn();
+        mockedAccounts.getProfile.mockResolvedValue(apiOk(PENDING));
+        renderWithNavigator(["/", "/perfil"]);
+        await waitForProfile();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("link", { name: "Cambiar contraseña" }));
+        await findWindow("Cambiar contraseña");
+        return user;
+      };
+
+      it("should open #/perfil/contrasena over Mi perfil", async () => {
+        await openPasswordWindow();
+        expect(currentAddress()).toBe("/perfil/contrasena");
+        expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
+      });
+
+      it("should open it again with empty fields when the app mounts there (CL19)", async () => {
+        signedIn();
+        profileReady();
+        renderAppStrict(["/perfil/contrasena"]);
+        const window = await findWindow("Cambiar contraseña");
+        await screen.findByRole("region", { name: "Email" });
+        expect(within(window).getByLabelText("Contraseña actual")).toHaveValue("");
+        expect(within(window).getByLabelText("Contraseña nueva")).toHaveValue("");
+      });
+
+      it("should close with Atrás and stay in Mi perfil (CA28)", async () => {
+        const user = await openPasswordWindow();
+        await user.click(screen.getByRole("button", { name: "volver" }));
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+        expect(currentAddress()).toBe("/perfil");
+      });
+
+      it("should leave the notice of the pending email empty after saving (CL5)", async () => {
+        mockedAccounts.changePassword.mockResolvedValue(apiOk(null, 204));
+        const user = await openPasswordWindow();
+        const window = screen.getByRole("dialog");
+        await user.type(within(window).getByLabelText("Contraseña actual"), "auto1234");
+        await user.type(within(window).getByLabelText("Contraseña nueva"), "moto5678");
+        await user.click(within(window).getByRole("button", { name: "Guardar" }));
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+        expect(
+          within(screen.getByRole("region", { name: "Email" })).getByRole("status")
+        ).toBeEmptyDOMElement();
+        expect(await screen.findByText("Contraseña actualizada.")).toBeInTheDocument();
+      });
+    });
+
+    describe("Cambiar email", () => {
+      const openEmailWindow = async (): Promise<ReturnType<typeof userEvent.setup>> => {
+        signedIn();
+        profileReady();
+        renderWithNavigator(["/", "/perfil"]);
+        await waitForProfile();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("link", { name: "Cambiar email" }));
+        await findWindow("Cambiar email");
+        return user;
+      };
+
+      it("should open #/perfil/email over Mi perfil", async () => {
+        await openEmailWindow();
+        expect(currentAddress()).toBe("/perfil/email");
+        expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
+      });
+
+      it("should open it again with empty fields when the app mounts there (CL19)", async () => {
+        signedIn();
+        profileReady();
+        renderAppStrict(["/perfil/email"]);
+        const window = await findWindow("Cambiar email");
+        await screen.findByRole("region", { name: "Email" });
+        expect(within(window).getByLabelText("Email nuevo")).toHaveValue("");
+        expect(within(window).getByLabelText("Contraseña actual")).toHaveValue("");
+      });
+
+      it("should close with Atrás and stay in Mi perfil (CA28)", async () => {
+        const user = await openEmailWindow();
+        await user.click(screen.getByRole("button", { name: "volver" }));
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+        expect(currentAddress()).toBe("/perfil");
+      });
+    });
+
+    describe("the link of the email change", () => {
+      const LINK = "/confirmar-nuevo-email/9MM9_hU-g1JCED4h8TLdG9cGyRvmI0RXZtvF2y0ud0c";
+
+      it("should show the screen without a session, and Continuar goes to Iniciá sesión (CL3)", async () => {
+        mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
+        mockedAccounts.confirmEmailChange.mockResolvedValue(apiOk({ email: "ana.perez@mail.com" }));
+        renderAppStrict([LINK]);
+
+        expect(await findHeading("Email actualizado")).toBeInTheDocument();
+        expect(currentAddress()).toBe(LINK);
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("link", { name: "Continuar" }));
+
+        expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
+      });
+
+      it("should go to Mi perfil with the session of the account, which asks again and shows the new email, also in the menu (escenario 9)", async () => {
+        signedIn();
+        mockedAccounts.confirmEmailChange.mockResolvedValue(apiOk({ email: "ana.perez@mail.com" }));
+        mockedAccounts.getProfile.mockResolvedValue(
+          apiOk({ email: "ana.perez@mail.com", pendingEmail: null })
+        );
+        renderAppStrict([LINK]);
+        await findHeading("Email actualizado");
+        const user = userEvent.setup();
+
+        await user.click(screen.getByRole("link", { name: "Continuar" }));
+
+        await waitForProfile();
+        expect(currentAddress()).toBe("/perfil");
+        expect(mockedAccounts.getProfile).toHaveBeenCalled();
+        expect(
+          within(screen.getByRole("region", { name: "Email" })).getByText("ana.perez@mail.com")
+        ).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Menú de la cuenta" }));
+        expect(await screen.findByRole("menu", { name: "ana.perez@mail.com" })).toBeInTheDocument();
+      });
+
+      it("should show the Mi perfil of the session of another account, with its email (CL15)", async () => {
+        mockedService.getMe.mockResolvedValue(apiOk({ ...createMockMe(), email: "beto@mail.com" }));
+        mockedAccounts.confirmEmailChange.mockResolvedValue(apiOk({ email: "ana.perez@mail.com" }));
+        mockedAccounts.getProfile.mockResolvedValue(
+          apiOk({ email: "beto@mail.com", pendingEmail: null })
+        );
+        renderAppStrict([LINK]);
+        await findHeading("Email actualizado");
+        const user = userEvent.setup();
+
+        await user.click(screen.getByRole("link", { name: "Continuar" }));
+
+        await waitForProfile();
+        const card = screen.getByRole("region", { name: "Email" });
+        expect(within(card).getByText("beto@mail.com")).toBeInTheDocument();
+        expect(screen.queryByText("ana.perez@mail.com")).not.toBeInTheDocument();
+      });
+    });
+
+    describe("two devices and bad connection", () => {
+      const SESSION_CLOSED = "Tu sesión se cerró. Iniciá sesión de nuevo.";
+      const SAVE_ERROR = "No se pudo guardar. Revisá tu conexión e intentá de nuevo.";
+
+      const openProfile = async (): Promise<ReturnType<typeof userEvent.setup>> => {
+        signedIn();
+        profileReady();
+        renderAppStrict(["/perfil"]);
+        await waitForProfile();
+        return userEvent.setup();
+      };
+
+      const openWindow = async (
+        user: ReturnType<typeof userEvent.setup>,
+        link: string,
+        title: string
+      ): Promise<HTMLElement> => {
+        await user.click(screen.getByRole("link", { name: link }));
+        return findWindow(title);
+      };
+
+      const sendEmailChange = async (
+        user: ReturnType<typeof userEvent.setup>
+      ): Promise<HTMLElement> => {
+        const window = await openWindow(user, "Cambiar email", "Cambiar email");
+        await user.type(within(window).getByLabelText("Email nuevo"), "ana.perez@mail.com");
+        await user.type(within(window).getByLabelText("Contraseña actual"), "auto1234");
+        await user.click(within(window).getByRole("button", { name: "Enviar enlace" }));
+        return window;
+      };
+
+      const savePassword = async (
+        user: ReturnType<typeof userEvent.setup>
+      ): Promise<HTMLElement> => {
+        const window = await openWindow(user, "Cambiar contraseña", "Cambiar contraseña");
+        await user.type(within(window).getByLabelText("Contraseña actual"), "auto1234");
+        await user.type(within(window).getByLabelText("Contraseña nueva"), "moto5678");
+        await user.click(within(window).getByRole("button", { name: "Guardar" }));
+        return window;
+      };
+
+      const deleteAccount = async (
+        user: ReturnType<typeof userEvent.setup>
+      ): Promise<HTMLElement> => {
+        const window = await openWindow(user, "Eliminar cuenta", "Eliminar tu cuenta");
+        await user.type(within(window).getByLabelText("Contraseña"), "auto1234");
+        await user.click(within(window).getByRole("button", { name: "Eliminar cuenta" }));
+        return window;
+      };
+
+      const expectSessionClosed = async (): Promise<void> => {
+        expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
+        expect(screen.getByText(SESSION_CLOSED)).toBeInTheDocument();
+      };
+
+      describe("with the session closed from another device (CL20, escenario 1)", () => {
+        it("should go to Iniciá sesión from Enviar enlace", async () => {
+          mockedAccounts.requestEmailChange.mockResolvedValue(
+            apiHttpError(401, { code: "sessionClosed" })
+          );
+          await sendEmailChange(await openProfile());
+          await expectSessionClosed();
+        });
+
+        it("should go to Iniciá sesión from Guardar of the password, without Contraseña actualizada. (CL28, escenario 5)", async () => {
+          mockedAccounts.changePassword.mockResolvedValue(
+            apiHttpError(401, { code: "sessionClosed" })
+          );
+          await savePassword(await openProfile());
+          await expectSessionClosed();
+          expect(screen.queryByText("Contraseña actualizada.")).not.toBeInTheDocument();
+        });
+
+        it("should go to Iniciá sesión from Eliminar cuenta", async () => {
+          mockedAccounts.deleteAccount.mockResolvedValue(
+            apiHttpError(401, { code: "sessionClosed" })
+          );
+          await deleteAccount(await openProfile());
+          await expectSessionClosed();
+        });
+
+        it("should go to Iniciá sesión from Reintentar of Mi perfil", async () => {
+          signedIn();
+          mockedAccounts.getProfile.mockResolvedValue(apiNetworkError());
+          renderAppStrict(["/perfil"]);
+          const retry = await screen.findByRole("button", { name: "Reintentar" });
+          mockedAccounts.getProfile.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
+          const user = userEvent.setup();
+
+          await user.click(retry);
+
+          await expectSessionClosed();
+        });
+      });
+
+      it("should show the email changed from another device in the screen and in the menu, with the session open (escenario 2, RN7)", async () => {
+        signedIn();
+        mockedAccounts.getProfile.mockResolvedValue(
+          apiOk({ email: "ana.perez@mail.com", pendingEmail: null })
+        );
+        renderAppStrict(["/"]);
+        await findHeading(myVehicles);
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: "Menú de la cuenta" }));
+        expect(await screen.findByRole("menu", { name: "ana@mail.com" })).toBeInTheDocument();
+
+        await user.click(screen.getByRole("menuitem", { name: "Mi perfil" }));
+
+        await waitForProfile();
+        expect(
+          within(screen.getByRole("region", { name: "Email" })).getByText("ana.perez@mail.com")
+        ).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Menú de la cuenta" }));
+        expect(await screen.findByRole("menu", { name: "ana.perez@mail.com" })).toBeInTheDocument();
+        expect(
+          screen.queryByRole("heading", { level: 1, name: "Iniciá sesión" })
+        ).not.toBeInTheDocument();
+      });
+
+      it("should show No se pudo guardar… and keep what was written in both windows without connection (escenario 3, CL8)", async () => {
+        mockedAccounts.requestEmailChange.mockResolvedValue(apiNetworkError());
+        mockedAccounts.changePassword.mockResolvedValue(apiNetworkError());
+        const user = await openProfile();
+
+        const emailWindow = await sendEmailChange(user);
+        expect(await within(emailWindow).findByRole("alert")).toHaveTextContent(SAVE_ERROR);
+        expect(within(emailWindow).getByLabelText("Email nuevo")).toHaveValue("ana.perez@mail.com");
+        expect(within(emailWindow).getByLabelText("Contraseña actual")).toHaveValue("auto1234");
+        await user.click(within(emailWindow).getByRole("button", { name: "Cancelar" }));
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+
+        const passwordWindow = await savePassword(user);
+        expect(await within(passwordWindow).findByRole("alert")).toHaveTextContent(SAVE_ERROR);
+        expect(within(passwordWindow).getByLabelText("Contraseña actual")).toHaveValue("auto1234");
+        expect(within(passwordWindow).getByLabelText("Contraseña nueva")).toHaveValue("moto5678");
+      });
+
+      it("should not show any notice in Mi perfil with the SMTP down and no pending change (escenario 7, CL30)", async () => {
+        mockedAccounts.requestEmailChange.mockResolvedValue(
+          apiHttpError(503, { code: "emailUnavailable" })
+        );
+        const user = await openProfile();
+
+        const window = await sendEmailChange(user);
+
+        expect(await within(window).findByRole("alert")).toHaveTextContent(SAVE_ERROR);
+        await user.click(within(window).getByRole("button", { name: "Cancelar" }));
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+        expect(
+          within(screen.getByRole("region", { name: "Email" })).getByRole("status")
+        ).toBeEmptyDOMElement();
+      });
+    });
+
+    it("should show No se pudo cargar. with Reintentar when Mi perfil is chosen without connection (escenario 10)", async () => {
+      signedIn();
+      mockedAccounts.getProfile.mockResolvedValue(apiNetworkError());
+      renderAppStrict(["/"]);
+      await findHeading(myVehicles);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Menú de la cuenta" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Mi perfil" }));
+
+      expect(await screen.findByText("No se pudo cargar.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+    });
+  });
+
+  describe("account menu", () => {
+    const history: { navigate: NavigateFunction | null } = { navigate: null };
+
+    const HistoryControl = (): null => {
+      history.navigate = useNavigate();
+      return null;
+    };
+
+    const renderMenuApp = (entries: string[]): ReturnType<typeof userEvent.setup> => {
+      renderAppStrict(entries, <HistoryControl />);
+      return userEvent.setup();
+    };
+
+    const goBack = async (): Promise<void> => {
+      await act(async () => {
+        await history.navigate?.(-1);
+      });
+    };
+
+    const menuButton = (): HTMLElement => screen.getByRole("button", { name: "Menú de la cuenta" });
+
+    const openMenu = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+      await user.click(menuButton());
+      await waitFor(() => {
+        expect(screen.getByRole("menuitem", { name: "Mi perfil" })).toHaveFocus();
+      });
+    };
+
+    const expectClosed = async (): Promise<void> => {
+      await waitFor(() => {
+        expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+      });
+    };
+
+    const settle = async (): Promise<void> => {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    };
+
+    afterEach(() => {
+      history.navigate = null;
+    });
+
+    it("should add a step: Atrás closes it on the same screen, and the next Atrás leaves (CA4, CL10)", async () => {
+      signedIn();
+      const user = renderMenuApp(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      await openMenu(user);
+
+      await goBack();
+
+      await expectClosed();
+      expect(currentAddress()).toBe("/vehiculos/42");
+      expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+      await goBack();
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+    });
+
+    it("should not ask for anything nor show Cargando… when it opens in Mis vehículos (CA26, FR-013)", async () => {
+      signedIn();
+      const user = renderMenuApp(["/"]);
+      await findHeading(myVehicles);
+      await settle();
+      jest.clearAllMocks();
+
+      await openMenu(user);
+      await settle();
+
+      expect(mockedService.getMe).not.toHaveBeenCalled();
+      expect(mockedService.searchRecords).not.toHaveBeenCalled();
+      expect(mockedAccounts.getProfile).not.toHaveBeenCalled();
+      expect(screen.queryByText("Cargando…")).not.toBeInTheDocument();
+      expect(screen.getByText("ana@mail.com")).toBeVisible();
+    });
+
+    it.each([
+      [
+        "Escape",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          await user.keyboard("{Escape}");
+        },
+      ],
+      [
+        "the button",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          await user.click(menuButton());
+        },
+      ],
+      [
+        "Tab",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          await user.tab();
+        },
+      ],
+      [
+        "an empty place",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          await user.click(screen.getByRole("main"));
+        },
+      ],
+    ])(
+      "should take the step out when it closes with %s: a single Atrás leaves",
+      async (_way, close) => {
+        signedIn();
+        const user = renderMenuApp(["/", "/vehiculos/42"]);
+        await findHeading("AB 123 CD");
+        await openMenu(user);
+
+        await close(user);
+
+        await expectClosed();
+        await settle();
+        expect(currentAddress()).toBe("/vehiculos/42");
+        await goBack();
+        expect(await findHeading(myVehicles)).toBeInTheDocument();
+      }
+    );
+
+    it("should take the step out and go to Iniciá sesión with Cerrar sesión (FR-003)", async () => {
+      signedIn();
+      mockedAccounts.logout.mockResolvedValue(apiOk(null, 204));
+      const user = renderMenuApp(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      await openMenu(user);
+
+      await user.click(screen.getByRole("menuitem", { name: "Cerrar sesión" }));
+
+      expect(await findHeading("Iniciá sesión")).toBeInTheDocument();
+      expect(mockedAccounts.logout).toHaveBeenCalledTimes(1);
+    });
+
+    describe("a single touch outside (CL7)", () => {
+      it("should close the menu and open the vehicle with a touch on its card; Atrás goes back to Mis vehículos", async () => {
+        signedIn();
+        const user = renderMenuApp(["/"]);
+        await findHeading(myVehicles);
+        await openMenu(user);
+
+        await user.click(screen.getByRole("link", { name: /^AB 123 CD/ }));
+
+        expect(await findHeading("AB 123 CD")).toBeInTheDocument();
+        await expectClosed();
+        await goBack();
+        expect(await findHeading(myVehicles)).toBeInTheDocument();
+      });
+
+      it("should go to Mis vehículos with a touch on Guantera in a vehicle; Atrás goes back to the vehicle", async () => {
+        signedIn();
+        const user = renderMenuApp(["/vehiculos/42"]);
+        await findHeading("AB 123 CD");
+        await openMenu(user);
+
+        await user.click(screen.getByRole("link", { name: "Guantera" }));
+
+        expect(await findHeading(myVehicles)).toBeInTheDocument();
+        await goBack();
+        expect(await findHeading("AB 123 CD")).toBeInTheDocument();
+      });
+
+      it("should go to ?pagina=2 with a touch on Siguiente, without extra steps", async () => {
+        serveAccount(createMockVehicleSummaryList(13));
+        serveVehicles([createMockVehicle()]);
+        const user = renderMenuApp(["/vehiculos/42", "/"]);
+        await waitFor(() => {
+          expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+        });
+        await openMenu(user);
+
+        await user.click(screen.getByRole("button", { name: "Siguiente" }));
+
+        await waitFor(() => {
+          expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+        });
+        expect(currentAddress()).toBe("/?pagina=2");
+        await goBack();
+        expect(await findHeading("AB 123 CD")).toBeInTheDocument();
+      });
+
+      it("should close the menu and leave the focus in the search with a touch on it", async () => {
+        signedIn();
+        const user = renderMenuApp(["/vehiculos/42"]);
+        await findHeading("AB 123 CD");
+        await openMenu(user);
+
+        await user.click(screen.getByLabelText("Buscar en los services"));
+
+        await expectClosed();
+        await settle();
+        expect(screen.getByLabelText("Buscar en los services")).toHaveFocus();
+        expect(currentAddress()).toBe("/vehiculos/42");
+      });
+    });
+
+    it("should go to #/perfil with Mi perfil from page 2 of Mis vehículos, and Atrás goes back to /?pagina=2 (RN3)", async () => {
+      serveAccount(createMockVehicleSummaryList(13));
+      mockedAccounts.getProfile.mockResolvedValue(
+        apiOk({ email: "ana@mail.com", pendingEmail: null })
+      );
+      const user = renderMenuApp(["/?pagina=2"]);
+      await waitFor(() => {
+        expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+      });
+      await openMenu(user);
+
+      await user.click(screen.getByRole("menuitem", { name: "Mi perfil" }));
+
+      expect(await findHeading("Mi perfil")).toBeInTheDocument();
+      expect(currentAddress()).toBe("/perfil");
+      await expectClosed();
+      await goBack();
+      await waitFor(() => {
+        expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+      });
+      expect(currentAddress()).toBe("/?pagina=2");
+    });
+
+    it("should only close with Mi perfil when it is already in #/perfil, without extra steps (CL25)", async () => {
+      signedIn();
+      mockedAccounts.getProfile.mockResolvedValue(
+        apiOk({ email: "ana@mail.com", pendingEmail: null })
+      );
+      const user = renderMenuApp(["/", "/perfil"]);
+      await findHeading("Mi perfil");
+      await openMenu(user);
+
+      await user.click(screen.getByRole("menuitem", { name: "Mi perfil" }));
+
+      await expectClosed();
+      await settle();
+      expect(currentAddress()).toBe("/perfil");
+      await goBack();
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
+    });
+
+    it("should leave no extra steps when it opens and closes right away", async () => {
+      signedIn();
+      renderMenuApp(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+
+      fireEvent.click(menuButton());
+      fireEvent.click(menuButton());
+
+      await expectClosed();
+      await settle();
+      expect(currentAddress()).toBe("/vehiculos/42");
+      await goBack();
+      expect(await findHeading(myVehicles)).toBeInTheDocument();
     });
   });
 

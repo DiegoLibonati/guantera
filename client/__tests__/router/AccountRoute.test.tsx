@@ -73,7 +73,8 @@ const renderRoute = (path = "/"): RenderResult =>
         />
         <Route path="/otra" element={<ListProbe />} />
         <Route path="/vehiculos/nuevo" element={<ListProbe />} />
-        <Route path="/eliminar-cuenta" element={<ListProbe />} />
+        <Route path="/perfil" element={<ListProbe />} />
+        <Route path="/perfil/eliminar-cuenta" element={<ListProbe />} />
         <Route path="/vehiculos/42" element={<ListProbe />} />
         <Route path="/vehiculos/42/patente/corregir" element={<ListProbe />} />
       </Route>
@@ -118,13 +119,27 @@ describe("AccountRoute", () => {
     expect(screen.getByText("privada")).toBeInTheDocument();
   });
 
-  it.each(["/vehiculos/nuevo", "/eliminar-cuenta"])(
-    "should show the skeleton of Mis vehículos at %s while getMe has not answered",
-    (path) => {
+  it("should show the skeleton of Mis vehículos at /vehiculos/nuevo while getMe has not answered", () => {
+    mockedService.getMe.mockReturnValue(deferred<ApiResult<Me>>().promise);
+    const { container } = renderRoute("/vehiculos/nuevo");
+    expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
+    expect(container.querySelector(".skeleton-list--vehicle")).not.toBeNull();
+  });
+
+  it.each(["/perfil", "/perfil/eliminar-cuenta"])(
+    "should show the skeleton of Mi perfil at %s while getMe has not answered (CA11)",
+    async (path) => {
       mockedService.getMe.mockReturnValue(deferred<ApiResult<Me>>().promise);
       const { container } = renderRoute(path);
-      expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
-      expect(container.querySelector(".skeleton-list--vehicle")).not.toBeNull();
+      expect(screen.getByRole("link", { name: "Guantera" })).toBeInTheDocument();
+      const main = screen.getByRole("main");
+      expect(main).toHaveClass("screen", "profile-page");
+      expect(screen.getByRole("link", { name: "Mis vehículos" })).toHaveAttribute("href", "/");
+      expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
+      expect(main.querySelector(".profile-skeleton")).not.toBeNull();
+      expect(screen.getByRole("status")).toHaveTextContent("Cargando…");
+      expect(container.querySelector(".skeleton-list")).toBeNull();
+      expect(await axe(container)).toHaveNoViolations();
     }
   );
 
@@ -182,20 +197,22 @@ describe("AccountRoute", () => {
       expect(mockedService.getMe).toHaveBeenCalledTimes(1);
     });
 
-    it.each(["/vehiculos/42", "/vehiculos/42/patente/corregir"])(
-      "should discard it at the address of a vehicle (%s)",
-      async (path) => {
-        mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-        renderRoute(path);
-        const user = userEvent.setup();
-        await user.click(await screen.findByRole("button", { name: "ir a la raíz" }));
-        await screen.findByText("privada");
-        await user.click(screen.getByRole("button", { name: "entrar" }));
-        expect(mockedService.getMe).toHaveBeenCalledTimes(2);
-      }
-    );
+    it.each([
+      "/vehiculos/42",
+      "/vehiculos/42/patente/corregir",
+      "/perfil",
+      "/perfil/eliminar-cuenta",
+    ])("should discard it at the address of a vehicle or of Mi perfil (%s)", async (path) => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      renderRoute(path);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "ir a la raíz" }));
+      await screen.findByText("privada");
+      await user.click(screen.getByRole("button", { name: "entrar" }));
+      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+    });
 
-    it.each(["/vehiculos/nuevo", "/eliminar-cuenta"])(
+    it.each(["/vehiculos/nuevo"])(
       "should keep it at %s, which shows Mis vehículos below",
       async (path) => {
         mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));

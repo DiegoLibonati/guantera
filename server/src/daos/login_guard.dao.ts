@@ -9,7 +9,7 @@ interface LoginReservation {
   confirmed: boolean;
 }
 
-interface DeletionReservation {
+interface AccountReservation {
   attempt: number;
   passwordHash: string | null;
 }
@@ -54,11 +54,11 @@ const LoginGuardDAO = {
     };
   },
 
-  reserveForDeletion: async (
+  reserveForAccount: async (
     emailKey: Buffer,
     accountId: string,
     executor: Queryable = Db
-  ): Promise<DeletionReservation | null> => {
+  ): Promise<AccountReservation | null> => {
     const result = await executor.query<{ failed_count: number; password_hash: string | null }>(
       `WITH g AS (${RESERVE_ATTEMPT})
       SELECT g.failed_count, a.password_hash FROM g LEFT JOIN accounts a ON a.id = $2`,

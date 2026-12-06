@@ -31,7 +31,8 @@ export const renderApp = (
 ): RenderResult => renderWithProvider(<GuanteraRouter />, initialEntries, initialIndex);
 
 export const renderAppStrict = (
-  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]>
+  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]>,
+  extra?: ReactNode
 ): RenderResult =>
   render(
     <StrictMode>
@@ -40,6 +41,7 @@ export const renderAppStrict = (
           <NoticeProvider>
             <GuanteraRouter />
             <AddressProbe />
+            {extra}
           </NoticeProvider>
         </GuanteraProvider>
       </MemoryRouter>

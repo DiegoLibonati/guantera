@@ -34,3 +34,9 @@ export const SEARCH_QUERY_MAX_CHARS = 500;
 export const MIN_SEARCH_YEAR = 1900;
 export const MAX_SEARCH_YEAR = 9999;
 export const WORK_DONE_SEARCH_SQL = String.raw`lower(regexp_replace(normalize(s.work_done, NFD), '[\u0300-\u036f]', '', 'g') COLLATE "pg_c_utf8")`;
+export const EMAIL_CHANGE_KIND = "email_change";
+export const ACCOUNT_EMAIL_KEY = "accounts_email_key";
+export const EMAIL_SEND_LIMIT_SQL = `ON CONFLICT (email_key, kind) DO UPDATE SET
+    sent_at = array_append(ARRAY(SELECT x FROM unnest(e.sent_at) x WHERE x > now() - interval '60 minutes'), now())
+  WHERE NOT EXISTS (SELECT 1 FROM unnest(e.sent_at) x WHERE x > now() - interval '1 minute')
+    AND (SELECT count(*) FROM unnest(e.sent_at) x WHERE x > now() - interval '60 minutes') < 5`;
