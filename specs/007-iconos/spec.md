@@ -57,6 +57,7 @@ Preguntas hechas antes de redactar la spec, a pedido del dueño.
   → A: Sí, todos. Quedan en las reglas de negocio, los casos límite y la sección Assumptions.
 - Q: (durante `/speckit-clarify`) Hoy el título y el texto de las confirmaciones y de las pantallas de los enlaces van alineados a la izquierda. Los estados vacíos y "No se pudo cargar.", que también tienen un ícono de 32 px arriba del título, van centrados. ¿Cómo se alinean el triángulo de las confirmaciones y el ícono de las pantallas de los enlaces? → A: Centrados. En las dos confirmaciones y en las pantallas de los enlaces, el ícono, el título y el texto van centrados, como los estados vacíos y los diálogos con ícono de Material Design 3. Los botones quedan donde están (RN5 de v4). Así, las pantallas de los enlaces se ven igual que su "No se pudo cargar.", que ya está centrado. Queda en RN4 y en los escenarios 9 y 11 de la User Story 2.
 - Q: (durante `/speckit-clarify`) Al abrirse una ventana, el foco sigue yendo al primer campo (v4). Con el teclado, ¿en qué lugar del orden de Tab va la X? → A: Primero, como se ve: después del título y antes de los campos, en el orden en que se lee la ventana (WCAG 2.4.3). Desde el primer campo, Shift+Tab llega a la X, y el lector de pantalla la encuentra al principio, al lado del título. Queda en RN3 y en el escenario 10 de la User Story 3.
+- Q: (durante `/speckit-plan`) CL2 y RN3 dicen que la X hace lo mismo que "Cancelar" y que, mientras se guarda, no hace nada. Así funcionan las tres ventanas de v6. Pero en "Agregar vehículo", "Corregir patente", "Agregar service" y "Editar service", "Cancelar" y Escape cierran la ventana aunque se esté guardando, y el guardado sigue por detrás. ¿Cómo quedan esas ventanas? → A: Las siete iguales. Mientras se guarda, la X, "Cancelar" y Escape no hacen nada, como en las ventanas de v6, y "Cancelar" queda deshabilitado hasta que termina. Queda en CL2 y en la tabla de cambios.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -185,7 +186,7 @@ Usos reales:
 Los casos CL1 a CL5 son los de la descripción. Del CL6 en adelante salen de las aclaraciones y los supuestos.
 
 - **CL1** — Dos services del mismo día y el mismo kilometraje: sus botones se anuncian igual. Es aceptable, porque son dos registros iguales que el dueño distingue por "Qué se hizo".
-- **CL2** — Se toca la X de una ventana mientras se guarda: la ventana no se cierra hasta que termina de guardar, igual que con "Cancelar".
+- **CL2** — Se toca la X de una ventana mientras se guarda: la ventana no se cierra hasta que termina de guardar, igual que con "Cancelar" y con Escape. Vale para las siete ventanas (aclaración del 2026-12-07, durante `/speckit-plan`).
 - **CL3** — Una tablet con mouse: los globos aparecen al pasar el mouse.
 - **CL4** — La opción de reducir el movimiento está activada: los globos aparecen sin transición.
 - **CL5** — La letra del navegador es muy grande en el celular: los íconos crecen y el paginador sigue en una fila, porque en el celular solo muestra flechas.
@@ -220,6 +221,7 @@ Todo lo de v1 a v6 se mantiene igual, salvo lo de esta tabla.
 | RN5 y RN7 de v4: la tarjeta de service tiene abajo a la derecha "Editar" (texto) y "Eliminar" (peligro en texto). | Tiene el lápiz y el tacho (RN3). |
 | RN1 de v5 y sus aclaraciones: en el celular, "Página X de Y" va arriba, y "Anterior" y "Siguiente", debajo. Con la letra al 200 %, "Siguiente" puede pasar a otra fila. | En el celular, el paginador va en una fila, con las flechas solas y "Página X de Y" al centro. Desde 640 px, las flechas van con "Anterior" y "Siguiente" (RN6). |
 | RN8 de v4 y FR-010 de v6: las ventanas se cierran con "Cancelar", Escape y Atrás. | Las siete ventanas suman la X arriba a la derecha (FR-005). Las confirmaciones siguen sin X y suman el triángulo, con el título y el texto centrados (RN4). |
+| RN8 de v4: en "Agregar vehículo", "Corregir patente", "Agregar service" y "Editar service", "Cancelar" y Escape cierran la ventana también mientras se guarda. | Mientras se guarda, la X, "Cancelar" y Escape no hacen nada en las siete ventanas, como en las de v6, y "Cancelar" queda deshabilitado hasta que termina (CL2, aclaración del 2026-12-07). |
 | RN6 de v4: la búsqueda tiene la lupa y el filtro por año, la flecha hacia abajo. El campo "Fecha" y la línea de error no tienen ícono. | Se suman el calendario del filtro, a la izquierda; el del campo "Fecha", a la derecha; y el ícono de la línea de error (RN4). |
 | RN10 y FR-016 de v4, y los mensajes en rojo de v2 a v6: solo texto. | Los avisos llevan una tilde dentro de un círculo, y todos los mensajes en rojo, el círculo con el signo de exclamación (RN4, aclaración del 2026-12-07). |
 | RN9 y FR-007 de v4, y RN4 y RN6 de v6: los estados vacíos y de error tienen un ícono; las pantallas de los enlaces, no. | Cada estado y cada pantalla de enlace tiene el ícono de la tabla de RN4. En las pantallas de los enlaces, el ícono, el título y el texto van centrados. |
