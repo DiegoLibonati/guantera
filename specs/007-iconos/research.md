@@ -210,7 +210,7 @@ Nombre de la spec → componente de `lucide-react`:
   - **Filtro por año**: el calendario a la izquierda y la flecha de Guantera a la derecha, a `--space-3` (16 px) del borde, como hoy. El `<select>` suma a la izquierda el mismo espacio que la búsqueda. Tocar cualquiera de los dos íconos abre la lista.
   - **Campo "Fecha"**: `TextField` suma la prop `icon`, dibujada a la derecha, y el `<input>` suma a la derecha `--space-3` + el ícono + `--space-2`.
     - En la computadora, `DateField` usa `TextField` con `icon={Calendar}`. El clic en el calendario llega al `<input>`, que pone el cursor para escribir, sin calendario (aclaración del 2026-12-07).
-    - Con pantalla táctil, `DateField` dibuja el calendario en su `date-field__control`, debajo del `<input type="date">` transparente que cubre todo el campo. El toque llega al `<input>` y abre el calendario del dispositivo.
+    - Con pantalla táctil, `DateField` dibuja el calendario en su `date-field__control`, detrás del `<input type="date">` transparente que cubre todo el campo. El toque llega al `<input>` y abre el calendario del dispositivo.
   - **Con el campo angosto** (`@container (max-width: 10em)`, [005]): las distancias pasan a `--space-2`, como hoy.
 - **El ojo**: `PasswordField` cambia el `Action` de texto por un `IconButton` `text` con `Eye` o `EyeOff`, los nombres "Mostrar contraseña" u "Ocultar contraseña" y `ariaControls` al campo.
   - Va con posición absoluta arriba a la derecha del campo (`top: 0`, `right: 0`), del alto del campo.

@@ -159,7 +159,7 @@ interface FieldHintProps {
 | `Avatar`                 | `<span class="avatar avatar--{size}" aria-hidden="true">` con `Icon icon={UserRound}`: `size="control"` en `header` y `size="avatar"` en `profile`. `display: grid`, `place-items: center`, `border-radius: 50%`, fondo `--color-line` y color `--color-ink-muted`. Sale el `<svg>` propio |
 | `BackLink`               | `<Icon icon={ArrowLeft} size="control" className="action__icon" />` y el texto. Salen el `<span>` de "←" y `.back-link__text`. `.action.back-link:hover { text-decoration: underline; }` |
 | `ConfirmDialog`          | Arriba del título, `Icon icon={TriangleAlert} size="state"` en `--color-danger`. El ícono, el `<h2>` y el `<p>` van en `confirm-dialog__header`, una columna centrada con `gap: var(--space-2)`. Los botones no cambian |
-| `DateField`              | Con mouse, `TextField` con `icon={Calendar}`. Con pantalla táctil, `Icon icon={Calendar}` en `date-field__control`, a la derecha y debajo del `<input type="date">` transparente; `date-field__display` deja lugar a la derecha. La línea es `FieldHint`. Usa `useMediaQuery(COARSE_POINTER_QUERY)` |
+| `DateField`              | Con mouse, `TextField` con `icon={Calendar}`. Con pantalla táctil, `Icon icon={Calendar}` en `date-field__control`, a la derecha y detrás del `<input type="date">` transparente, que cubre todo el campo y queda encima, así el toque le llega a él (CL9); `date-field__display` deja lugar a la derecha. La línea es `FieldHint`. Usa `useMediaQuery(COARSE_POINTER_QUERY)` |
 | `Paginator`              | Ver [Paginador](#paginador)                                                                                                                                                                                                                                  |
 | `PasswordField`          | El `Action` de texto pasa a `IconButton` `text` (`id="{id}-toggle"`, `icon={visible ? EyeOff : Eye}`, `label={visible ? texts.hidePassword : texts.showPassword}`, `ariaControls={id}`), con `top: 0` y `right: 0`. El `<input>` deja a la derecha `var(--control-height)`. Con `@container (max-width: 10em)`, el ojo pasa debajo, a la derecha, como hoy. La línea es `FieldHint` |
 | `ScreenAlert`            | `AlertMessage role="alert" className="screen-alert"`                                                                                                                                                                                                        |
@@ -235,8 +235,8 @@ Ningún otro lugar lleva ícono (RN2, FR-002). En particular: ni "Guardar", "Can
 <dialog class="window" aria-labelledby="{titleId}">
   <div class="window__header">
     <h2 id="{titleId}" class="window__title">{title}</h2>
-    <IconButton id="window-close" variant="text" icon={X} label="Cerrar"
-                ariaDisabled={pending} onClick={onClose} />
+    <IconButton id="window-close" className="window__close" variant="text" icon={X}
+                label="Cerrar" ariaDisabled={pending} onClick={onClose} />
   </div>
   {children}
 </dialog>
@@ -245,7 +245,7 @@ Ningún otro lugar lleva ícono (RN2, FR-002). En particular: ni "Guardar", "Can
 - **`WindowProps`** suma `pending?: boolean`. Con `pending`, `onCancel` hace `preventDefault()` y no llama a `onClose`.
 - **`.window__header`**: `display: flex`, `align-items: flex-start`, `gap: var(--space-2)` y `margin-bottom: var(--space-4)`.
 - **`.window__title`**: `flex: 1 1 auto`, `min-width: 0` y sin `margin-bottom`. Sigue partiendo palabras como hoy.
-- **`#window-close`**: `flex: none` y `margin-block: calc((var(--font-size-heading) * 1.25 - var(--control-height)) / 2)`, centrado con el primer renglón del título.
+- **`.window__close`**: `flex: none` y `margin-block: calc((var(--font-size-heading) * 1.25 - var(--control-height)) / 2)`, centrado con el primer renglón del título. El `id` `window-close` queda para los tests; ningún `.css` usa selectores de id.
 - **Cada ventana pasa `pending`** y su "Cancelar" lleva `ariaDisabled={pending}`. Las cuatro ventanas de v4 (las de `AddVehiclePage`, `EditPlatePage` y `ServiceRecordFormPage`) suman a `close` (o a su `onClose`) el chequeo de `pendingRef.current` que ya tienen las de v6.
 - **`ConfirmDialog`** no lleva X.
 
@@ -299,7 +299,7 @@ Ningún otro lugar lleva ícono (RN2, FR-002). En particular: ni "Guardar", "Can
 - **Ventanas**: al abrirse, el foco va al primer campo, como en v4. La X es lo primero que se puede enfocar en el documento de la ventana: Shift+Tab desde el primer campo llega a ella, y con el anillo aparece el globo "Cerrar". La X, "Cancelar" y Escape devuelven el foco al botón que abrió la ventana (`returnFocusIds`), también al lápiz de la tarjeta.
 - **Confirmaciones**: el foco va a "Cancelar", como en v4. Al cerrarse vuelve al tacho o a "Eliminar vehículo", como hoy.
 - **El ojo**: el foco queda en el ojo al tocarlo. Con el teclado, el globo cambia de texto sin cerrarse.
-- **El paginador**: al cambiar de página, el foco va a la lista, como en v5. Al cruzar los 640 px con una flecha enfocada, el botón se vuelve a montar (research R6).
+- **El paginador**: al cambiar de página, el foco va a la lista, como en v5. Al cruzar los 640 px con una flecha enfocada (al girar el celular o con el zoom), el botón se vuelve a montar y el foco no queda en él. Se acepta (research R6).
 - **El globo**: nunca recibe el foco.
 
 ## Accesibilidad
