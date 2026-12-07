@@ -1,33 +1,28 @@
 <!--
 Sync Impact Report
 ==================
-Cambio de versión: 1.1.0 → 2.0.0 (MAJOR: se quita un principio)
+Cambio de versión: 2.0.0 → 2.0.1 (PATCH: aclaración de un principio, sin cambiar su alcance)
 
-Origen: el dueño pidió, el 2026-11-29, que la constitución tenga solo reglas de producto y
-que lo técnico viva en CLAUDE.md.
+Origen: la spec 008 (Guantera v8, iteración 1) pasa las direcciones de las pantallas al
+inglés. El dueño eligió, el 2026-12-07, aclarar el principio 2 para que no se lea como un
+choque con "Toda la interfaz ... en español".
 
-Principios quitados:
-- 6. Código sin comentarios ni secretos: es una convención técnica. Pasa sin cambios de
-  alcance a la sección Convenciones de CLAUDE.md (sin comentarios en código fuente, tests,
-  estilos, configuración y archivos de publicación, salvo .specify/ y .claude/; nunca
-  claves, contraseñas ni tokens en el código).
+Principios modificados:
+- 2. Español de Argentina: se suma que las direcciones de las pantallas no son textos de
+  la interfaz y van en inglés. Los textos, los mensajes, los errores y la libreta siguen
+  en español rioplatense, con voseo.
 
-Principios modificados: ninguno. Los principios 1 a 5 quedan con el mismo texto.
-
-Secciones agregadas: ninguna.
-Secciones quitadas: ninguna.
-Gobierno: una regla nueva que deja lo técnico en CLAUDE.md.
+Principios agregados o quitados: ninguno.
+Secciones agregadas o quitadas: ninguna.
 
 Dependencias revisadas:
 - .specify/templates/*: no cambian, porque leen la constitución al ejecutarse.
-- specs/001-libreta-services y specs/002-cuentas-sincronizacion (plan.md, tasks.md):
-  citan el "principio 6" porque se cerraron con la versión 1.1.0. Son registro histórico y
-  no se editan.
-- CLAUDE.md: ya tiene la regla en Convenciones.
+- specs/008-mantenimiento-tecnico/spec.md: cita la versión 2.0.1 en RN6.
+- specs/001 a 007: son registro histórico y no se editan.
+- CLAUDE.md: no cambia por esta enmienda. El plan de 008 suma la convención de las
+  direcciones en su último paso.
 
-Pendientes:
-- client/eslint.config.js y server/eslint.config.js: el mensaje de la regla no-comments
-  dice "(principio 6)". Hay que cambiarlo para que no cite un principio que ya no existe.
+Pendientes: ninguno.
 -->
 # Constitución de Guantera
 
@@ -49,6 +44,8 @@ Estas reglas no se negocian y están por encima de la spec, el plan y las tareas
 
 - Toda la interfaz, los mensajes, los errores y la libreta en PDF están en español
   rioplatense, con voseo.
+- Las direcciones de las pantallas, las que se ven en la barra del navegador, no son textos
+  de la interfaz: van en inglés.
 - Los montos están en pesos argentinos (ARS), con formato `$ 1.234,56`.
 - Los kilómetros se muestran como `45.000 km`.
 - Las fechas se muestran como `DD/MM/AAAA`.
@@ -82,4 +79,4 @@ Estas reglas no se negocian y están por encima de la spec, el plan y las tareas
 - Cambiarla es una decisión explícita: se edita este documento, se sube la versión y se
   anota el motivo.
 
-**Versión**: 2.0.0 | **Ratificada**: 2026-11-28 | **Última enmienda**: 2026-11-29
+**Versión**: 2.0.1 | **Ratificada**: 2026-11-28 | **Última enmienda**: 2026-12-07

@@ -61,7 +61,7 @@ App web para que el dueño de uno o más vehículos registre los services de cad
 - Server: `routes/` → `controllers/` → `services/` → `daos/`, más `helpers/`, `schemas/`, `plugins/` y `configs/`. Archivos en snake_case con sufijo (`account.service.ts`).
 - Server: los códigos (`code` y `fields` de la API, estados HTTP, de PostgreSQL y de Fastify) salen de `constants/codes.constant.ts` y los mensajes de `constants/messages.constant.ts`, nunca literales sueltos en `src/`. Los tests los escriben literales porque prueban el contrato.
 - Services y DAOs: objeto PascalCase con `export default`. Helper con varias funciones: un solo objeto con el nombre del archivo. `constants/` solo datos. Tipos exportados solo en `src/types/`.
-- CSS en `rem` (raíz `100%`, 16 px con la letra normal del navegador), controles de 2,75 rem o más, WCAG 2.2 AA.
+- Medidas solo en `rem` (raíz `100%`, 16 px con la letra normal del navegador), nunca `px` ni `em`: también los cortes de pantalla (`40rem` y `64rem`), los bordes, el anillo de foco, las sombras y las consultas de contenedor (desde [008]; los `em` que quedan se pasan en su iteración 1). Controles de 2,75 rem o más, WCAG 2.2 AA.
 - Tests con Jest en `__tests__/`, espejo de `src/`. Cada bug lleva un test que falla antes de la corrección.
 - Git: el dueño hace todos los commits y pushes. Nunca commitear ni pushear.
 
