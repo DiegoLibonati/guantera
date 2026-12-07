@@ -1,7 +1,9 @@
+import { Pencil, Trash2 } from "lucide-react";
+
 import type { JSX } from "react";
 import type { ServiceRecordItemProps } from "@/types/props";
 
-import Action from "@/components/Action/Action";
+import IconButton from "@/components/IconButton/IconButton";
 
 import { formatCost } from "@/helpers/formatCost";
 import { formatDate } from "@/helpers/formatDate";
@@ -12,16 +14,15 @@ import { texts } from "@/constants/texts";
 import "@/components/ServiceRecordItem/ServiceRecordItem.css";
 
 const ServiceRecordItem = ({ record, onEdit, onDelete }: ServiceRecordItemProps): JSX.Element => {
-  const describedBy = `service-record-${record.id}-date service-record-${record.id}-km`;
+  const date = formatDate(record.date);
+  const km = formatKm(record.km);
 
   return (
     <li className="service-record-item">
       <dl className="service-record-item__data">
         <div className="service-record-item__row service-record-item__row--date">
           <dt className="visually-hidden">{texts.fieldDate}</dt>
-          <dd id={`service-record-${record.id}-date`} className="service-record-item__date">
-            {formatDate(record.date)}
-          </dd>
+          <dd className="service-record-item__date">{date}</dd>
         </div>
         <div className="service-record-item__row service-record-item__row--cost">
           <dt className="visually-hidden">{texts.fieldCost}</dt>
@@ -29,9 +30,7 @@ const ServiceRecordItem = ({ record, onEdit, onDelete }: ServiceRecordItemProps)
         </div>
         <div className="service-record-item__row service-record-item__row--km">
           <dt className="visually-hidden">{texts.fieldKm}</dt>
-          <dd id={`service-record-${record.id}-km`} className="service-record-item__km">
-            {formatKm(record.km)}
-          </dd>
+          <dd className="service-record-item__km">{km}</dd>
         </div>
         <div className="service-record-item__row service-record-item__row--work-done">
           <dt className="visually-hidden">{texts.fieldWorkDone}</dt>
@@ -39,24 +38,22 @@ const ServiceRecordItem = ({ record, onEdit, onDelete }: ServiceRecordItemProps)
         </div>
       </dl>
       <div className="service-record-item__actions">
-        <Action
+        <IconButton
           id={`service-record-${record.id}-edit`}
+          icon={Pencil}
+          label={texts.editRecordLabel(date, km)}
           variant="text"
-          ariaDescribedBy={describedBy}
           onClick={onEdit}
-        >
-          {texts.edit}
-        </Action>
-        <Action
+        />
+        <IconButton
           id={`service-record-${record.id}-delete`}
+          icon={Trash2}
+          label={texts.deleteRecordLabel(date, km)}
           variant="dangerText"
-          ariaDescribedBy={describedBy}
           onClick={(event) => {
             onDelete(event.currentTarget);
           }}
-        >
-          {texts.delete}
-        </Action>
+        />
       </div>
     </li>
   );

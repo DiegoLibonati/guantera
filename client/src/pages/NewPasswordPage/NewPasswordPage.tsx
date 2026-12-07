@@ -1,4 +1,4 @@
-import { WifiOff } from "lucide-react";
+import { Link2Off, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -6,6 +6,7 @@ import type { JSX } from "react";
 import type { FieldErrorKey, RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import AuthCard from "@/components/AuthCard/AuthCard";
 import PasswordField from "@/components/PasswordField/PasswordField";
 import StateCard from "@/components/StateCard/StateCard";
@@ -97,8 +98,12 @@ const NewPasswordPage = (): JSX.Element => {
 
   if (status === "expired") {
     return (
-      <AuthCard title={texts.linkExpiredTitle} headingRef={headingRef}>
-        <p className="new-password-page__text">{texts.resetLinkExpired}</p>
+      <AuthCard
+        title={texts.linkExpiredTitle}
+        icon={Link2Off}
+        text={texts.resetLinkExpired}
+        headingRef={headingRef}
+      >
         <div className="new-password-page__actions">
           <Link to="/recuperar-contrasena" replace className="action action--primary">
             {texts.requestNewLink}
@@ -162,7 +167,7 @@ const NewPasswordPage = (): JSX.Element => {
           </Action>
         </div>
         <div role="alert" className="new-password-page__alert live-region">
-          {saveError ? texts.saveError : null}
+          {saveError ? <AlertMessage text={texts.saveError} /> : null}
         </div>
       </form>
     </AuthCard>

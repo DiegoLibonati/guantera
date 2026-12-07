@@ -2,6 +2,6 @@
   text-decoration: none;
 }
 
-.back-link:hover .back-link__text {
+.action.back-link:hover {
   text-decoration: underline;
 }

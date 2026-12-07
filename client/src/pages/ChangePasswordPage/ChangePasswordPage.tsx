@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { FieldErrorKey, PasswordChangeErrors } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import PasswordField from "@/components/PasswordField/PasswordField";
 import Window from "@/components/Window/Window";
 
@@ -107,6 +108,7 @@ const ChangePasswordPage = (): JSX.Element => {
       initialFocusRef={passwordRef}
       returnFocusIds={CHANGE_PASSWORD_OPENERS}
       onClose={close}
+      pending={pending}
     >
       <form
         noValidate
@@ -134,11 +136,7 @@ const ChangePasswordPage = (): JSX.Element => {
           error={errors.newPassword ? texts[errors.newPassword] : undefined}
           inputRef={newPasswordRef}
         />
-        {alert ? (
-          <p role="alert" className="window__alert">
-            {texts[alert]}
-          </p>
-        ) : null}
+        {alert ? <AlertMessage role="alert" className="window__alert" text={texts[alert]} /> : null}
         <div className="window__actions">
           <Action
             id="change-password-submit"

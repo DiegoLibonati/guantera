@@ -36,6 +36,16 @@ describe("VehicleCard", () => {
     expect(screen.getByText("AB 123 CD")).toHaveClass("plate", "plate--md");
   });
 
+  it("should draw only chevron-right: no icon in the plate, the count nor the last service (RN2)", () => {
+    renderComponent(
+      createMockVehicleSummary({ recordCount: 5, lastRecord: { date: "2026-03-15", km: 45000 } })
+    );
+    const icons = screen.getByRole("link").querySelectorAll("svg");
+    expect(icons).toHaveLength(1);
+    expect(icons[0]).toHaveClass("lucide-chevron-right");
+    expect(screen.getByText("AB 123 CD").querySelector("svg")).toBeNull();
+  });
+
   it("should show Sin services and no last service without services", () => {
     renderComponent(createMockVehicleSummary({ recordCount: 0, lastRecord: null }));
     expect(screen.getByRole("link")).toHaveTextContent("Sin services");
@@ -55,6 +65,14 @@ describe("VehicleCard", () => {
   it("should draw the arrow hidden from screen readers", () => {
     renderComponent(createMockVehicleSummary());
     const arrow = screen.getByRole("link").querySelector("svg");
+    expect(arrow).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("should draw the arrow with Icon at 20 px", () => {
+    renderComponent(createMockVehicleSummary());
+    const arrow = screen.getByRole("link").querySelector("svg.lucide-chevron-right");
+    expect(arrow).toHaveClass("icon", "icon--control", "vehicle-card__arrow");
+    expect(arrow).toHaveAttribute("stroke-width", "2.1");
     expect(arrow).toHaveAttribute("aria-hidden", "true");
   });
 

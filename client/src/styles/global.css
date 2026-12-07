@@ -41,7 +41,6 @@
   --footer-gap: var(--space-5);
   --card-gap: var(--space-3);
   --paginator-gap: var(--space-4);
-  --paginator-row-gap: var(--space-2);
   --action-padding-inline: calc(var(--space-3) + var(--space-1));
   --full-width-action-padding-inline: var(--space-2);
   --avatar-size-header: 2rem;
@@ -52,6 +51,12 @@
   --account-menu-offset: var(--space-1);
   --account-menu-shadow: 0 0.5rem 1.5rem rgb(17 20 24 / 12%);
   --profile-identity-gap: var(--space-3);
+  --icon-size-error: 1rem;
+  --icon-size-control: 1.25rem;
+  --icon-size-state: 2rem;
+  --icon-size-avatar: 3.5rem;
+  --tooltip-offset: var(--space-1);
+  --tooltip-max-width: 20rem;
 
   --radius-control: 0.5rem;
   --radius-card: 0.75rem;

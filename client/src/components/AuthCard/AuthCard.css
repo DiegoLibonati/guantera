@@ -41,6 +41,22 @@
   font-size: var(--font-size-auth-title);
 }
 
+.auth-card__state {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  margin-top: var(--space-2);
+  text-align: center;
+}
+
+.auth-card__state > .auth-card__title {
+  margin-top: 0;
+}
+
+.auth-card__icon {
+  color: var(--color-ink-muted);
+}
+
 .auth-card .action--primary,
 .auth-card .action--secondary {
   width: 100%;

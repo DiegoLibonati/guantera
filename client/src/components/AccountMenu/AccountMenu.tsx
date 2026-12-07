@@ -1,10 +1,12 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronUp, LogOut, UserRound } from "lucide-react";
 import { Link } from "react-router";
 
 import type { JSX } from "react";
 import type { AccountMenuProps } from "@/types/props";
 
 import Avatar from "@/components/Avatar/Avatar";
+import Icon from "@/components/Icon/Icon";
+import Tooltip from "@/components/Tooltip/Tooltip";
 
 import { useAccountMenu } from "@/hooks/useAccountMenu";
 
@@ -38,8 +40,13 @@ const AccountMenu = ({ email, onLogout }: AccountMenuProps): JSX.Element => {
         onKeyDown={handleKeyDown}
       >
         <Avatar size="header" />
-        <ChevronDown aria-hidden="true" strokeWidth={1.75} className="account-menu__arrow" />
+        <Icon
+          icon={open ? ChevronUp : ChevronDown}
+          size="control"
+          className="account-menu__arrow"
+        />
       </button>
+      <Tooltip anchorRef={buttonRef} label={texts.accountMenu} disabled={open} />
       <div ref={panelRef} className="account-menu__panel" hidden={!open} inert={!open}>
         <p id="account-menu-email" className="account-menu__email">
           {email}
@@ -60,6 +67,7 @@ const AccountMenu = ({ email, onLogout }: AccountMenuProps): JSX.Element => {
               className="account-menu__item"
               onClick={handleProfileClick}
             >
+              <Icon icon={UserRound} size="control" />
               {texts.myProfile}
             </Link>
           </li>
@@ -71,6 +79,7 @@ const AccountMenu = ({ email, onLogout }: AccountMenuProps): JSX.Element => {
               className="account-menu__item"
               onClick={handleLogoutClick}
             >
+              <Icon icon={LogOut} size="control" />
               {texts.logout}
             </button>
           </li>

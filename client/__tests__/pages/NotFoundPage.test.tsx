@@ -43,6 +43,14 @@ describe("NotFoundPage", () => {
     expect(container.querySelector("main")).toHaveClass("screen");
   });
 
+  it("should draw file-question-mark and no icon in Ir a Mis vehículos (CA21)", () => {
+    const { container } = renderPage();
+    expect(container.querySelector("svg.lucide-file-question-mark")).toHaveClass("icon--state");
+    expect(
+      screen.getByRole("link", { name: "Ir a Mis vehículos" }).querySelector("svg")
+    ).toBeNull();
+  });
+
   it("should have Ir a Mis vehículos as a primary link to /", () => {
     renderPage();
     const link = screen.getByRole("link", { name: "Ir a Mis vehículos" });

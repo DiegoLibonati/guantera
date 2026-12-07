@@ -38,8 +38,6 @@
 
 .app-header__alert {
   padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-sm);
-  color: var(--color-danger);
   background-color: var(--color-surface);
   border-bottom: 0.0625rem solid var(--color-line);
 }

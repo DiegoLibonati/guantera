@@ -15,6 +15,11 @@ import DownloadService from "@/services/downloadService";
 import LogbookPdfService from "@/services/logbookPdfService";
 import VehicleService from "@/services/vehicleService";
 
+import {
+  expectAlertMessage,
+  expectNoAnnouncedIcon,
+  expectNoIcon,
+} from "@tests/__mocks__/icon.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -121,14 +126,14 @@ const getMain = (): HTMLElement => screen.getByRole("main");
 const getItemByKm = (km: string): HTMLElement => {
   const item = within(screen.getByRole("list"))
     .getAllByRole("listitem")
-    .find((element) => element.querySelector('[id$="-km"]')?.textContent === km);
+    .find((element) => element.querySelector(".service-record-item__km")?.textContent === km);
   if (!item) throw new Error("sin item");
   return item;
 };
 
 const openDeleteRecord = async (km: string): Promise<void> => {
   const user = userEvent.setup();
-  await user.click(within(getItemByKm(km)).getByRole("button", { name: "Eliminar" }));
+  await user.click(within(getItemByKm(km)).getByRole("button", { name: /^Eliminar service del / }));
   await waitFor(() => {
     expect(probeState).toEqual({ confirm: true });
   });
@@ -178,7 +183,9 @@ const showServiceDeletedElsewhere = async (): Promise<void> => {
     return apiHttpError(404, { code: "serviceNotFound" });
   });
   const user = userEvent.setup();
-  await user.click(within(getItemByKm("45.000 km")).getByRole("button", { name: "Editar" }));
+  await user.click(
+    within(getItemByKm("45.000 km")).getByRole("button", { name: /^Editar service del / })
+  );
   await screen.findByRole("dialog", { name: "Editar service" });
   await user.click(screen.getByRole("button", { name: "Guardar" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(serviceDeletedElsewhere);
@@ -205,13 +212,13 @@ describe("VehiclePage", () => {
       ]);
     });
 
-    it("should have ← Mis vehículos as a link to / with the arrow hidden from screen readers", async () => {
+    it("should have Mis vehículos as a link to / with arrow-left hidden from screen readers (CA16)", async () => {
       await renderPage();
       const back = screen.getByRole("link", { name: "Mis vehículos" });
       expect(back).toHaveAttribute("href", "/");
       expect(back).toHaveClass("action", "action--text");
-      expect(back).toHaveTextContent("←Mis vehículos");
-      expect(within(back).getByText("←")).toHaveAttribute("aria-hidden", "true");
+      expect(back).toHaveTextContent(/^Mis vehículos$/);
+      expect(back.querySelector("svg.lucide-arrow-left")).toHaveAttribute("aria-hidden", "true");
       const controls = Array.from(
         getMain().querySelectorAll<HTMLElement>("a, button, input, select")
       );
@@ -249,14 +256,74 @@ describe("VehiclePage", () => {
       }
     });
 
+    it.each([
+      ["Agregar service", "lucide-plus"],
+      ["Descargar libreta", "lucide-file-down"],
+      ["Corregir patente", "lucide-pencil"],
+      ["Eliminar vehículo", "lucide-trash-2"],
+    ])("should draw the icon of %s before its text (CA14, CA16)", async (name, iconClass) => {
+      await renderPage();
+      const button = screen.getByRole("button", { name });
+      const icon = button.firstElementChild;
+      expect(icon?.tagName.toLowerCase()).toBe("svg");
+      expect(icon).toHaveClass("icon", "icon--control", "action__icon", iconClass);
+      expect(button).toHaveTextContent(new RegExp(`^${name}$`));
+    });
+
+    it("should keep the exact names of the buttons with an icon and announce no icon (FR-007)", async () => {
+      const { container } = await renderPage();
+      expect(document.getElementById("add-record")).toHaveAccessibleName("Agregar service");
+      expect(document.getElementById("download-logbook")).toHaveAccessibleName("Descargar libreta");
+      expect(document.getElementById("edit-plate")).toHaveAccessibleName("Corregir patente");
+      expect(document.getElementById("delete-vehicle")).toHaveAccessibleName("Eliminar vehículo");
+      expectNoAnnouncedIcon(container);
+
+      await typeSearch("correa");
+      await waitFor(() => {
+        expect(document.getElementById("clear-filters")).toHaveAccessibleName("Limpiar filtros");
+      });
+      expectNoAnnouncedIcon(container);
+
+      await typeSearch("zzzz");
+      await waitFor(() => {
+        expect(document.getElementById("no-results-clear-filters")).toHaveAccessibleName(
+          "Limpiar filtros"
+        );
+      });
+      expectNoAnnouncedIcon(container);
+    });
+
+    it("should name Agregar service of an empty vehicle exactly, announcing no icon (FR-007)", async () => {
+      const { container } = await renderPage(createMockEmptyVehicle());
+      expect(document.getElementById("empty-add-record")).toHaveAccessibleName("Agregar service");
+      expectNoAnnouncedIcon(container);
+    });
+
+    it("should not draw arrow-down in Descargar libreta", async () => {
+      await renderPage();
+      expect(
+        screen
+          .getByRole("button", { name: "Descargar libreta" })
+          .querySelector("svg.lucide-arrow-down")
+      ).toBeNull();
+    });
+
+    it("should not draw icons in the plate, the count, the last service nor the cards (RN2, CA2, CA3)", async () => {
+      await renderPage();
+      expectNoIcon(
+        screen.getByRole("heading", { level: 1, name: "AB 123 CD" }),
+        getMain().querySelector(".vehicle-page__count")!,
+        getMain().querySelector(".vehicle-page__last")!,
+        ...Array.from(getMain().querySelectorAll(".service-record-item__data"))
+      );
+    });
+
     it("should order the list from the most recent (RN6 de v1)", async () => {
       await renderPage();
       const items = within(screen.getByRole("list")).getAllByRole("listitem");
-      expect(items.map((item) => item.querySelector('[id$="-km"]')?.textContent)).toEqual([
-        "45.200 km",
-        "45.000 km",
-        "30.000 km",
-      ]);
+      expect(
+        items.map((item) => item.querySelector(".service-record-item__km")?.textContent)
+      ).toEqual(["45.200 km", "45.000 km", "30.000 km"]);
     });
 
     it("should focus the plate heading on arrival", async () => {
@@ -298,6 +365,8 @@ describe("VehiclePage", () => {
       const add = screen.getAllByRole("button", { name: "Agregar service" });
       expect(add).toHaveLength(1);
       expect(add[0]).toHaveAttribute("id", "empty-add-record");
+      expect(add[0]?.querySelector("svg.lucide-plus")).toHaveClass("action__icon");
+      expect(getMain().querySelector(".state-card svg.lucide-wrench")).toHaveClass("icon--state");
       expect(add[0]).toHaveClass("action--primary");
       expect(screen.queryByRole("button", { name: "Descargar libreta" })).not.toBeInTheDocument();
       expect(screen.queryByRole("list")).not.toBeInTheDocument();
@@ -335,7 +404,9 @@ describe("VehiclePage", () => {
     it("should open Editar service at /vehiculos/42/services/1/editar", async () => {
       await renderPage();
       const user = userEvent.setup();
-      await user.click(within(getItemByKm("45.200 km")).getByRole("button", { name: "Editar" }));
+      await user.click(
+        within(getItemByKm("45.200 km")).getByRole("button", { name: /^Editar service del / })
+      );
       expect(await screen.findByRole("dialog", { name: "Editar service" })).toBeInTheDocument();
       expect(currentPath()).toBe("/vehiculos/42/services/1/editar");
     });
@@ -411,6 +482,7 @@ describe("VehiclePage", () => {
       await user.click(screen.getByRole("button", { name: "Descargar libreta" }));
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(downloadError);
+      expectAlertMessage(alert, "vehicle-page__alert");
       expectInOrder([screen.getByRole("button", { name: "Descargar libreta" }), alert]);
       expectInOrder([alert, screen.getByRole("searchbox")]);
       expect(DownloadService.downloadFile).not.toHaveBeenCalled();
@@ -571,7 +643,9 @@ describe("VehiclePage", () => {
 
     it("should keep the record with Cancelar, stay on the screen and focus the opener", async () => {
       await renderPage();
-      const opener = within(getItemByKm("45.000 km")).getByRole("button", { name: "Eliminar" });
+      const opener = within(getItemByKm("45.000 km")).getByRole("button", {
+        name: /^Eliminar service del /,
+      });
       await openDeleteRecord("45.000 km");
       const user = userEvent.setup();
       await user.click(
@@ -746,6 +820,7 @@ describe("VehiclePage", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
       expect(screen.getByRole("alert")).toHaveTextContent(saveError);
+      expectAlertMessage(screen.getByRole("alert"), "vehicle-page__alert");
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
     });
 
@@ -799,7 +874,9 @@ describe("VehiclePage", () => {
       await renderPage();
       await showServiceDeletedElsewhere();
       const user = userEvent.setup();
-      await user.click(within(getItemByKm("45.200 km")).getByRole("button", { name: "Editar" }));
+      await user.click(
+        within(getItemByKm("45.200 km")).getByRole("button", { name: /^Editar service del / })
+      );
       await screen.findByRole("dialog", { name: "Editar service" });
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await waitFor(() => {
@@ -859,6 +936,7 @@ describe("VehiclePage", () => {
         await typeSearch(query);
         expect(visibleWorkDone()).toEqual(["Cambio de aceite y filtro"]);
         expect(screen.getByText("Mostrando 1 de 2 services")).toHaveAttribute("role", "status");
+        expectNoIcon(screen.getByText("Mostrando 1 de 2 services"));
       }
     );
 
@@ -874,6 +952,8 @@ describe("VehiclePage", () => {
       const clear = screen.getAllByRole("button", { name: "Limpiar filtros" });
       expect(clear).toHaveLength(1);
       expect(clear[0]).toHaveClass("action--secondary");
+      expect(clear[0]?.querySelector("svg.lucide-x")).toHaveClass("icon--control", "action__icon");
+      expect(getMain().querySelector(".state-card svg.lucide-search-x")).toHaveClass("icon--state");
     });
 
     it("should show everything again and focus the search with Limpiar filtros", async () => {
@@ -908,7 +988,7 @@ describe("VehiclePage", () => {
       await renderPage(searchVehicle());
       await typeSearch("aceite");
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Editar" }));
+      await user.click(screen.getByRole("button", { name: /^Editar service del / }));
       await screen.findByRole("dialog", { name: "Editar service" });
       const workDone = screen.getByLabelText("Qué se hizo");
       await user.clear(workDone);
@@ -1032,7 +1112,7 @@ describe("VehiclePage", () => {
     const visibleDates = (): string[] =>
       within(screen.getByRole("list"))
         .getAllByRole("listitem")
-        .map((item) => item.querySelector('[id$="-date"]')?.textContent ?? "");
+        .map((item) => item.querySelector(".service-record-item__date")?.textContent ?? "");
 
     it("should offer only the years with services (RN14, CA25)", async () => {
       await renderPage(yearsVehicle());
@@ -1103,7 +1183,7 @@ describe("VehiclePage", () => {
       await renderPage(yearsVehicle());
       await chooseYear("2024");
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Editar" }));
+      await user.click(screen.getByRole("button", { name: /^Editar service del / }));
       await screen.findByRole("dialog", { name: "Editar service" });
       const date = screen.getByLabelText("Fecha");
       await user.clear(date);
@@ -1200,7 +1280,9 @@ describe("VehiclePage", () => {
     it("should change after editing its date to an older one (CL6)", async () => {
       await renderPage();
       const user = userEvent.setup();
-      await user.click(within(getItemByKm("45.200 km")).getByRole("button", { name: "Editar" }));
+      await user.click(
+        within(getItemByKm("45.200 km")).getByRole("button", { name: /^Editar service del / })
+      );
       await screen.findByRole("dialog", { name: "Editar service" });
       const date = screen.getByLabelText("Fecha");
       await user.clear(date);
@@ -1262,11 +1344,11 @@ describe("VehiclePage", () => {
     const visibleIds = (): number[] =>
       within(screen.getByRole("list"))
         .getAllByRole("listitem")
-        .map((item) => Number(item.querySelector('[id$="-km"]')?.id.split("-")[2]));
+        .map((item) => Number(item.querySelector('[id$="-edit"]')?.id.split("-")[2]));
 
-    const next = (): HTMLElement => screen.getByRole("button", { name: "Siguiente" });
+    const next = (): HTMLElement => screen.getByRole("button", { name: "Página siguiente" });
 
-    const previous = (): HTMLElement => screen.getByRole("button", { name: "Anterior" });
+    const previous = (): HTMLElement => screen.getByRole("button", { name: "Página anterior" });
 
     const goNext = async (): Promise<void> => {
       const user = userEvent.setup();
@@ -1285,7 +1367,7 @@ describe("VehiclePage", () => {
       expect(visibleIds()).toEqual([37, 36, 35, 34, 33, 32, 31, 30, 29, 28]);
       expect(screen.getByText("Página 1 de 4")).toBeInTheDocument();
       expect(next()).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Anterior" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Página anterior" })).not.toBeInTheDocument();
     });
 
     it("should show Anterior without Siguiente on the last page, with its 7 services", async () => {
@@ -1296,7 +1378,7 @@ describe("VehiclePage", () => {
       expect(visibleIds()).toEqual([7, 6, 5, 4, 3, 2, 1]);
       expect(screen.getByText("Página 4 de 4")).toBeInTheDocument();
       expect(previous()).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Siguiente" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Página siguiente" })).not.toBeInTheDocument();
     });
 
     it("should go back with Anterior", async () => {
@@ -1390,7 +1472,7 @@ describe("VehiclePage", () => {
       await renderPage(withServices(10));
       expect(visibleIds()).toHaveLength(10);
       expect(screen.queryByText(/^Página/)).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Siguiente" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Página siguiente" })).not.toBeInTheDocument();
     });
 
     it("should show Página 1 de 2 with 11 services and the page 2 with 1 (CA6)", async () => {
@@ -1617,9 +1699,9 @@ describe("VehiclePage", () => {
 
     it("should ask for page 1 when searching from page 3 (CA8)", async () => {
       const user = await openSearch();
-      await user.click(screen.getByRole("button", { name: "Siguiente" }));
+      await user.click(screen.getByRole("button", { name: "Página siguiente" }));
       await pause(0);
-      await user.click(screen.getByRole("button", { name: "Siguiente" }));
+      await user.click(screen.getByRole("button", { name: "Página siguiente" }));
       await pause(0);
       expect(screen.getByText("Página 3 de 4")).toBeInTheDocument();
       await user.type(searchBox(), "aceite");
@@ -1732,12 +1814,12 @@ describe("VehiclePage", () => {
     const visibleIds = (): number[] =>
       within(screen.getByRole("list"))
         .getAllByRole("listitem")
-        .map((item) => Number(item.querySelector('[id$="-km"]')?.id.split("-")[2]));
+        .map((item) => Number(item.querySelector('[id$="-edit"]')?.id.split("-")[2]));
 
     const goToPage = async (page: number): Promise<void> => {
       const user = userEvent.setup();
       for (let current = 1; current < page; current += 1) {
-        await user.click(screen.getByRole("button", { name: "Siguiente" }));
+        await user.click(screen.getByRole("button", { name: "Página siguiente" }));
         await waitForRecords();
       }
       expect(screen.getByText(new RegExp(`^Página ${page} de`))).toBeInTheDocument();
@@ -1899,9 +1981,9 @@ describe("VehiclePage", () => {
     const visibleIds = (): number[] =>
       within(screen.getByRole("list"))
         .getAllByRole("listitem")
-        .map((item) => Number(item.querySelector('[id$="-km"]')?.id.split("-")[2]));
+        .map((item) => Number(item.querySelector('[id$="-edit"]')?.id.split("-")[2]));
 
-    const next = (): HTMLElement => screen.getByRole("button", { name: "Siguiente" });
+    const next = (): HTMLElement => screen.getByRole("button", { name: "Página siguiente" });
 
     const goNext = async (): Promise<void> => {
       const user = userEvent.setup();
@@ -1930,11 +2012,15 @@ describe("VehiclePage", () => {
       expect(
         within(getContent()).getByRole("heading", { level: 2, name: "No se pudo cargar." })
       ).toBeInTheDocument();
+      expect(getContent().querySelector("svg.lucide-wifi-off")).toHaveClass("icon--state");
+      expectNoIcon(retry, screen.getByText("Página 2 de 4"));
       expect(within(getContent()).getByText("Revisá tu conexión.")).toBeInTheDocument();
       expect(screen.queryByRole("list")).not.toBeInTheDocument();
       expect(screen.getByText("Página 2 de 4")).toBeInTheDocument();
       expect(next()).not.toHaveAttribute("aria-disabled");
-      expect(screen.getByRole("button", { name: "Anterior" })).not.toHaveAttribute("aria-disabled");
+      expect(screen.getByRole("button", { name: "Página anterior" })).not.toHaveAttribute(
+        "aria-disabled"
+      );
       expect(screen.getByText("37 services")).toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
       await user.click(retry);
@@ -2075,15 +2161,15 @@ describe("VehiclePage", () => {
     const visibleIds = (): number[] =>
       within(screen.getByRole("list"))
         .getAllByRole("listitem")
-        .map((item) => Number(item.querySelector('[id$="-km"]')?.id.split("-")[2]));
+        .map((item) => Number(item.querySelector('[id$="-edit"]')?.id.split("-")[2]));
 
-    const pageButton = (name: "Anterior" | "Siguiente"): HTMLElement =>
+    const pageButton = (name: "Página anterior" | "Página siguiente"): HTMLElement =>
       screen.getByRole("button", { name });
 
     const goToPage = async (page: number): Promise<void> => {
       const user = userEvent.setup();
       for (let current = 1; current < page; current += 1) {
-        await user.click(pageButton("Siguiente"));
+        await user.click(pageButton("Página siguiente"));
         await waitForRecords();
       }
       expect(screen.getByText(new RegExp(`^Página ${page} de`))).toBeInTheDocument();
@@ -2093,7 +2179,7 @@ describe("VehiclePage", () => {
       await renderPage(vehicleWith(37));
       await goToPage(2);
       const user = userEvent.setup();
-      await user.click(pageButton("Anterior"));
+      await user.click(pageButton("Página anterior"));
       await waitForRecords();
       expect(currentSearch()).toBe("");
     });

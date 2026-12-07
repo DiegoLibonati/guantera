@@ -29,16 +29,16 @@
   cursor: progress;
 }
 
-.action--primary:has(> .action__icon),
-.action--secondary:has(> .action__icon),
-.action--danger:has(> .action__icon) {
+.action--primary:not(.action--icon-end):has(> .action__icon),
+.action--secondary:not(.action--icon-end):has(> .action__icon),
+.action--danger:not(.action--icon-end):has(> .action__icon) {
   padding-left: min(var(--space-3), calc(var(--action-padding-inline) - var(--space-1)));
 }
 
-.action__icon {
-  flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+.action--primary.action--icon-end:has(> .action__icon),
+.action--secondary.action--icon-end:has(> .action__icon),
+.action--danger.action--icon-end:has(> .action__icon) {
+  padding-right: min(var(--space-3), calc(var(--action-padding-inline) - var(--space-1)));
 }
 
 .action--primary {

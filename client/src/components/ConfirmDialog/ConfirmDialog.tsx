@@ -1,9 +1,11 @@
+import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import type { JSX } from "react";
 import type { ConfirmDialogProps } from "@/types/props";
 
 import Action from "@/components/Action/Action";
+import Icon from "@/components/Icon/Icon";
 
 import { useConfirmHistory } from "@/hooks/useConfirmHistory";
 
@@ -60,12 +62,15 @@ const ConfirmDialog = ({
         void cancel();
       }}
     >
-      <h2 id={`${id}-title`} className="confirm-dialog__title">
-        {title}
-      </h2>
-      <p id={`${id}-text`} className="confirm-dialog__text">
-        {text}
-      </p>
+      <div className="confirm-dialog__header">
+        <Icon icon={TriangleAlert} size="state" className="confirm-dialog__icon" />
+        <h2 id={`${id}-title`} className="confirm-dialog__title">
+          {title}
+        </h2>
+        <p id={`${id}-text`} className="confirm-dialog__text">
+          {text}
+        </p>
+      </div>
       <div className="confirm-dialog__actions">
         <Action
           id={`${id}-confirm`}

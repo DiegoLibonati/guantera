@@ -17,10 +17,23 @@
   background-color: var(--color-backdrop);
 }
 
-.window__title {
+.window__header {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
   margin-bottom: var(--space-4);
+}
+
+.window__title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: var(--font-size-heading);
   font-weight: 600;
+}
+
+.window__close {
+  flex: none;
+  margin-block: calc((var(--font-size-heading) * 1.25 - var(--control-height)) / 2);
 }
 
 .window__form {
@@ -30,11 +43,6 @@
 
 .window__text {
   margin-bottom: var(--space-3);
-}
-
-.window__alert {
-  font-size: var(--font-size-sm);
-  color: var(--color-danger);
 }
 
 .window__actions {

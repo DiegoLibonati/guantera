@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -7,7 +7,8 @@ import type { ApiResult } from "@/types/api";
 
 import VehicleService from "@/services/vehicleService";
 
-import { renderApp } from "@tests/__mocks__/render.mock";
+import { expectAlertMessage, expectNoIcon } from "@tests/__mocks__/icon.mock";
+import { renderApp, renderAppStrict } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
   apiNetworkError,
@@ -54,6 +55,16 @@ describe("EditPlatePage", () => {
   });
 
   describe("with the open vehicle", () => {
+    it("should not draw icons in the title, Guardar nor Cancelar (RN2)", async () => {
+      await renderPage();
+      const dialog = screen.getByRole("dialog");
+      expectNoIcon(
+        within(dialog).getByRole("heading", { name: "Corregir patente" }),
+        within(dialog).getByRole("button", { name: "Guardar" }),
+        within(dialog).getByRole("button", { name: "Cancelar" })
+      );
+    });
+
     it("should be a window over the vehicle with the plate and the focus in Patente", async () => {
       await renderPage();
       expect(mockedService.searchRecords).toHaveBeenCalledWith(42, {
@@ -135,12 +146,75 @@ describe("EditPlatePage", () => {
           "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
         );
       });
+      expectAlertMessage(screen.getByRole("alert"), "window__alert");
       expect(screen.getByLabelText("Patente")).toHaveValue("AC 456 DE");
     });
 
     it("should have no accessibility violations", async () => {
       const { container } = await renderPage();
       expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe("the X and Cancelar while saving (CL2, CA11, R7)", () => {
+    const address = "/vehiculos/42/patente/corregir";
+
+    const getClose = (): HTMLElement =>
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" });
+    const getCancel = (): HTMLElement =>
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" });
+
+    const renderWaiting = async (
+      pending: ReturnType<typeof deferred<ApiResult<{ id: number; plate: string }>>>
+    ): Promise<void> => {
+      mockedService.updatePlate.mockReturnValue(pending.promise);
+      renderAppStrict(["/vehiculos/42", address]);
+      await screen.findByRole("dialog", { name: "Corregir patente" });
+      await typePlate("AC 456 DE");
+      const user = userEvent.setup();
+      expect(getClose()).toHaveAttribute("aria-disabled", "true");
+      expect(getCancel()).toHaveAttribute("aria-disabled", "true");
+      await user.click(getClose());
+      await user.click(getCancel());
+      fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+      expect(screen.getByRole("dialog", { name: "Corregir patente" })).toBeInTheDocument();
+      expect(screen.getByTestId("address")).toHaveTextContent(address);
+    };
+
+    it("should close with the X like Cancelar and give the focus back to Corregir patente", async () => {
+      await renderPage();
+      const user = userEvent.setup();
+      await user.click(getClose());
+      await expectClosed();
+      expect(screen.getByRole("button", { name: "Corregir patente" })).toHaveFocus();
+    });
+
+    it("should not close while saving, and close with Patente corregida. after saving", async () => {
+      const pending = deferred<ApiResult<{ id: number; plate: string }>>();
+      await renderWaiting(pending);
+      await act(async () => {
+        pending.resolve(apiOk({ id: 42, plate: "AC 456 DE" }));
+        await pending.promise;
+      });
+      await expectClosed();
+      expect(await screen.findByText("Patente corregida.")).toBeInTheDocument();
+    });
+
+    it("should stay open with saveError after a failed save, and close again with the X", async () => {
+      const pending = deferred<ApiResult<{ id: number; plate: string }>>();
+      await renderWaiting(pending);
+      await act(async () => {
+        pending.resolve(apiNetworkError());
+        await pending.promise;
+      });
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
+      );
+      expect(getClose()).not.toHaveAttribute("aria-disabled");
+      expect(getCancel()).not.toHaveAttribute("aria-disabled");
+      const user = userEvent.setup();
+      await user.click(getClose());
+      await expectClosed();
     });
   });
 

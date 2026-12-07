@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { JSX } from "react";
 import type { VehicleCardProps } from "@/types/props";
 
+import Icon from "@/components/Icon/Icon";
 import Plate from "@/components/Plate/Plate";
 
 import { formatLastRecord } from "@/helpers/formatLastRecord";
@@ -21,7 +22,7 @@ const VehicleCard = ({ vehicle }: VehicleCardProps): JSX.Element => (
           <span className="vehicle-card__last">{formatLastRecord(vehicle.lastRecord)}</span>
         ) : null}
       </span>
-      <ChevronRight aria-hidden="true" strokeWidth={1.75} className="vehicle-card__arrow" />
+      <Icon icon={ChevronRight} size="control" className="vehicle-card__arrow" />
     </Link>
   </li>
 );

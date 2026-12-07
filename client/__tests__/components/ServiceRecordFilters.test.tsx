@@ -36,16 +36,51 @@ describe("ServiceRecordFilters", () => {
     expect(search).toHaveAttribute("enterkeyhint", "search");
   });
 
-  it("should draw the magnifying glass hidden from screen readers", () => {
+  it("should draw the magnifying glass with Icon, hidden from screen readers (CA17)", () => {
     const { container } = renderComponent();
-    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    const search = container.querySelector("svg.lucide-search");
+    expect(search).toHaveClass("icon", "icon--control", "service-record-filters__icon");
+    expect(search).toHaveAttribute("aria-hidden", "true");
   });
 
   it("should draw its own arrow after the year filter, hidden from screen readers (RN6)", () => {
     renderComponent();
     const arrow = screen.getByRole("combobox", { name: "Año" }).nextElementSibling;
     expect(arrow?.tagName.toLowerCase()).toBe("svg");
+    expect(arrow).toHaveClass("icon", "icon--control", "lucide-chevron-down");
     expect(arrow).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("should draw calendar before the year filter, hidden from screen readers (CA17)", () => {
+    renderComponent();
+    const calendar = screen.getByRole("combobox", { name: "Año" }).previousElementSibling;
+    expect(calendar?.tagName.toLowerCase()).toBe("svg");
+    expect(calendar).toHaveClass(
+      "icon",
+      "icon--control",
+      "service-record-filters__year-calendar",
+      "lucide-calendar"
+    );
+    expect(calendar).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("should give the focus only to the search and the year (CL9)", async () => {
+    renderComponent();
+    const user = userEvent.setup();
+    await user.tab();
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("combobox", { name: "Año" })).toHaveFocus();
+    await user.tab();
+    expect(document.body).toHaveFocus();
+  });
+
+  it("should draw x in Limpiar filtros (CA14, CL14)", () => {
+    renderComponent({ filtering: true, shown: 1, total: 3 });
+    const clear = screen.getByRole("button", { name: "Limpiar filtros" });
+    expect(clear).toHaveAttribute("id", "clear-filters");
+    expect(clear.firstElementChild).toHaveClass("icon", "action__icon", "lucide-x");
+    expect(screen.getByText("Mostrando 1 de 3 services").querySelector("svg")).toBeNull();
   });
 
   it("should accept up to 500 characters in the search (research R3)", () => {

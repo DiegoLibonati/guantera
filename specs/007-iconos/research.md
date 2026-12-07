@@ -80,9 +80,11 @@ Nombre de la spec → componente de `lucide-react`:
 - **Nunca se anuncian** (FR-007): `aria-hidden` está en un solo lugar y no se puede olvidar.
 - **Sin valores sueltos** ([004]): los tamaños son variables de `global.css`, y los números de `ICON_SIZES` (`constants/vars.ts`) son los mismos con la letra de 16 px. Un test de `Icon` comprueba el `stroke-width` de cada tamaño.
 
+**Ajuste al implementar** (2026-12-07): en `lucide-react` 1.85, `absoluteStrokeWidth` está marcada como obsoleta, y ESLint (`@typescript-eslint/no-deprecated`) la rechaza. La que la reemplaza, `nonScalingStroke`, es `vector-effect: non-scaling-stroke`, la alternativa descartada abajo. Por eso `Icon` calcula el mismo trazo que hacía `absoluteStrokeWidth`, `ICON_STROKE_WIDTH × ICON_VIEWBOX_SIZE / ICON_SIZES[size]` (`ICON_VIEWBOX_SIZE` = 24, el `viewBox` de Lucide), y lo pasa en `strokeWidth`. El resultado es el mismo: `stroke-width` 2,625, 2,1, 1,3125 y 0,75.
+
 **Alternativas descartadas**:
 
-- `vector-effect: non-scaling-stroke`: deja el trazo en 1,75 px de pantalla aunque la letra esté al 200 %, y los íconos de 40 px se verían finos al lado del texto.
+- `vector-effect: non-scaling-stroke` (`nonScalingStroke` en `lucide-react` 1.85): deja el trazo en 1,75 px de pantalla aunque la letra esté al 200 %, y los íconos de 40 px se verían finos al lado del texto.
 - Pasar `aria-hidden`, `strokeWidth`, `absoluteStrokeWidth` y `size` en cada uso: son unos treinta lugares, y el `size` tiene que coincidir con el CSS en cada uno.
 
 ## R3. Botones con solo un ícono (RN3, FR-003, FR-004, CL1, CL15)
@@ -154,7 +156,13 @@ Nombre de la spec → componente de `lucide-react`:
 - `WIDE_SCREEN_QUERY` (`"(min-width: 40em)"`): el paginador (R6). Es el mismo corte de 640 px de RN3 de v4 que usa el CSS, también en `em`.
 - `HOVER_QUERY` (`"(any-hover: hover)"`): el globo. No necesita el hook, porque se mira en el momento del evento (R4).
 
-`__tests__/__mocks__/matchMedia.mock.ts` pasa a responder cualquier consulta, con `setMediaQuery(query, matches)` en lugar de `setCoarsePointer`.
+`__tests__/__mocks__/matchMedia.mock.ts` pasa a responder cualquier consulta, con un valor por consulta (`false` si no se fijó):
+
+- `setMediaQuery(query, matches)` reemplaza a `setCoarsePointer` y avisa solo a los oyentes de esa consulta;
+- `resetMediaQueries()` las pone todas en `false`, y `jest.setup.ts` la llama antes de cada test. Es el celular de referencia: sin mouse y angosto;
+- `countMediaQueryListeners()` reemplaza a `countPointerListeners`, para el test de `useMediaQuery`.
+
+Los tipos van en sus archivos de `client/src/types/`: `UseMediaQuery` (`boolean`) en `hooks.ts`, en lugar de `UseCoarsePointer`.
 
 **Por qué**: el paginador necesita saber el ancho en JS, porque cambia el nombre que se anuncia y el globo (R6). Un hook para cualquier consulta evita tener dos copias de la misma lógica.
 
@@ -169,6 +177,10 @@ Nombre de la spec → componente de `lucide-react`:
 - **Disposición**: `.paginator` es siempre una grilla con las áreas `previous status next`.
   - Debajo de `40em`, las columnas son `var(--control-height) minmax(0, 1fr) var(--control-height)`. La columna de la flecha que falta queda vacía, así "Página X de Y" no se mueve (RN6). Con la letra grande, el texto pasa a dos renglones y las flechas siguen en la fila (CL5).
   - Desde `40em`, `minmax(0, 1fr) auto minmax(0, 1fr)`, como en v5.
+  - **Cuando no entra** (aclaración de F1, después de implementar): `.paginator` es un contenedor (`container-type: inline-size`), y la grilla pasa a un hijo, `.paginator__bar`, porque un contenedor no puede consultarse a sí mismo. Con `@container (max-width: 12.75em)`, las áreas son `"status status" "previous next"`, con columnas `auto auto`, `justify-content: space-between` y `row-gap: var(--space-2)`. Las columnas `auto` sirven también para "Anterior" y "Siguiente", aunque desde `40em` la consulta no se cumple con la letra del navegador: con la letra al 200 %, `40em` son 1.280 px.
+  - **Por qué 12,75 em**: el `em` de la consulta es la letra del paginador, así que el corte crece con ella. En Chrome, con flechas de 2,75 rem, "Página X de Y" entra en dos renglones desde estos anchos del paginador: "Página 1 de 4", 10,38 em; "Página 1 de 1.000", 11,38; "Página 12 de 1.000", 11,75; "Página 999 de 1.000", 12,25. Con las flechas de 3 rem de la pantalla táctil, 0,5 em más, así que 12,75 em cubre hasta "Página 999 de 1.000" en el celular.
+  - **Dónde cae**: a 320 px, el paginador mide 18 em con la letra normal y 14 con la "Grande", así que sigue en una fila. Con la letra al 150 %, mide 11,33 em y "Página X de Y" va arriba; a 360 px ya mide 13 y vuelve a la fila. Con la letra al 200 %, va arriba hasta 472 px (12,75 em), en un renglón, y a 480 px vuelve a la fila, en dos.
+  - **Lo que se acepta**: "Página 1.000 de 1.000" y las que siguen, con más de 9.990 services, pueden ocupar tres renglones en la fila entre 12,75 y 13,63 em. Subir el corte a 13,75 em los cubre, pero manda arriba el texto a 360 px con la letra al 150 % y a 480 px al 200 %, donde los textos de siempre entran.
   - Salen las reglas de v5 para el celular: `flex-wrap`, `order: -1`, `flex-basis: 100%` y `:empty { display: none }`. Sale `--paginator-row-gap` de `global.css`.
 - Los `id` `paginator-previous` y `paginator-next` no cambian.
 
@@ -358,6 +370,11 @@ Nombre de la spec → componente de `lucide-react`:
   - **`placeTooltip`**: debajo, arriba, corrido a cada costado y en una pantalla angosta.
   - **`AlertMessage`** y **`FieldHint`**.
   - **`useMediaQuery`**, que reemplaza el test de `useCoarsePointer`.
+- **Lo que jsdom 26 no hace como un navegador** (comprobado al armar las tareas, con `@testing-library/user-event` 14.6):
+  - no tiene `PointerEvent` ni `showPopover` y `hidePopover`. `userEvent` (`hover`, `unhover` y `pointer` con `[TouchA]`) pone igual `pointerType` en los eventos que dispara, y `jest.setup.ts` define los dos métodos del `popover`;
+  - `:focus-visible` da cierto con cualquier foco, también con el que llega con un clic o un toque. Por eso, todo test que presiona un botón con el mouse o el dedo y después espera que no haya globo espía `Element.prototype.matches` para que `:focus-visible` dé falso, como en un navegador;
+  - cada ícono lleva la clase `lucide-{nombre}`, también los que en 1.85 son otro nombre (`lucide-trash-2`, `lucide-circle-alert`…). Los tests buscan cada ícono con el selector `svg.lucide-…`, sin depender del dibujo;
+  - las consultas de medios valen todas `false` salvo que el test las fije (R5): sin globo y con el paginador angosto.
 - **Los tests que buscan por nombre** cambian a los nombres nuevos: "Editar service del…", "Eliminar service del…", "Mostrar contraseña", "Cerrar", "Página anterior". Los de v4 a v6 siguen probando lo mismo con esos nombres.
 - **Las cuatro ventanas de v4** suman el caso "mientras se guarda, la X, Escape y Cancelar no hacen nada", escrito antes del cambio (CLAUDE.md, "cada bug lleva un test que falla antes").
 - **Disposición**, que jsdom no calcula: el recorrido en Chrome de escritorio con `<iframe>` del mismo origen ([005]):
@@ -374,3 +391,16 @@ Nombre de la spec → componente de `lucide-react`:
 
 - T121 (el subrayado de "Editar" al cerrar su ventana en el celular) no pasa, porque "Editar" deja de existir (Assumptions).
 - Los escenarios de esas verificaciones nombran botones que cambiaron, y [quickstart.md](./quickstart.md#cómo-leer-los-escenarios-de-v6-a-v2-en-v7) dice cómo leerlos.
+
+## R20. La flecha de los desplegables (aclaración del pedido del dueño, después de implementar)
+
+**Decisión**:
+
+- **Menú de la cuenta**: `AccountMenu` dibuja `ChevronUp` con el menú abierto y `ChevronDown` cerrado (`icon={open ? ChevronUp : ChevronDown}`). Sale del mismo estado que `aria-expanded`, así que cambia igual con el mouse, el teclado, Escape, un toque afuera y Atrás.
+- **Filtro por año**: el `<select>` es nativo y su lista la dibuja el dispositivo, así que React no sabe si está abierta. `ServiceRecordFilters.css` gira la flecha con `.service-record-filters__year:open + .service-record-filters__year-icon { transform: translateY(-50%) rotate(0.5turn); }`.
+  - El giro va en el mismo `transform` que centra el ícono. La propiedad `rotate` se aplica después de `translateY(-50%)` y bajaría el ícono una altura entera.
+  - Un navegador que no reconoce `:open` descarta la regla, y la flecha queda hacia abajo, como antes.
+  - Sin transición: la del menú cambia de ícono, y las dos se ven iguales.
+
+**Por qué**: es lo que pidió el dueño, y `ChevronUp` es el mismo dibujo que `ChevronDown` dado vuelta, así que los dos desplegables se ven iguales abiertos. Reemplazar el `<select>` por una lista propia cambiaría la lista del celular, que la aclaración del 2026-12-07 deja al dispositivo.
+

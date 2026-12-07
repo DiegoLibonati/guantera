@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { FieldErrorKey, RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import AuthCard from "@/components/AuthCard/AuthCard";
 import PasswordField from "@/components/PasswordField/PasswordField";
 import TextField from "@/components/TextField/TextField";
@@ -103,9 +104,11 @@ const LoginPage = (): JSX.Element => {
   return (
     <AuthCard title={texts.loginTitle} headingRef={headingRef}>
       {notice === "sessionClosed" ? (
-        <p role="alert" className="login-page__notice login-page__notice--error">
-          {texts.sessionClosed}
-        </p>
+        <AlertMessage
+          role="alert"
+          className="login-page__notice login-page__notice--error"
+          text={texts.sessionClosed}
+        />
       ) : null}
       {notice === "passwordReset" || notice === "accountDeleted" ? (
         <p role="status" className="login-page__notice">
@@ -154,7 +157,7 @@ const LoginPage = (): JSX.Element => {
           </Action>
         </div>
         <div role="alert" className="login-page__alert live-region">
-          {alert ? texts[alert] : null}
+          {alert ? <AlertMessage text={texts[alert]} /> : null}
         </div>
       </form>
       <div className="login-page__links">

@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import AuthCard from "@/components/AuthCard/AuthCard";
 
 import AccountService from "@/services/accountService";
@@ -64,7 +65,9 @@ const ConfirmEmailPage = (): JSX.Element => {
         {outcome === "resent" ? texts.confirmResent(email) : null}
       </p>
       <div role="alert" className="confirm-email-page__alert live-region">
-        {outcome === "emailRateLimited" || outcome === "saveError" ? texts[outcome] : null}
+        {outcome === "emailRateLimited" || outcome === "saveError" ? (
+          <AlertMessage text={texts[outcome]} />
+        ) : null}
       </div>
       <div className="confirm-email-page__links">
         <Link to="/iniciar-sesion">{texts.backToLogin}</Link>

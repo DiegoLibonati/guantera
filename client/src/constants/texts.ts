@@ -60,7 +60,6 @@ export const texts = {
   vehicleNoRecords: "Sin services",
   save: "Guardar",
   cancel: "Cancelar",
-  edit: "Editar",
   delete: "Eliminar",
   addRecord: "Agregar service",
   downloadLogbook: "Descargar libreta",
@@ -97,15 +96,12 @@ export const texts = {
   signIn: "Iniciar sesión",
   retry: "Reintentar",
   logout: "Cerrar sesión",
-  show: "Mostrar",
-  hide: "Ocultar",
   createAccountLink: "Crear una cuenta",
   forgotPasswordLink: "Me olvidé la contraseña",
   haveAccountLink: "Ya tengo cuenta",
   backToLogin: "Volver a iniciar sesión",
 
   tagline: "Tu libreta de services, siempre a mano.",
-  backArrow: "←",
   plateHint: "Ej.: AB 123 CD",
   workDoneHint: "Hasta 500 caracteres.",
   kmSuffix: "km",
@@ -159,6 +155,11 @@ export const texts = {
   emailChangeFailedTitle: "No se pudo cambiar el email",
   emailChangeFailedText: "Ese email ya lo usa otra cuenta.",
   continue: "Continuar",
+  showPassword: "Mostrar contraseña",
+  hidePassword: "Ocultar contraseña",
+  close: "Cerrar",
+  previousPageLabel: "Página anterior",
+  nextPageLabel: "Página siguiente",
 
   recordHeading: (n: number): string => `Service N.º ${n}`,
   recordCount: (n: number): string =>
@@ -179,6 +180,8 @@ export const texts = {
   emailChangePending: (email: string): string =>
     `Te enviamos un enlace a ${email} para confirmar el cambio.`,
   emailChangedText: (email: string): string => `Desde ahora entrás con ${email}.`,
+  editRecordLabel: (date: string, km: string): string => `Editar service del ${date} a ${km}`,
+  deleteRecordLabel: (date: string, km: string): string => `Eliminar service del ${date} a ${km}`,
   deleteVehicleRecords: (n: string): string =>
     `También se borran sus ${n} services. No se puede deshacer. Si querés una copia, descargá la libreta antes.`,
 } as const;

@@ -12,6 +12,8 @@ import { NoticeProvider } from "@/contexts/NoticeContext/NoticeProvider";
 
 import { useNoticeContext } from "@/hooks/useNoticeContext";
 
+import { expectAlertMessage } from "@tests/__mocks__/icon.mock";
+
 const notice: { current: UseNoticeContext | null } = { current: null };
 
 const Probe = (): null => {
@@ -44,6 +46,17 @@ describe("ScreenAlert", () => {
     });
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Este service fue eliminado desde otro dispositivo."
+    );
+  });
+
+  it("should be an AlertMessage with screen-alert and circle-alert of 20 px (R9)", () => {
+    renderComponent("/vehiculos/1");
+    act(() => {
+      notice.current?.showAlert("serviceDeletedElsewhere", "/vehiculos/1");
+    });
+    expectAlertMessage(screen.getByRole("alert"), "screen-alert");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /^Este service fue eliminado desde otro dispositivo\.$/
     );
   });
 

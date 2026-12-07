@@ -1,7 +1,12 @@
+import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 
 import type { JSX } from "react";
 import type { WindowProps } from "@/types/props";
+
+import IconButton from "@/components/IconButton/IconButton";
+
+import { texts } from "@/constants/texts";
 
 import "@/components/Window/Window.css";
 
@@ -18,6 +23,7 @@ const Window = ({
   initialFocusRef,
   returnFocusIds,
   onClose,
+  pending,
   children,
 }: WindowProps): JSX.Element => {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -44,12 +50,23 @@ const Window = ({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (pending !== true) onClose();
       }}
     >
-      <h2 id={titleId} className="window__title">
-        {title}
-      </h2>
+      <div className="window__header">
+        <h2 id={titleId} className="window__title">
+          {title}
+        </h2>
+        <IconButton
+          id="window-close"
+          className="window__close"
+          variant="text"
+          icon={X}
+          label={texts.close}
+          ariaDisabled={pending}
+          onClick={onClose}
+        />
+      </div>
       {children}
     </dialog>
   );

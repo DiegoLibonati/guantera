@@ -13,6 +13,7 @@ import LoginPage from "@/pages/LoginPage/LoginPage";
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
+import { expectAlertMessage, expectAlertRegion, expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -123,18 +124,39 @@ describe("LoginPage", () => {
 
   it("should show sessionClosed in an alert", async () => {
     await renderPage("sessionClosed");
-    expect(screen.getByText("Tu sesión se cerró. Iniciá sesión de nuevo.")).toHaveAttribute(
-      "role",
-      "alert"
-    );
+    expect(
+      screen.getByText("Tu sesión se cerró. Iniciá sesión de nuevo.").parentElement
+    ).toHaveAttribute("role", "alert");
+  });
+
+  it("should draw circle-alert before sessionClosed (escenario 8)", async () => {
+    await renderPage("sessionClosed");
+    const notice = screen.getByText("Tu sesión se cerró. Iniciá sesión de nuevo.").parentElement;
+    expectAlertMessage(notice, "login-page__notice", "login-page__notice--error");
   });
 
   it.each([
     ["passwordReset", "Listo. Ya podés entrar con tu contraseña nueva."],
     ["accountDeleted", "Tu cuenta fue eliminada."],
-  ] as const)("should show %s in a status", async (notice, text) => {
+  ] as const)("should show %s in a status, without an icon (CL16, RN2)", async (notice, text) => {
     await renderPage(notice);
     expect(screen.getByText(text)).toHaveAttribute("role", "status");
+    expectNoIcon(screen.getByText(text));
+  });
+
+  it("should keep the alert region empty without a message", async () => {
+    const { container } = await renderPage();
+    expect(container.querySelector(".login-page__alert")).toBeEmptyDOMElement();
+  });
+
+  it("should not draw icons in Entrar, the links nor Guantera (RN2)", async () => {
+    await renderPage();
+    expectNoIcon(
+      screen.getByRole("button", { name: "Entrar" }),
+      screen.getByRole("link", { name: "Crear una cuenta" }),
+      screen.getByRole("link", { name: "Me olvidé la contraseña" }),
+      screen.getByText("Guantera")
+    );
   });
 
   it("should show both required messages at once and focus the email", async () => {
@@ -181,6 +203,7 @@ describe("LoginPage", () => {
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(text);
     });
+    expectAlertRegion(screen.getByRole("alert"), text);
     expect(screen.getByLabelText("Contraseña")).toHaveValue("auto1234");
   });
 

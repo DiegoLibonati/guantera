@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { axe } from "jest-axe";
 import { useNavigate } from "react-router";
 
 import type { JSX } from "react";
@@ -13,7 +14,11 @@ import VehicleService from "@/services/vehicleService";
 
 import { GuanteraRouter } from "@/router/GuanteraRouter";
 
+import { HOVER_QUERY } from "@/constants/vars";
+
 import { AddressProbe } from "@tests/__mocks__/addressProbe.mock";
+import { expectNoAnnouncedIcon, expectOnlyRn3IconButtons } from "@tests/__mocks__/icon.mock";
+import { setMediaQuery } from "@tests/__mocks__/matchMedia.mock";
 import { renderApp, renderAppStrict, renderWithProvider } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -125,7 +130,7 @@ describe("GuanteraRouter", () => {
       const user = userEvent.setup();
       await user.click(await screen.findByRole("link", { name: /AB 123 CD/ }));
       await findHeading("AB 123 CD");
-      await user.click(screen.getAllByRole("button", { name: "Editar" })[0]!);
+      await user.click(screen.getAllByRole("button", { name: /^Editar service del / })[0]!);
       await user.click(await screen.findByRole("button", { name: "Guardar" }));
       expect(
         await screen.findByText("Este service fue eliminado desde otro dispositivo.")
@@ -244,14 +249,14 @@ describe("GuanteraRouter", () => {
       renderApp(["/", "/vehiculos/42"]);
       await findHeading("AB 123 CD");
       const user = userEvent.setup();
-      const edit = screen.getAllByRole("button", { name: "Editar" })[1]!;
+      const edit = screen.getAllByRole("button", { name: /^Editar service del / })[1]!;
       await user.click(edit);
       await findWindow("Editar service");
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
-      expect(screen.getAllByRole("button", { name: "Editar" })[1]).toHaveFocus();
+      expect(screen.getAllByRole("button", { name: /^Editar service del / })[1]).toHaveFocus();
     });
 
     it("should not mount the screen below again nor ask for the vehicle when a window opens and closes", async () => {
@@ -316,7 +321,7 @@ describe("GuanteraRouter", () => {
       renderApp(["/", "/vehiculos/42"]);
       await findHeading("AB 123 CD");
       const user = userEvent.setup();
-      await user.click(screen.getAllByRole("button", { name: "Editar" })[0]!);
+      await user.click(screen.getAllByRole("button", { name: /^Editar service del / })[0]!);
       await findWindow("Editar service");
       await user.click(screen.getByRole("button", { name: "Guardar" }));
       const message = "Este service fue eliminado desde otro dispositivo.";
@@ -335,7 +340,7 @@ describe("GuanteraRouter", () => {
       renderApp(["/", "/vehiculos/42"]);
       await findHeading("AB 123 CD");
       const user = userEvent.setup();
-      await user.click(screen.getAllByRole("button", { name: "Editar" })[0]!);
+      await user.click(screen.getAllByRole("button", { name: /^Editar service del / })[0]!);
       await findWindow("Editar service");
       await user.click(screen.getByRole("button", { name: "Guardar" }));
       const message = "Este service fue eliminado desde otro dispositivo.";
@@ -786,7 +791,8 @@ describe("GuanteraRouter", () => {
         await screen.findByRole("link", { name: vehicleLink("AB 123 CD", "3 services") })
       ).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: /A 123 BCD/ })).not.toBeInTheDocument();
-      if (notice) expect(screen.getByText(deletedElsewhere)).toHaveAttribute("role", "alert");
+      if (notice)
+        expect(screen.getByText(deletedElsewhere).closest("[role='alert']")).not.toBeNull();
       else expect(screen.queryByText(deletedElsewhere)).not.toBeInTheDocument();
     };
 
@@ -826,7 +832,7 @@ describe("GuanteraRouter", () => {
         "deleting a service",
         async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
           mockedService.deleteRecord.mockResolvedValue(notFound);
-          await user.click(screen.getByRole("button", { name: "Eliminar" }));
+          await user.click(screen.getByRole("button", { name: /^Eliminar service del / }));
           await user.click(
             within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" })
           );
@@ -1017,15 +1023,16 @@ describe("GuanteraRouter", () => {
     };
 
     const goToPage3 = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-      await user.click(screen.getByRole("button", { name: "Siguiente" }));
+      await user.click(screen.getByRole("button", { name: "Página siguiente" }));
       await waitForPage("Página 2 de 4");
-      await user.click(screen.getByRole("button", { name: "Siguiente" }));
+      await user.click(screen.getByRole("button", { name: "Página siguiente" }));
       await waitForPage("Página 3 de 4");
     };
 
     const firstKm = (): string | null | undefined =>
-      within(screen.getByRole("list")).getAllByRole("listitem")[0]?.querySelector('[id$="-km"]')
-        ?.textContent;
+      within(screen.getByRole("list"))
+        .getAllByRole("listitem")[0]
+        ?.querySelector(".service-record-item__km")?.textContent;
 
     it("should stay on page 3 without asking again after Corregir patente and a cancelled delete (escenario 8, RN4)", async () => {
       renderWithNavigator(["/", "/vehiculos/42"]);
@@ -1039,7 +1046,7 @@ describe("GuanteraRouter", () => {
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
-      await user.click(screen.getAllByRole("button", { name: "Eliminar" })[0]!);
+      await user.click(screen.getAllByRole("button", { name: /^Eliminar service del / })[0]!);
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" })
       );
@@ -1158,7 +1165,7 @@ describe("GuanteraRouter", () => {
       renderWithNavigator(entries);
       await waitForList("Página 1 de 2");
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Siguiente" }));
+      await user.click(screen.getByRole("button", { name: "Página siguiente" }));
       await waitForList("Página 2 de 2");
       return user;
     };
@@ -1968,7 +1975,7 @@ describe("GuanteraRouter", () => {
         });
         await openMenu(user);
 
-        await user.click(screen.getByRole("button", { name: "Siguiente" }));
+        await user.click(screen.getByRole("button", { name: "Página siguiente" }));
 
         await waitFor(() => {
           expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
@@ -2047,6 +2054,211 @@ describe("GuanteraRouter", () => {
       expect(currentAddress()).toBe("/vehiculos/42");
       await goBack();
       expect(await findHeading(myVehicles)).toBeInTheDocument();
+    });
+  });
+
+  describe("service card icon buttons", () => {
+    const pencilName = "Editar service del 15/03/2026 a 45.000 km";
+    const trashName = "Eliminar service del 15/03/2026 a 45.000 km";
+
+    const hideFocusRing = (): void => {
+      const original = Element.prototype.matches;
+      jest.spyOn(Element.prototype, "matches").mockImplementation(function matches(
+        this: Element,
+        selector: string
+      ): boolean {
+        if (selector === ":focus-visible") return false;
+        return original.call(this, selector);
+      });
+    };
+
+    beforeEach(() => {
+      signedIn();
+      setMediaQuery(HOVER_QUERY, true);
+    });
+
+    it("should open Editar service with Enter and give the focus back to the pencil with its tooltip after Escape (CL10)", async () => {
+      renderAppStrict(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      const user = userEvent.setup();
+      act(() => {
+        screen.getByRole("button", { name: pencilName }).focus();
+      });
+
+      await user.keyboard("{Enter}");
+      const dialog = await findWindow("Editar service");
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+
+      expect(screen.getByRole("button", { name: pencilName })).toHaveFocus();
+      expect(document.querySelector(".tooltip")).toHaveTextContent(pencilName);
+    });
+
+    it("should give the focus back to the pencil without its tooltip after Cancelar with the mouse (CL10)", async () => {
+      hideFocusRing();
+      renderAppStrict(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("button", { name: pencilName }));
+      await findWindow("Editar service");
+      await user.click(screen.getByRole("button", { name: "Cancelar" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+
+      expect(screen.getByRole("button", { name: pencilName })).toHaveFocus();
+      expect(document.querySelector(".tooltip")).toBeNull();
+    });
+
+    it("should open the confirmation with the trash can and give it the focus back after Cancelar (CA9)", async () => {
+      hideFocusRing();
+      renderAppStrict(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("button", { name: trashName }));
+      const dialog = await screen.findByRole("dialog", { name: "¿Eliminar este service?" });
+      await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+
+      expect(screen.getByRole("button", { name: trashName })).toHaveFocus();
+    });
+  });
+
+  describe("jest-axe with the icons (FR-007, FR-009, SC-002)", () => {
+    const saveError = "No se pudo guardar. Revisá tu conexión e intentá de nuevo.";
+
+    const vehicle37 = (): Vehicle => ({
+      id: 42,
+      plate: "AB 123 CD",
+      records: createMockRecords37(),
+    });
+
+    const expectAccessible = async (container: HTMLElement): Promise<void> => {
+      expectNoAnnouncedIcon(document.body);
+      expectOnlyRn3IconButtons(document.body);
+      expect(await axe(container)).toHaveNoViolations();
+    };
+
+    const deleteFirstRecord = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+      await user.click(screen.getAllByRole("button", { name: /^Eliminar service del / })[0]!);
+      const dialog = await screen.findByRole("dialog", { name: "¿Eliminar este service?" });
+      await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+    };
+
+    it("should pass in a vehicle with the filters, the paginator, a red message and a toast", async () => {
+      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+      serveVehicles([vehicle37()]);
+      const { container } = renderAppStrict(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      const user = userEvent.setup();
+
+      await deleteFirstRecord(user);
+      expect(await screen.findByText("Service eliminado.")).toBeInTheDocument();
+      mockedService.deleteRecord.mockResolvedValueOnce(apiNetworkError());
+      await deleteFirstRecord(user);
+
+      expect(await screen.findByText(saveError)).toBeInTheDocument();
+      expect(screen.getByText("Service eliminado.")).toBeInTheDocument();
+      expect(screen.getByRole("searchbox", { name: "Buscar en los services" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Página siguiente" })).toBeInTheDocument();
+      await expectAccessible(container);
+    });
+
+    it("should pass in a window with the X, a field error, the red message and the tooltip of the X", async () => {
+      signedIn();
+      setMediaQuery(HOVER_QUERY, true);
+      const { container } = renderAppStrict([
+        "/",
+        "/vehiculos/42",
+        "/vehiculos/42/patente/corregir",
+      ]);
+      const dialog = await findWindow("Corregir patente");
+      const user = userEvent.setup();
+      const input = within(dialog).getByLabelText("Patente");
+      const close = within(dialog).getByRole("button", { name: "Cerrar" });
+
+      await user.clear(input);
+      await user.type(input, "XX");
+      await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+      expect(await within(dialog).findByText(/^La patente no es válida/)).toBeInTheDocument();
+      act(() => {
+        close.focus();
+      });
+      expect(document.querySelector(".tooltip")).toHaveTextContent("Cerrar");
+      await expectAccessible(container);
+
+      mockedService.updatePlate.mockResolvedValueOnce(apiNetworkError());
+      await user.clear(input);
+      await user.type(input, "AC 456 DE");
+      await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+      await waitFor(() => {
+        expect(dialog.querySelector(".window__alert")).toHaveTextContent(saveError);
+      });
+      act(() => {
+        close.focus();
+      });
+      expect(document.querySelector(".tooltip")).toHaveTextContent("Cerrar");
+      await expectAccessible(container);
+    });
+
+    it.each([
+      ["¿Eliminar este service?", /^Eliminar service del /],
+      ["¿Eliminar AB 123 CD?", /^Eliminar vehículo$/],
+    ])("should pass with the confirmation %s", async (title, opener) => {
+      signedIn();
+      const { container } = renderAppStrict(["/", "/vehiculos/42"]);
+      await findHeading("AB 123 CD");
+      const user = userEvent.setup();
+
+      await user.click(screen.getAllByRole("button", { name: opener })[0]!);
+
+      expect(await screen.findByRole("dialog", { name: title })).toBeInTheDocument();
+      await expectAccessible(container);
+    });
+
+    it("should pass in Mi perfil with the account menu open", async () => {
+      signedIn();
+      mockedAccounts.getProfile.mockResolvedValue(
+        apiOk({ email: "ana@mail.com", pendingEmail: null })
+      );
+      const { container } = renderAppStrict(["/perfil"]);
+      await findHeading("Mi perfil");
+      await screen.findByRole("region", { name: "Email" });
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("button", { name: "Menú de la cuenta" }));
+
+      await waitFor(() => {
+        expect(screen.getByRole("menuitem", { name: "Mi perfil" })).toHaveFocus();
+      });
+      await expectAccessible(container);
+    });
+
+    it("should pass in Iniciá sesión with Tu sesión se cerró… and Email o contraseña incorrectos.", async () => {
+      mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
+      mockedAccounts.login.mockResolvedValue(apiHttpError(401, { code: "invalidCredentials" }));
+      const { container } = renderAppStrict(["/"]);
+      expect(
+        await screen.findByText("Tu sesión se cerró. Iniciá sesión de nuevo.")
+      ).toBeInTheDocument();
+      const user = userEvent.setup();
+
+      await user.type(screen.getByLabelText("Email"), "ana@mail.com");
+      await user.type(screen.getByLabelText("Contraseña"), "auto1234");
+      await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+      expect(await screen.findByText("Email o contraseña incorrectos.")).toBeInTheDocument();
+      expect(screen.getByText("Tu sesión se cerró. Iniciá sesión de nuevo.")).toBeInTheDocument();
+      await expectAccessible(container);
     });
   });
 

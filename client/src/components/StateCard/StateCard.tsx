@@ -1,10 +1,12 @@
 import type { JSX } from "react";
 import type { StateCardProps } from "@/types/props";
 
+import Icon from "@/components/Icon/Icon";
+
 import "@/components/StateCard/StateCard.css";
 
 const StateCard = ({
-  icon: Icon,
+  icon,
   title,
   text,
   action,
@@ -12,7 +14,7 @@ const StateCard = ({
   headingRef,
 }: StateCardProps): JSX.Element => (
   <div className="state-card">
-    <Icon aria-hidden="true" strokeWidth={1.75} className="state-card__icon" />
+    <Icon icon={icon} size="state" className="state-card__icon" />
     {headingLevel === 1 ? (
       <h1 ref={headingRef} tabIndex={-1} className="state-card__title">
         {title}

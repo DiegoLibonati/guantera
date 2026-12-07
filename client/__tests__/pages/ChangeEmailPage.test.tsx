@@ -12,6 +12,7 @@ import VehicleService from "@/services/vehicleService";
 import { GuanteraRouter } from "@/router/GuanteraRouter";
 
 import { AddressProbe } from "@tests/__mocks__/addressProbe.mock";
+import { expectAlertMessage, expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -107,6 +108,15 @@ describe("ChangeEmailPage", () => {
     const cancel = within(getWindow()).getByRole("button", { name: "Cancelar" });
     expect(cancel).toHaveAttribute("id", "change-email-cancel");
     expect(cancel).toHaveClass("action--secondary");
+  });
+
+  it("should not draw icons in the title, Enviar enlace nor Cancelar (RN2)", async () => {
+    await renderPage();
+    expectNoIcon(
+      within(getWindow()).getByRole("heading", { name: "Cambiar email" }),
+      submitButton(),
+      within(getWindow()).getByRole("button", { name: "Cancelar" })
+    );
   });
 
   describe("without sending anything", () => {
@@ -228,7 +238,7 @@ describe("ChangeEmailPage", () => {
 
       const alert = await within(getWindow()).findByRole("alert");
       expect(alert).toHaveTextContent(text);
-      expect(alert).toHaveClass("window__alert");
+      expectAlertMessage(alert, "window__alert");
       expect(await axe(container)).toHaveNoViolations();
     });
 
@@ -339,10 +349,22 @@ describe("ChangeEmailPage", () => {
       "aria-disabled",
       "true"
     );
+    const close = within(getWindow()).getByRole("button", { name: "Cerrar" });
+    expect(close).toHaveAttribute("aria-disabled", "true");
+    await user.click(close);
+    expect(getWindow()).toBeInTheDocument();
+    expect(screen.getByTestId("address")).toHaveTextContent(/^\/perfil\/email$/);
     await act(async () => {
       pending.resolve(apiNetworkError());
       await pending.promise;
     });
+  });
+
+  it("should close with the X, back to /perfil with the focus on Cambiar email (CA13)", async () => {
+    await renderPage();
+    const user = userEvent.setup();
+    await user.click(within(getWindow()).getByRole("button", { name: "Cerrar" }));
+    await expectClosedOnProfile();
   });
 
   it.each([

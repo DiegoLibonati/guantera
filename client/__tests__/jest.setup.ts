@@ -1,15 +1,23 @@
 import "@testing-library/jest-dom";
 import { toHaveNoViolations } from "jest-axe";
 
-import { installMatchMedia, setCoarsePointer } from "@tests/__mocks__/matchMedia.mock";
+import { installMatchMedia, resetMediaQueries } from "@tests/__mocks__/matchMedia.mock";
 
 expect.extend(toHaveNoViolations);
 
 installMatchMedia();
 
 beforeEach(() => {
-  setCoarsePointer(false);
+  resetMediaQueries();
 });
+
+HTMLElement.prototype.showPopover = function showPopover(this: HTMLElement): void {
+  this.setAttribute("data-popover-open", "");
+};
+
+HTMLElement.prototype.hidePopover = function hidePopover(this: HTMLElement): void {
+  this.removeAttribute("data-popover-open");
+};
 
 HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void {
   this.setAttribute("open", "");

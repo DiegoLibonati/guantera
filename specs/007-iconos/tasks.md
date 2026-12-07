@@ -71,13 +71,13 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 **Propósito**: confirmar que la rama parte de un estado sano, tomar el peso de partida y pasar a los documentos de diseño lo que decidió esta lista. v7 no suma dependencias (plan, Technical Context).
 
-- [ ] T001 Comprobar el punto de partida en la rama `007-iconos`, antes de cambiar nada:
+- [X] T001 Comprobar el punto de partida en la rama `007-iconos`, antes de cambiar nada:
   - `npm run lint`, `npm run type-check` y `npm test` en `client/` (Node 22) y en `server/` (Node 24, con Docker corriendo);
   - `npm run build` en `client/`: anotar el peso con gzip del chunk inicial (`index-*.js`) y del CSS. Es la base para comparar en T054. T062 de 006 anotó 108,96 kB y 5,3 kB, antes de T123–T125;
   - `client/package-lock.json` fija `lucide-react` 1.85.0, y `client/node_modules/lucide-react/LICENSE` existe, con la ISC de Lucide y la MIT de Feather (research R1 y R17).
 
   Si algo falla antes de empezar, se avisa al dueño y no se arregla dentro de esta lista sin que lo decida.
-- [ ] T002 [P] Pasar a los documentos de diseño lo que se comprobó y se decidió al armar esta lista (ver "Decisiones de esta lista"):
+- [X] T002 [P] Pasar a los documentos de diseño lo que se comprobó y se decidió al armar esta lista (ver "Decisiones de esta lista"):
   - [research.md](./research.md):
     - R5: el mock responde cualquier consulta, todas en `false` antes de cada test, con `setMediaQuery`, `resetMediaQueries` y `countMediaQueryListeners`;
     - R18: en jsdom, `:focus-visible` da cierto con cualquier foco y no hay `PointerEvent`; los tests usan `userEvent`, espían `matches` cuando presionan un botón y esperan que no haya globo, y buscan cada ícono por su clase `lucide-…`;
@@ -91,7 +91,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 **⚠️ CRITICAL**: ninguna historia puede empezar hasta terminar esta fase.
 
-- [ ] T003 [P] Textos ([contracts/ui.md](./contracts/ui.md#textos)):
+- [X] T003 [P] Textos ([contracts/ui.md](./contracts/ui.md#textos)):
   1. Primero `client/__tests__/constants/texts.test.ts`, que tiene que fallar:
      - `texts.editRecordLabel("15/03/2026", "45.000 km")` es "Editar service del 15/03/2026 a 45.000 km";
      - `texts.deleteRecordLabel("15/03/2026", "45.000 km")` es "Eliminar service del 15/03/2026 a 45.000 km";
@@ -99,14 +99,14 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
      - `previousPageLabel` es "Página anterior" y `nextPageLabel` "Página siguiente";
      - siguen `previousPage` ("Anterior"), `nextPage` ("Siguiente"), `accountMenu` ("Menú de la cuenta"), `backToMyVehicles` ("Mis vehículos") y `delete` ("Eliminar").
   2. Después `client/src/constants/texts.ts`, con las siete claves de "Se agregan" copiadas tal cual. `edit`, `show`, `hide` y `backArrow` siguen hasta que nadie los use (T017, T046 y T051).
-- [ ] T004 [P] Constantes, tipos compartidos y variables ([data-model.md](./data-model.md#constantes)):
+- [X] T004 [P] Constantes, tipos compartidos y variables ([data-model.md](./data-model.md#constantes)):
   - `client/src/constants/vars.ts`:
     - `ICON_STROKE_WIDTH = 1.75` e `ICON_SIZES = { error: 16, control: 20, state: 32, avatar: 56 } as const`;
     - `TOOLTIP_DELAY_MS = 500` y `TOOLTIP_VIEWPORT_MARGIN_PX = 8`;
     - `COARSE_POINTER_QUERY = "(pointer: coarse)"`, `WIDE_SCREEN_QUERY = "(min-width: 40em)"` y `HOVER_QUERY = "(any-hover: hover)"`;
   - `client/src/types/app.ts`: `IconSize` (`keyof typeof ICON_SIZES`) y `TooltipPlacement` (`top: number`, `left: number` y `side: "below" | "above"`);
   - `client/src/styles/global.css`, en `:root`, junto a las demás medidas por uso y sin cambiar en los cortes: `--icon-size-error: 1rem`, `--icon-size-control: 1.25rem`, `--icon-size-state: 2rem`, `--icon-size-avatar: 3.5rem`, `--tooltip-offset: var(--space-1)` y `--tooltip-max-width: 20rem`. `--paginator-row-gap` sigue hasta T049.
-- [ ] T005 Consultas de medios y `popover` en los tests, y `useMediaQuery` (research R4 y R5; depende de T004):
+- [X] T005 Consultas de medios y `popover` en los tests, y `useMediaQuery` (research R4 y R5; depende de T004):
   1. Primero la infraestructura de los tests:
      - `client/__tests__/__mocks__/matchMedia.mock.ts` responde cualquier consulta, con un valor por consulta (`false` si no se fijó). Suma `setMediaQuery(query, matches)`, que avisa solo a los oyentes de esa consulta, `resetMediaQueries()` y `countMediaQueryListeners()`. Salen `setCoarsePointer` y `countPointerListeners`.
      - `client/__tests__/jest.setup.ts`: `resetMediaQueries()` antes de cada test, en lugar de `setCoarsePointer(false)`. Suma `HTMLElement.prototype.showPopover` y `hidePopover`, como hoy `showModal` y `close`: ponen y sacan el atributo `data-popover-open`.
@@ -116,7 +116,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
      - cambia con `setMediaQuery` de esa consulta y no con la de otra;
      - al desmontarse quita su oyente (`countMediaQueryListeners`).
   3. Después `client/src/hooks/useMediaQuery.tsx`, con `useSyncExternalStore`, y `UseMediaQuery` en `client/src/types/hooks.ts`. `client/src/components/DateField/DateField.tsx` usa `useMediaQuery(COARSE_POINTER_QUERY)`. Se borran `client/src/hooks/useCoarsePointer.tsx` y `UseCoarsePointer`. Los tests de `DateField` y `ServiceRecordFormPage` pasan sin otros cambios.
-- [ ] T006 [P] `Icon` ([contracts/ui.md](./contracts/ui.md#icon); research R2; depende de T004):
+- [X] T006 [P] `Icon` ([contracts/ui.md](./contracts/ui.md#icon); research R2; depende de T004):
   1. Primero `client/__tests__/components/Icon.test.tsx`, que tiene que fallar:
      - con cada tamaño, un `<svg>` con `aria-hidden="true"`, `width` y `height` del tamaño nominal (16, 20, 32 y 56) y `stroke-width` `2.625`, `2.1`, `1.3125` y `0.75`;
      - las clases `icon icon--{size}`, la de `className` y la del ícono (`lucide-pencil` con `Pencil`);
@@ -125,7 +125,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
   2. Después `client/src/components/Icon/Icon.tsx` y `Icon.css`. En `client/src/types/props.ts`, `IconProps` (`icon: LucideIcon`, `size: IconSize` y `className?: string | undefined`), y también `AlertMessageProps` y `FieldHintProps` del contrato, así T011 y T012, que van en paralelo con T007, no tocan ese archivo:
      - dibuja `<Glyph aria-hidden="true" size={ICON_SIZES[size]} strokeWidth={ICON_STROKE_WIDTH} absoluteStrokeWidth className="icon icon--{size} {className}" />`;
      - `.icon { flex: none; display: block; }` y `.icon--{size}` con `width` y `height` de `var(--icon-size-{size})`.
-- [ ] T007 `Action`, `StateCard` y `VehicleCard` con `Icon` ([contracts/ui.md](./contracts/ui.md#componentes-que-cambian); research R2 y R11; depende de T006):
+- [X] T007 `Action`, `StateCard` y `VehicleCard` con `Icon` ([contracts/ui.md](./contracts/ui.md#componentes-que-cambian); research R2 y R11; depende de T006):
   1. Primero los tests, que tienen que fallar:
      - `client/__tests__/components/Action.test.tsx`:
        - el ícono es un `Icon` de 20 px (`icon--control`, `stroke-width="2.1"` y `action__icon`) antes del texto;
@@ -139,7 +139,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
      - `client/src/components/Action/Action.css`: `.action__icon` deja `width` y `height`, que da `Icon`. La regla de hoy que achica el relleno izquierdo de `primary`, `secondary` y `danger` con `:has(> .action__icon)` no se aplica con `action--icon-end`, que achica el derecho;
      - `client/src/components/StateCard/StateCard.tsx` y `StateCard.css`: `Icon size="state"` con la clase `state-card__icon`, que deja `width` y `height`;
      - `client/src/components/VehicleCard/VehicleCard.tsx` y `VehicleCard.css`: `ChevronRight` con `Icon size="control"`, sin tamaño propio.
-- [ ] T008 [P] `placeTooltip` ([contracts/ui.md](./contracts/ui.md#placetooltip-helper); research R4; depende de T004):
+- [X] T008 [P] `placeTooltip` ([contracts/ui.md](./contracts/ui.md#placetooltip-helper); research R4; depende de T004):
   1. Primero `client/__tests__/helpers/placeTooltip.test.ts`, que tiene que fallar, con una pantalla de 1.280 × 800 y `margin` 8:
      - un botón en el medio: `side: "below"`, `top` igual a `anchor.bottom` y `left` centrado con el botón;
      - un botón pegado abajo, con `anchor.bottom + height > 792`: `side: "above"` y `top` igual a `anchor.top - height` (CA13);
@@ -147,7 +147,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
      - contra el borde derecho, como el botón de la cuenta: `left` igual a `1280 - width - 8` (CL13); contra el izquierdo: `left` igual a 8;
      - un globo más ancho que una pantalla de 320: `left` igual a 8.
   2. Después `client/src/helpers/placeTooltip.ts`: una función pura con la firma del contrato, que devuelve `TooltipPlacement`.
-- [ ] T009 El globo: `useTooltip` y `Tooltip` ([contracts/ui.md](./contracts/ui.md#tooltip-y-usetooltip); research R4; data-model.md, "Globo"; depende de T005 y T008):
+- [X] T009 El globo: `useTooltip` y `Tooltip` ([contracts/ui.md](./contracts/ui.md#tooltip-y-usetooltip); research R4; data-model.md, "Globo"; depende de T005 y T008):
   1. Primero `client/__tests__/components/Tooltip.test.tsx`, que tiene que fallar. Usa un botón de prueba con su `Tooltip`, temporizadores falsos y `setMediaQuery(HOVER_QUERY, true)` salvo donde dice otra cosa:
      - **con el mouse**: a los 499 ms de `user.hover`, nada; a los 500, el globo con el texto, `popover="manual"`, `aria-hidden="true"`, `data-popover-open` y la clase `tooltip--below` o `tooltip--above`;
      - el mouse sale antes de los 500 ms: no aparece;
@@ -168,7 +168,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
        - en `useLayoutEffect`: `showPopover()`, el tamaño con `getBoundingClientRect`, `placeTooltip` con `document.documentElement.clientWidth` y `clientHeight` y `TOOLTIP_VIEWPORT_MARGIN_PX`, y `top` y `left` con `element.style`;
        - mientras está abierto, `resize` y `scroll` (en captura y pasivo) lo vuelven a ubicar;
        - el CSS del contrato para `.tooltip`, `.tooltip--below`, `.tooltip--above` y `.tooltip__bubble`, sin el borde ni la transición, que suma T052.
-- [ ] T010 `IconButton` ([contracts/ui.md](./contracts/ui.md#iconbutton); research R3; depende de T006 y T009):
+- [X] T010 `IconButton` ([contracts/ui.md](./contracts/ui.md#iconbutton); research R3; depende de T006 y T009):
   1. Primero `client/__tests__/components/IconButton.test.tsx`, que tiene que fallar:
      - un `<button type="button">` con su `id`, `aria-label` igual a `label`, sin texto visible, las clases `action action--{variant} icon-button` más `className` y un `Icon` de 20 px;
      - las tres variantes: `text`, `dangerText` y `secondary`;
@@ -180,7 +180,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
      - el marcado del contrato, con una ref propia para el `Tooltip`;
      - `.icon-button`: `width` y `min-width` de `var(--control-height)`, `padding: 0`, `text-decoration: none` en todos los estados y `background-clip: padding-box`;
      - `.icon-button.action--text` y `.icon-button.action--dangerText`: `background-color: var(--color-secondary-hover)` con `:hover` y `:active`. El color fuerte ya lo da `Action.css`.
-- [ ] T011 [P] `AlertMessage` ([contracts/ui.md](./contracts/ui.md#alertmessage); research R9; depende de T006):
+- [X] T011 [P] `AlertMessage` ([contracts/ui.md](./contracts/ui.md#alertmessage); research R9; depende de T006):
   1. Primero `client/__tests__/components/AlertMessage.test.tsx`, que tiene que fallar:
      - un `<p>` con `alert-message` y la clase de `className`;
      - adentro, `svg.lucide-circle-alert` de 20 px (`icon--control`) con `aria-hidden`, y el texto en un `<span>`;
@@ -190,7 +190,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
   2. Después `client/src/components/AlertMessage/AlertMessage.tsx` y `AlertMessage.css`, con `AlertMessageProps` de T006:
      - `.alert-message`: `display: flex`, `gap: var(--space-2)`, `font-size: var(--font-size-sm)` y `color: var(--color-danger)`;
      - su `.icon`: `margin-block: calc((1lh - var(--icon-size-control)) / 2)`.
-- [ ] T012 [P] `FieldHint` ([contracts/ui.md](./contracts/ui.md#fieldhint); research R9; depende de T006):
+- [X] T012 [P] `FieldHint` ([contracts/ui.md](./contracts/ui.md#fieldhint); research R9; depende de T006):
   1. Primero `client/__tests__/components/FieldHint.test.tsx`, que tiene que fallar:
      - un `<p>` con su `id`, la clase `field-hint` y el texto;
      - con `error`: la clase `field-hint--error` y `svg.lucide-circle-alert` de 16 px (`icon--error`, `stroke-width="2.625"`) antes del texto;
@@ -202,7 +202,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
      - las reglas de los `__hint` de hoy: `min-height: 1.25rem`, `margin-top: var(--space-1)`, `--font-size-sm`, `line-height: 1.25rem`, `--color-ink-muted` y `:empty { display: none }`;
      - `.field-hint--error`: `display: flex`, `gap: var(--space-2)` y `color: var(--color-danger)`;
      - su `.icon`: `margin-block: calc((1lh - var(--icon-size-error)) / 2)`.
-- [ ] T013 [P] Licencia de los íconos (research R17):
+- [X] T013 [P] Licencia de los íconos (research R17):
   - `client/src/assets/icons/LICENSE-Lucide.txt`: una copia sin cambios de `client/node_modules/lucide-react/LICENSE`;
   - `README.md`, sección "Licencia": un párrafo con las licencias de terceros. Son Inter y Barlow Semi Condensed (OFL, en `client/src/assets/fonts/`) y Lucide (ISC, con la MIT de Feather, en `client/src/assets/icons/`).
 
@@ -220,7 +220,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 > Se escriben primero y tienen que fallar antes de implementar.
 
-- [ ] T014 [P] [US1] Tests de `client/__tests__/components/ServiceRecordItem.test.tsx` ([contracts/ui.md](./contracts/ui.md#tarjeta-de-service)), con un service del 15/03/2026 a 45.000 km:
+- [X] T014 [P] [US1] Tests de `client/__tests__/components/ServiceRecordItem.test.tsx` ([contracts/ui.md](./contracts/ui.md#tarjeta-de-service)), con un service del 15/03/2026 a 45.000 km:
   - dos botones con los nombres exactos "Editar service del 15/03/2026 a 45.000 km" y "Eliminar service del 15/03/2026 a 45.000 km", con los `id` `service-record-{id}-edit` y `service-record-{id}-delete` (CA6, CA8);
   - las clases `action--text icon-button` y `action--dangerText icon-button`, con `svg.lucide-pencil` y `svg.lucide-trash-2`;
   - ningún texto visible "Editar" ni "Eliminar"; ningún `aria-describedby`; la fecha y el kilometraje sin `id` (R12);
@@ -228,7 +228,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
   - el clic en el lápiz llama a `onEdit`, y el del tacho, a `onDelete` con el botón;
   - con `any-hover`, el mouse 500 ms sobre el lápiz muestra un globo con el mismo texto que el nombre (CA7);
   - jest-axe.
-- [ ] T015 [P] [US1] Tests de la tarjeta en la pantalla del vehículo:
+- [X] T015 [P] [US1] Tests de la tarjeta en la pantalla del vehículo:
   - `client/__tests__/pages/VehiclePage.test.tsx` y `client/__tests__/router/GuanteraRouter.test.tsx`: los tests de v4 a v6 que buscan "Editar" o "Eliminar" de una tarjeta pasan a los nombres nuevos y siguen probando lo mismo (R18);
   - en `client/__tests__/router/GuanteraRouter.test.tsx`, `describe` "service card icon buttons", con `renderAppStrict` y `setMediaQuery(HOVER_QUERY, true)`:
     - Enter sobre el lápiz abre "Editar service"; Escape la cierra, el foco vuelve al lápiz y aparece su globo (CL10);
@@ -237,14 +237,14 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 ### Implementación de User Story 1
 
-- [ ] T016 [US1] La tarjeta de service ([contracts/ui.md](./contracts/ui.md#tarjeta-de-service); research R12; depende de T003, T010 y T014):
+- [X] T016 [US1] La tarjeta de service ([contracts/ui.md](./contracts/ui.md#tarjeta-de-service); research R12; depende de T003, T010 y T014):
   - `client/src/components/ServiceRecordItem/ServiceRecordItem.tsx`:
     - `IconButton` `text` con `Pencil` y `label={texts.editRecordLabel(formatDate(record.date), formatKm(record.km))}`;
     - `IconButton` `dangerText` con `Trash2` y `texts.deleteRecordLabel(…)`;
     - los mismos `id`, `onEdit` y `onDelete(event.currentTarget)`;
     - sin `describedBy` ni los `id` de la fecha y el kilometraje;
   - `client/src/components/ServiceRecordItem/ServiceRecordItem.css`: `service-record-item__actions` con `gap: var(--space-2)`, y salen las reglas de subrayado de "Editar".
-- [ ] T017 [US1] Sacar `texts.edit` de `client/src/constants/texts.ts` y su fila de `client/__tests__/constants/texts.test.ts`. Antes, `grep -rn "texts\.edit\b" client/src client/__tests__` no encuentra nada. `delete` sigue (depende de T016).
+- [X] T017 [US1] Sacar `texts.edit` de `client/src/constants/texts.ts` y su fila de `client/__tests__/constants/texts.test.ts`. Antes, `grep -rn "texts\.edit\b" client/src client/__tests__` no encuentra nada. `delete` sigue (depende de T016).
 
 **Checkpoint**: la tarjeta de service tiene el lápiz y el tacho; T014 y T015 en verde; con el mouse, los globos aparecen en el navegador.
 
@@ -260,16 +260,16 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 > Se escriben primero y tienen que fallar antes de implementar. Cada uno comprueba también que no hay `svg` en los lugares de RN2 de su pantalla.
 
-- [ ] T018 [P] [US2] Tests del menú en `client/__tests__/components/AccountMenu.test.tsx` (CA15):
+- [X] T018 [P] [US2] Tests del menú en `client/__tests__/components/AccountMenu.test.tsx` (CA15):
   - con el menú abierto, "Mi perfil" tiene `svg.lucide-user-round` y "Cerrar sesión" `svg.lucide-log-out`, los dos de 20 px, con `aria-hidden` y antes del texto;
   - sus nombres siguen siendo exactamente "Mi perfil" y "Cerrar sesión";
   - el email (`#account-menu-email`) no tiene `svg`;
   - la flecha del botón es un `Icon` de 20 px (`icon--control`, `stroke-width="2.1"`).
-- [ ] T019 [P] [US2] Tests de `client/__tests__/components/BackLink.test.tsx` (CA16; research R11):
+- [X] T019 [P] [US2] Tests de `client/__tests__/components/BackLink.test.tsx` (CA16; research R11):
   - el enlace a `#/` tiene `svg.lucide-arrow-left` con `action__icon` y `aria-hidden`, antes del texto;
   - su nombre es exactamente "Mis vehículos", y su texto no tiene "←";
   - no hay `.back-link__text`.
-- [ ] T020 [P] [US2] Tests de "Mis vehículos" y de la pantalla del vehículo, en `client/__tests__/pages/MyVehiclesPage.test.tsx`, `client/__tests__/components/VehicleCard.test.tsx`, `client/__tests__/pages/VehiclePage.test.tsx` y `client/__tests__/components/ServiceRecordFilters.test.tsx`:
+- [X] T020 [P] [US2] Tests de "Mis vehículos" y de la pantalla del vehículo, en `client/__tests__/pages/MyVehiclesPage.test.tsx`, `client/__tests__/components/VehicleCard.test.tsx`, `client/__tests__/pages/VehiclePage.test.tsx` y `client/__tests__/components/ServiceRecordFilters.test.tsx`:
   - **"Mis vehículos"** (CA14, CA21, CL14):
     - "Agregar vehículo" con `svg.lucide-plus` antes del texto, con la lista y en "Sin vehículos";
     - "Sin vehículos" con `lucide-car` y "No se pudo cargar." con `lucide-wifi-off`, los dos con `icon--state`;
@@ -288,11 +288,11 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - en el filtro, solo el campo de búsqueda y el `<select>` reciben el foco;
     - `#clear-filters` con `svg.lucide-x`;
   - **RN2** (CA2, CA3): ningún `svg` en el `<h1>` con la patente, la cantidad de services, "Último: …", "Mostrando X de Y services", "Página X de Y", los datos de las tarjetas ni "Reintentar" de "No se pudo cargar.".
-- [ ] T021 [P] [US2] Tests de `client/__tests__/pages/ProfilePage.test.tsx` (CA16):
+- [X] T021 [P] [US2] Tests de `client/__tests__/pages/ProfilePage.test.tsx` (CA16):
   - `#change-email` y `#change-password` con `svg.lucide-pencil`, y `#delete-account` con `svg.lucide-trash-2`, como `action__icon` antes del texto;
   - sus nombres no cambian;
   - ningún `svg` en el `<h1>`, los `<h2>` de las tarjetas, el email ni el aviso del cambio pendiente (RN2).
-- [ ] T022 [P] [US2] Tests de los campos (CA17, CA18; research R8 y R9):
+- [X] T022 [P] [US2] Tests de los campos (CA17, CA18; research R8 y R9):
   - `client/__tests__/components/TextField.test.tsx`:
     - con `icon={Calendar}`, el `svg` va después del `<input>`, con `text-field__icon` y `aria-hidden`, y no recibe el foco; sin `icon`, ningún `svg`;
     - la línea de abajo es un `FieldHint`: con error, `svg.lucide-circle-alert` de 16 px antes del mensaje; con la pista, ninguno;
@@ -303,28 +303,28 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - en los dos casos, la línea es un `FieldHint`;
   - `client/__tests__/components/PasswordField.test.tsx`: la línea es un `FieldHint`, con el ícono solo en el error. El ojo va en T040;
   - `client/__tests__/components/WorkDoneField.test.tsx`: la línea es un `FieldHint` con `aria-live="polite"`; el error lleva el ícono; la pista, "Máximo 500 caracteres." y "Máximo 20 renglones." no (RN2).
-- [ ] T023 [P] [US2] Tests de `client/__tests__/components/ScreenAlert.test.tsx` y `client/__tests__/components/AppHeader.test.tsx`:
+- [X] T023 [P] [US2] Tests de `client/__tests__/components/ScreenAlert.test.tsx` y `client/__tests__/components/AppHeader.test.tsx`:
   - `ScreenAlert`: un `AlertMessage` con `role="alert"`, la clase `screen-alert` y `svg.lucide-circle-alert` de 20 px;
   - `AppHeader`: el mensaje de "Cerrar sesión" sin conexión (CL27 de v6) con el mismo ícono, `role="alert"` y la clase `app-header__alert`.
-- [ ] T024 [P] [US2] Tests de las seis pantallas con ventana: `client/__tests__/pages/AddVehiclePage.test.tsx`, `EditPlatePage.test.tsx`, `ServiceRecordFormPage.test.tsx`, `DeleteAccountPage.test.tsx`, `ChangeEmailPage.test.tsx` y `ChangePasswordPage.test.tsx`:
+- [X] T024 [P] [US2] Tests de las seis pantallas con ventana: `client/__tests__/pages/AddVehiclePage.test.tsx`, `EditPlatePage.test.tsx`, `ServiceRecordFormPage.test.tsx`, `DeleteAccountPage.test.tsx`, `ChangeEmailPage.test.tsx` y `ChangePasswordPage.test.tsx`:
   - el `window__alert` ("No se pudo guardar. Revisá tu conexión e intentá de nuevo.", "Demasiados intentos…") con `svg.lucide-circle-alert` antes del texto, `role="alert"` y su clase (escenario 8);
   - el error de un campo con el ícono de 16 px: en "Agregar service", "Kilometraje" vacío al tocar "Guardar" (escenario 6, CA18);
   - en "Editar service", "No encontramos lo que buscás." con `svg.lucide-file-question-mark`;
   - RN2: ningún `svg` en "Guardar", "Enviar enlace", "Cancelar", el botón rojo de "Eliminar tu cuenta", sus textos de espera ni los títulos.
-- [ ] T025 [P] [US2] Tests de las pantallas sin sesión: `client/__tests__/pages/LoginPage.test.tsx`, `SignupPage.test.tsx`, `RecoverPasswordPage.test.tsx`, `NewPasswordPage.test.tsx` y `ConfirmEmailPage.test.tsx`:
+- [X] T025 [P] [US2] Tests de las pantallas sin sesión: `client/__tests__/pages/LoginPage.test.tsx`, `SignupPage.test.tsx`, `RecoverPasswordPage.test.tsx`, `NewPasswordPage.test.tsx` y `ConfirmEmailPage.test.tsx`:
   - en "Iniciá sesión":
     - "Tu sesión se cerró. Iniciá sesión de nuevo." con `svg.lucide-circle-alert` (escenario 8);
     - "Tu cuenta fue eliminada." y "Listo. Ya podés entrar con tu contraseña nueva." sin ícono (CL16, RN2);
     - "Email o contraseña incorrectos." y "Demasiados intentos. Probá de nuevo en 15 minutos." con el ícono, dentro de la región `role="alert"`, que queda vacía cuando no hay mensaje;
   - los mensajes en rojo de las otras cuatro pantallas, con el ícono y dentro de su región;
   - RN2: ningún `svg` en "Entrar", "Crear cuenta", "Enviar enlace", "Guardar contraseña", "Reenviar el enlace", "Iniciar sesión", "Crear una cuenta", "Me olvidé la contraseña" ni en "Guantera".
-- [ ] T026 [P] [US2] Tests de `client/__tests__/components/Toast.test.tsx` (CA19): `svg.lucide-circle-check` de 20 px, con `aria-hidden`, antes de "Service guardado.", y el texto que se anuncia es solo el mensaje.
-- [ ] T027 [P] [US2] Tests de `client/__tests__/components/ConfirmDialog.test.tsx` (CA20; ver "Decisiones de esta lista"):
+- [X] T026 [P] [US2] Tests de `client/__tests__/components/Toast.test.tsx` (CA19): `svg.lucide-circle-check` de 20 px, con `aria-hidden`, antes de "Service guardado.", y el texto que se anuncia es solo el mensaje.
+- [X] T027 [P] [US2] Tests de `client/__tests__/components/ConfirmDialog.test.tsx` (CA20; ver "Decisiones de esta lista"):
   - `svg.lucide-triangle-alert` con `icon--state`, arriba del `<h2>`, dentro de `confirm-dialog__header`, junto con el `<p>`;
   - ningún botón "Cerrar" ni `#window-close`;
   - "Cancelar" y el botón rojo, sin `svg` (RN2);
   - jest-axe.
-- [ ] T028 [US2] Tests de `AuthCard` y de las pantallas de los enlaces (CA21; research R10):
+- [X] T028 [US2] Tests de `AuthCard` y de las pantallas de los enlaces (CA21; research R10):
   - `client/__tests__/components/AuthCard.test.tsx`:
     - con `icon` y `text`: `auth-card__state` con un `svg` de `icon--state` con `aria-hidden`, el `<h1>` y un `<p>` con el texto;
     - sin `icon`, como hoy;
@@ -336,7 +336,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - jest-axe en cada estado.
 
   Va después de T025, porque los dos tocan `NewPasswordPage.test.tsx`.
-- [ ] T029 [P] [US2] Tests de `client/__tests__/components/Avatar.test.tsx` y `client/__tests__/pages/NotFoundPage.test.tsx`:
+- [X] T029 [P] [US2] Tests de `client/__tests__/components/Avatar.test.tsx` y `client/__tests__/pages/NotFoundPage.test.tsx`:
   - `Avatar` (CA22):
     - `<span class="avatar avatar--{size}" aria-hidden="true">` con `svg.lucide-user-round`, de `icon--control` en `header` y de `icon--avatar` (`stroke-width="0.75"`) en `profile`;
     - sin `clipPath` ni `id`;
@@ -345,15 +345,15 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 ### Implementación de User Story 2
 
-- [ ] T030 [P] [US2] Menú de la cuenta (research R11 y R13; depende de T006 y T018):
+- [X] T030 [P] [US2] Menú de la cuenta (research R11 y R13; depende de T006 y T018):
   - `client/src/components/AccountMenu/AccountMenu.tsx`: `<Icon icon={UserRound} size="control" />` antes de "Mi perfil" y `<Icon icon={LogOut} size="control" />` antes de "Cerrar sesión". La flecha del botón pasa a `<Icon icon={ChevronDown} size="control" />`;
   - `client/src/components/AccountMenu/AccountMenu.css`: `account-menu__item` suma `gap: var(--space-2)`, y sale el tamaño propio de la flecha.
-- [ ] T031 [P] [US2] `BackLink` (research R11; depende de T006 y T019):
+- [X] T031 [P] [US2] `BackLink` (research R11; depende de T006 y T019):
   - `client/src/components/BackLink/BackLink.tsx`: `<Icon icon={ArrowLeft} size="control" className="action__icon" />` y `texts.backToMyVehicles`. Salen el `<span>` con `texts.backArrow` y `.back-link__text`;
   - `client/src/components/BackLink/BackLink.css`: `.action.back-link:hover { text-decoration: underline; }`.
 
   `texts.backArrow` sigue en `texts.ts` hasta T051.
-- [ ] T032 [US2] Botones y filtros de la pantalla del vehículo (research R8 y R11; depende de T007 y T020):
+- [X] T032 [US2] Botones y filtros de la pantalla del vehículo (research R8 y R11; depende de T007 y T020):
   - `client/src/pages/VehiclePage/VehiclePage.tsx`:
     - `icon={FileDown}` en lugar de `ArrowDown`;
     - `icon={Pencil}` en "Corregir patente" e `icon={Trash2}` en "Eliminar vehículo";
@@ -364,8 +364,8 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - el `<select>` suma a la izquierda `--space-3` + `--icon-size-control` + `--space-2`;
     - con `@container (max-width: 10em)`, las distancias pasan a `--space-2`;
     - "Limpiar filtros" con `icon={X}`.
-- [ ] T033 [P] [US2] Botones de "Mi perfil" (research R11; depende de T006 y T021): en `client/src/pages/ProfilePage/ProfilePage.tsx`, `<Icon icon={Pencil} size="control" className="action__icon" />` antes del texto de `#change-email` y `#change-password`, y `Trash2` en `#delete-account`.
-- [ ] T034 [P] [US2] Íconos y línea de los campos (research R8 y R9; depende de T012 y T022):
+- [X] T033 [P] [US2] Botones de "Mi perfil" (research R11; depende de T006 y T021): en `client/src/pages/ProfilePage/ProfilePage.tsx`, `<Icon icon={Pencil} size="control" className="action__icon" />` antes del texto de `#change-email` y `#change-password`, y `Trash2` en `#delete-account`.
+- [X] T034 [P] [US2] Íconos y línea de los campos (research R8 y R9; depende de T012 y T022):
   - `client/src/components/TextField/TextField.tsx` y `TextField.css`, y `TextFieldProps.icon?: LucideIcon` en `client/src/types/props.ts`:
     - `icon` dibujado a la derecha con `Icon size="control"` y la clase `text-field__icon`, en `--color-ink`, con `pointer-events: none` y a `--space-3` del borde (`--space-2` con el campo angosto);
     - el `<input>` suma a la derecha `--space-3` + `--icon-size-control` + `--space-2`;
@@ -376,7 +376,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - `WorkDoneField` lo usa con `live` y con `error` solo si hay error;
     - el `id` de la línea y `aria-describedby` no cambian;
   - salen las reglas `__hint` de `TextField.css`, `PasswordField.css`, `DateField.css` y `WorkDoneField.css`, que pasaron a `FieldHint.css` (T012). Quedan las reglas `@container` de cada campo.
-- [ ] T035 [US2] `AlertMessage` en los dieciséis mensajes en rojo (research R9; depende de T011, T020 y T023–T025):
+- [X] T035 [US2] `AlertMessage` en los dieciséis mensajes en rojo (research R9; depende de T011, T020 y T023–T025):
   - `client/src/components/ScreenAlert/ScreenAlert.tsx`: `AlertMessage role="alert" className="screen-alert"`;
   - `client/src/components/AppHeader/AppHeader.tsx`: `AlertMessage role="alert" className="app-header__alert"`;
   - los `window__alert` de `AddVehiclePage.tsx`, `EditPlatePage.tsx`, `ServiceRecordFormPage.tsx`, `DeleteAccountPage.tsx`, `ChangeEmailPage.tsx` y `ChangePasswordPage.tsx` (en `client/src/pages/`), con `role="alert"` y su clase;
@@ -385,14 +385,14 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
   - dentro de las regiones `role="alert"` de `LoginPage`, `SignupPage`, `RecoverPasswordPage`, `NewPasswordPage` y `ConfirmEmailPage`, un `AlertMessage` sin `role` y solo si hay mensaje, así la región queda vacía (`.live-region:empty`);
   - en el `.css` de cada lugar (`Window.css`, `VehiclePage.css`, `ScreenAlert.css`, `AppHeader.css` y los de las pantallas), queda solo la posición; el color y el tamaño de la letra los da `AlertMessage.css`;
   - los mensajes que no son rojos no cambian (RN2, CL16).
-- [ ] T036 [P] [US2] Aviso (research R10; depende de T006 y T026): `client/src/components/Toast/Toast.tsx` y `Toast.css`:
+- [X] T036 [P] [US2] Aviso (research R10; depende de T006 y T026): `client/src/components/Toast/Toast.tsx` y `Toast.css`:
   - `toast__message` pasa a una fila flex con `gap: var(--space-2)`;
   - adentro, `Icon icon={CircleCheck} size="control"`, con `margin-block: calc((1lh - var(--icon-size-control)) / 2)`, y el texto en un `<span>`.
-- [ ] T037 [P] [US2] Confirmaciones (research R10; depende de T006 y T027): `client/src/components/ConfirmDialog/ConfirmDialog.tsx` y `ConfirmDialog.css`:
+- [X] T037 [P] [US2] Confirmaciones (research R10; depende de T006 y T027): `client/src/components/ConfirmDialog/ConfirmDialog.tsx` y `ConfirmDialog.css`:
   - `confirm-dialog__header` con `Icon icon={TriangleAlert} size="state"` en `--color-danger`, el `<h2>` y el `<p>`;
   - es una columna centrada: `display: grid`, `justify-items: center`, `text-align: center` y `gap: var(--space-2)`;
   - los botones no cambian (RN5 de v4).
-- [ ] T038 [US2] Pantallas de los enlaces (research R10; depende de T006, T028 y T035, que también toca `NewPasswordPage.tsx`):
+- [X] T038 [US2] Pantallas de los enlaces (research R10; depende de T006, T028 y T035, que también toca `NewPasswordPage.tsx`):
   - `client/src/components/AuthCard/AuthCard.tsx` y `AuthCard.css`, y `AuthCardProps` suma `icon?: LucideIcon` y `text?: string`:
     - con `icon`, `<div class="auth-card__state">` con `Icon size="state"` en `--color-ink-muted`, el `<h1>` y `<p>{text}</p>`;
     - es una columna centrada (`justify-items: center` y `text-align: center`);
@@ -401,7 +401,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
   - `client/src/pages/EmailChangeLinkPage/EmailChangeLinkPage.tsx`: `MailCheck`, `Link2Off` y `MailX`;
   - en los `.css` de esas pantallas, salen las reglas de su título y su texto que ya no se usan;
   - en `client/src/pages/EmailConfirmationLinkPage/EmailConfirmationLinkPage.css` salen también `__alert`, `__form` y `__links`, que el `.tsx` ya no usaba antes de v7. Antes de sacarlas, `grep -rnE "email-confirmation-link-page__(alert|form|links)" client/src` las encuentra solo en ese `.css`.
-- [ ] T039 [US2] Foto genérica y "Página no encontrada" (research R1 y R13; depende de T006, T029 y T035):
+- [X] T039 [US2] Foto genérica y "Página no encontrada" (research R1 y R13; depende de T006, T029 y T035):
   - `client/src/components/Avatar/Avatar.tsx` y `Avatar.css`:
     - `<span class="avatar avatar--{size}" aria-hidden="true">` con `Icon icon={UserRound}`: `size="control"` en `header` y `size="avatar"` en `profile`;
     - `display: grid`, `place-items: center`, `border-radius: 50%`, fondo `--color-line`, color `--color-ink-muted` y el tamaño de `--avatar-size-header` o `--avatar-size-profile`;
@@ -423,14 +423,14 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 > Se escriben primero y tienen que fallar antes de implementar.
 
-- [ ] T040 [P] [US3] Tests del ojo en `client/__tests__/components/PasswordField.test.tsx` (CA10; research R8):
+- [X] T040 [P] [US3] Tests del ojo en `client/__tests__/components/PasswordField.test.tsx` (CA10; research R8):
   - `#{id}-toggle` es un `IconButton` `text` llamado "Mostrar contraseña", con `svg.lucide-eye` y `aria-controls` igual al `id` del campo;
   - al tocarlo: el campo pasa a `type="text"`, el botón se llama "Ocultar contraseña" y tiene `svg.lucide-eye-off`; lo escrito sigue y el foco queda en el botón;
   - otro toque vuelve atrás;
   - no hay texto visible "Mostrar" ni "Ocultar";
   - con `any-hover` y el foco del teclado, el globo dice "Mostrar contraseña" y, después de Enter, "Ocultar contraseña", sin cerrarse;
   - jest-axe.
-- [ ] T041 [P] [US3] Tests de la X en `client/__tests__/components/Window.test.tsx` ([contracts/ui.md](./contracts/ui.md#ventanas); research R7):
+- [X] T041 [P] [US3] Tests de la X en `client/__tests__/components/Window.test.tsx` ([contracts/ui.md](./contracts/ui.md#ventanas); research R7):
   - `window__header` tiene el `<h2>` y después `#window-close`: un `IconButton` `text` llamado "Cerrar", con `svg.lucide-x`. En el documento va antes de los `children`;
   - al abrirse, el foco va a `initialFocusRef`, y Shift+Tab desde ahí llega a la X (escenario 10);
   - el clic en la X llama una vez a `onClose`, y Escape (el evento `cancel`) también;
@@ -440,7 +440,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - cuando `pending` vuelve a falso, la X y Escape cierran otra vez;
   - con `any-hover` y el foco del teclado en la X, el globo "Cerrar";
   - jest-axe con y sin `pending`.
-- [ ] T042 [P] [US3] Tests de las cuatro ventanas de v4 mientras guardan, en `client/__tests__/pages/AddVehiclePage.test.tsx`, `EditPlatePage.test.tsx` y `ServiceRecordFormPage.test.tsx` ("Agregar service" y "Editar service"). Tienen que fallar antes de T048 (CL2, aclaración de `/speckit-plan`):
+- [X] T042 [P] [US3] Tests de las cuatro ventanas de v4 mientras guardan, en `client/__tests__/pages/AddVehiclePage.test.tsx`, `EditPlatePage.test.tsx` y `ServiceRecordFormPage.test.tsx` ("Agregar service" y "Editar service"). Tienen que fallar antes de T048 (CL2, aclaración de `/speckit-plan`):
   - **con el guardado en camino** (`deferred()`):
     - la X y "Cancelar" tienen `aria-disabled="true"`;
     - tocar la X, tocar "Cancelar" o apretar Escape no cierra la ventana: no se llama a `goBack` y la dirección no cambia;
@@ -448,11 +448,11 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - si falla, la ventana sigue abierta con su mensaje, y la X y "Cancelar" vuelven a funcionar;
   - **sin guardar**: la X cierra igual que "Cancelar", y el foco vuelve al botón que la abrió (`returnFocusIds` de cada pantalla), también al lápiz en "Editar service" (CA11);
   - en "Editar service", los estados "No se pudo cargar." y "No encontramos lo que buscás." también tienen la X, que cierra.
-- [ ] T043 [P] [US3] Tests de la X en las ventanas de v6: `client/__tests__/pages/DeleteAccountPage.test.tsx`, `ChangeEmailPage.test.tsx` y `ChangePasswordPage.test.tsx`:
+- [X] T043 [P] [US3] Tests de la X en las ventanas de v6: `client/__tests__/pages/DeleteAccountPage.test.tsx`, `ChangeEmailPage.test.tsx` y `ChangePasswordPage.test.tsx`:
   - la X cierra con `goBack("/perfil")`, y el foco vuelve a `#delete-account`, `#change-email` o `#change-password`;
   - mientras envía, la X tiene `aria-disabled="true"` y no cierra;
   - el test de `DeleteAccountPage` que busca "Mostrar" pasa a "Mostrar contraseña".
-- [ ] T044 [P] [US3] Tests del paginador ([contracts/ui.md](./contracts/ui.md#paginador); research R6; data-model.md, "Paginador"):
+- [X] T044 [P] [US3] Tests del paginador ([contracts/ui.md](./contracts/ui.md#paginador); research R6; data-model.md, "Paginador"):
   - `client/__tests__/components/Paginator.test.tsx`:
     - **angosto**, lo de siempre: `#paginator-previous` y `#paginator-next` son `IconButton` `secondary` llamados "Página anterior" y "Página siguiente", con `svg.lucide-chevron-left` y `svg.lucide-chevron-right` y sin texto, con "Página 2 de 4" en el medio (CA12);
     - en la página 1, solo "Página siguiente", y `.paginator__previous` queda vacío pero está; en la última, al revés (RN6);
@@ -462,7 +462,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - **globo**: con `any-hover`, "Página siguiente" lo muestra en el angosto; desde 640 px, "Siguiente" no tiene globo (FR-003);
     - jest-axe en los dos anchos;
   - `client/__tests__/components/PagedList.test.tsx`, `client/__tests__/pages/VehiclePage.test.tsx`, `client/__tests__/pages/MyVehiclesPage.test.tsx` y `client/__tests__/router/GuanteraRouter.test.tsx`: los tests que buscan "Anterior" o "Siguiente" pasan a "Página anterior" y "Página siguiente", o fijan `WIDE_SCREEN_QUERY` si prueban la computadora. Siguen probando lo mismo.
-- [ ] T045 [P] [US3] Tests del globo del botón de la cuenta en `client/__tests__/components/AccountMenu.test.tsx` (`describe` "tooltip", con `setMediaQuery(HOVER_QUERY, true)`; escenario 8):
+- [X] T045 [P] [US3] Tests del globo del botón de la cuenta en `client/__tests__/components/AccountMenu.test.tsx` (`describe` "tooltip", con `setMediaQuery(HOVER_QUERY, true)`; escenario 8):
   - el mouse 500 ms sobre `#account-menu-button` muestra "Menú de la cuenta";
   - el clic abre el menú y el globo desaparece; con el menú abierto no vuelve, aunque el mouse siga encima (CL6);
   - con el menú cerrado, el foco del teclado lo muestra, y Escape lo cierra;
@@ -472,14 +472,14 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 ### Implementación de User Story 3
 
-- [ ] T046 [P] [US3] El ojo (research R8; depende de T003, T010 y T040):
+- [X] T046 [P] [US3] El ojo (research R8; depende de T003, T010 y T040):
   - `client/src/components/PasswordField/PasswordField.tsx`: `IconButton` `text` con `id="{id}-toggle"`, `icon={visible ? EyeOff : Eye}`, `label={visible ? texts.hidePassword : texts.showPassword}`, `ariaControls={id}` y `className="password-field__toggle"`, con el mismo `useState`;
   - `client/src/components/PasswordField/PasswordField.css`:
     - el ojo, con posición absoluta en `top: 0` y `right: 0`, del alto del campo;
     - el `<input>` deja a la derecha `var(--control-height)`;
     - con `@container (max-width: 10em)`, el ojo pasa debajo del campo, a la derecha, con las reglas de hoy (CL15);
   - después, se sacan `texts.show` y `texts.hide` de `client/src/constants/texts.ts` y sus filas de `client/__tests__/constants/texts.test.ts`.
-- [ ] T047 [P] [US3] La X en `Window` ([contracts/ui.md](./contracts/ui.md#ventanas); research R7; depende de T003, T010 y T041):
+- [X] T047 [P] [US3] La X en `Window` ([contracts/ui.md](./contracts/ui.md#ventanas); research R7; depende de T003, T010 y T041):
   - `client/src/components/Window/Window.tsx`, y `WindowProps.pending?: boolean` en `client/src/types/props.ts`:
     - `window__header` con el `<h2>` y `<IconButton id="window-close" className="window__close" variant="text" icon={X} label={texts.close} ariaDisabled={pending} onClick={onClose} />`;
     - `onCancel` siempre hace `preventDefault()`, y llama a `onClose` solo sin `pending`;
@@ -487,13 +487,13 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - `.window__header`: `display: flex`, `align-items: flex-start`, `gap: var(--space-2)` y `margin-bottom: var(--space-4)`;
     - `.window__title`: `flex: 1 1 auto`, `min-width: 0` y sin `margin-bottom`;
     - `.window__close`: `flex: none` y `margin-block: calc((var(--font-size-heading) * 1.25 - var(--control-height)) / 2)`.
-- [ ] T048 [US3] Las siete ventanas pasan `pending` (research R7; data-model.md, "Ventana"; depende de T042, T043 y T047):
+- [X] T048 [US3] Las siete ventanas pasan `pending` (research R7; data-model.md, "Ventana"; depende de T042, T043 y T047):
   - `client/src/pages/AddVehiclePage/AddVehiclePage.tsx`: un `close` que vuelve sin hacer nada si `pendingRef.current` y si no hace `goBack("/")`. Lo usan `Window` y "Cancelar", que suma `ariaDisabled={pending}`. `closeWithLimit` no cambia;
   - `client/src/pages/EditPlatePage/EditPlatePage.tsx` y `client/src/pages/ServiceRecordFormPage/ServiceRecordFormPage.tsx`:
     - `close` vuelve sin hacer nada si `pendingRef.current`, y "Cancelar" suma `ariaDisabled={pending}`;
     - después de guardar, ponen `pendingRef.current = false` antes de llamar a `close`, así siguen cerrando;
   - las siete ventanas pasan `pending` a `Window`. También `DeleteAccountPage`, `ChangeEmailPage` y `ChangePasswordPage`, cuyo `close` y "Cancelar" ya lo respetan. En "Editar service", las ventanas de "No se pudo cargar." y "No encontramos lo que buscás." no guardan nada, así que pasan `false`.
-- [ ] T049 [P] [US3] Paginador de una fila ([contracts/ui.md](./contracts/ui.md#paginador); research R6; depende de T005, T007, T010 y T044):
+- [X] T049 [P] [US3] Paginador de una fila ([contracts/ui.md](./contracts/ui.md#paginador); research R6; depende de T005, T007, T010 y T044):
   - `client/src/components/Paginator/Paginator.tsx`, con `useMediaQuery(WIDE_SCREEN_QUERY)`:
     - angosto: `IconButton` `secondary` con `ChevronLeft` y `texts.previousPageLabel`, y con `ChevronRight` y `texts.nextPageLabel`, con `ariaDisabled={busy}`;
     - desde 640 px: `Action` `secondary` con `icon={ChevronLeft}` y "Anterior", y con `icon={ChevronRight}`, `iconPosition="end"` y "Siguiente";
@@ -504,7 +504,7 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
     - la caja de la flecha que falta conserva su columna;
     - salen las reglas de v5 para el celular: `flex-wrap`, `order: -1`, `flex-basis: 100%` y `:empty { display: none }`;
   - `client/src/styles/global.css`: sale `--paginator-row-gap`.
-- [ ] T050 [P] [US3] Globo del botón de la cuenta (research R13; depende de T009, T030 y T045): en `client/src/components/AccountMenu/AccountMenu.tsx`, `<Tooltip anchorRef={buttonRef} label={texts.accountMenu} disabled={open} />` junto al botón, con la ref del botón de `useAccountMenu`.
+- [X] T050 [P] [US3] Globo del botón de la cuenta (research R13; depende de T009, T030 y T045): en `client/src/components/AccountMenu/AccountMenu.tsx`, `<Tooltip anchorRef={buttonRef} label={texts.accountMenu} disabled={open} />` junto al botón, con la ref del botón de `useAccountMenu`.
 
 **Checkpoint**: US1 a US3 funcionan; T040–T045 en verde; las siete ventanas no se cierran mientras guardan; el paginador va en una fila en el celular.
 
@@ -516,19 +516,19 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 **Independent Test**: recorrer la aplicación con TalkBack o VoiceOver, con el modo de alto contraste de Windows, con la letra al 200 % en un celular de 320 px, con la opción de reducir el movimiento y con una conexión lenta. Descargar una libreta.
 
-- [ ] T051 [P] [US4] Textos sin emojis ni caracteres usados de ícono (research R15; depende de T031):
+- [X] T051 [P] [US4] Textos sin emojis ni caracteres usados de ícono (research R15; depende de T031):
   1. Primero, en `client/__tests__/constants/texts.test.ts`, un test que tiene que fallar por `backArrow`:
      - recorre todas las claves de `texts`, y llama a las funciones con valores de ejemplo ("15/03/2026", "45.000 km", "ana@mail.com", "AB 123 CD", 2, 4…);
      - ningún texto tiene un emoji (`/\p{Extended_Pictographic}/u`), "←", "›" ni "▾";
      - ninguno empieza con "+".
   2. Después se saca `backArrow` de `client/src/constants/texts.ts`, con su fila de `texts.test.ts`. Desde T031 nadie lo usa: `grep -rn "backArrow" client/src client/__tests__` lo confirma.
-- [ ] T052 [P] [US4] El globo con alto contraste y movimiento reducido (research R4 y R14; CA23, CL4; depende de T009), en `client/src/components/Tooltip/Tooltip.css`:
+- [X] T052 [P] [US4] El globo con alto contraste y movimiento reducido (research R4 y R14; CA23, CL4; depende de T009), en `client/src/components/Tooltip/Tooltip.css`:
   - `.tooltip__bubble` suma `border: 0.0625rem solid transparent`;
   - `.tooltip` aparece con `transition: opacity var(--duration)` y `@starting-style { opacity: 0; }`, como el menú de la cuenta, y se va sin transición;
   - ningún `.css` usa `forced-color-adjust`.
 
   Es CSS, que jsdom no calcula: se mide en Chrome en T058, con la emulación de `forced-colors` y de "reducir el movimiento".
-- [ ] T053 [P] [US4] Nombres y jest-axe de las pantallas que cambiaron (FR-007, FR-009, SC-002; escenario 1; ver "Decisiones de esta lista"):
+- [X] T053 [P] [US4] Nombres y jest-axe de las pantallas que cambiaron (FR-007, FR-009, SC-002; escenario 1; ver "Decisiones de esta lista"):
   - **nombres** (`toHaveAccessibleName`, exactos): "Agregar service", "Descargar libreta", "Limpiar filtros", "Corregir patente" y "Eliminar vehículo" en `client/__tests__/pages/VehiclePage.test.tsx`; "Agregar vehículo" en `MyVehiclesPage.test.tsx`; "Cambiar email", "Cambiar contraseña" y "Eliminar cuenta" en `ProfilePage.test.tsx`; "Anterior" y "Siguiente" desde 640 px en `Paginator.test.tsx`;
   - **ningún ícono se anuncia**: en esas pantallas, `container.querySelectorAll("svg:not([aria-hidden='true'])")` está vacío;
   - **solo los seis botones de RN3 muestran únicamente un ícono** (FR-003, SC-002): en cada pantalla del recorrido de jest-axe de abajo, todo `button` o `a` cuyo `textContent` queda vacío es uno de estos: `#account-menu-button`, `#service-record-{id}-edit`, `#service-record-{id}-delete`, `#{id}-toggle` de un campo de contraseña, `#window-close`, `#paginator-previous` o `#paginator-next`;
@@ -549,12 +549,12 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
 
 ### Controles automáticos y del agente
 
-- [ ] T054 [P] Controles del client ([quickstart.md](./quickstart.md#controles-automáticos)), en `client/`:
+- [X] T054 [P] Controles del client ([quickstart.md](./quickstart.md#controles-automáticos)), en `client/`:
   - `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`;
   - anotar el peso con gzip del chunk inicial y del CSS, contra el de T001 y el de v6 (108,96 kB);
   - la libreta (`logbookPdfService-*.js`) sigue fuera del chunk inicial, y ningún ícono se carga con `import()` (R16).
-- [ ] T055 [P] Controles del server, que no cambia: en `server/`, `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`. `git diff --stat main -- server/` no muestra nada.
-- [ ] T056 [P] Búsquedas de [quickstart.md](./quickstart.md#controles-automáticos) y otras de esta lista, sin `node_modules`:
+- [X] T055 [P] Controles del server, que no cambia: en `server/`, `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`. `git diff --stat main -- server/` no muestra nada.
+- [X] T056 [P] Búsquedas de [quickstart.md](./quickstart.md#controles-automáticos) y otras de esta lista, sin `node_modules`:
   - `grep -rn "strokeWidth\|absoluteStrokeWidth" client/src`: solo `client/src/components/Icon/Icon.tsx` (R2);
   - `grep -rn "←\|›\|▾" client/src`: nada;
   - `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgb\(" client/src --include=*.css`: solo `client/src/styles/global.css` ([004]);
@@ -563,8 +563,8 @@ Siguen todas las [reglas de la lista de v6](../006-mi-perfil/tasks.md#reglas-que
   - `grep -rn "icon={ArrowDown}" client/src`: nada. No se busca `ArrowDown` solo, porque `client/src/hooks/useAccountMenu.tsx` lo usa como nombre de tecla;
   - `git diff main -- client/src/helpers/buildLogbookContent.ts client/src/services/logbookPdfService.ts`: vacío (FR-006, SC-009);
   - ningún `.tsx`, `.ts` ni `.css` nuevo tiene comentarios, y el paso "Sin comentarios" de `.github/workflows/ci.yml`, corrido en local, pasa.
-- [ ] T057 `nplus1 scan` otra vez (T069 de 003; quickstart.md). v7 no toca el server. Si sigue sin ver las rutas con `prefix: "/api"` o sin capturar las consultas de los tests, se anota como en T066 de 006.
-- [ ] T058 Recorrido de un agente en Chrome de escritorio con lo que se puede probar ahí (fase 6.2 del plan; research R18):
+- [X] T057 `nplus1 scan` otra vez (T069 de 003; quickstart.md). v7 no toca el server. Si sigue sin ver las rutas con `prefix: "/api"` o sin capturar las consultas de los tests, se anota como en T066 de 006.
+- [X] T058 Recorrido de un agente en Chrome de escritorio con lo que se puede probar ahí (fase 6.2 del plan; research R18):
   - **datos**: `dev.docker-compose.yml` y los de [quickstart.md](./quickstart.md#datos-de-prueba), con cuentas de prueba creadas por la API y confirmadas con Mailpit, sin tocar las del dueño, que se eliminan al terminar (como en T067 de 006);
   - **anchos y letra** (con `<iframe>` del mismo origen, como en 005):
     - a 320, 375, 800 y 1.280 px;
@@ -658,7 +658,7 @@ Cada una según su fila en [tasks.md de v6](../006-mi-perfil/tasks.md#verificaci
 
 ### Mantenimiento
 
-- [ ] T118 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta feature, una línea por decisión, con referencia a la spec (p. ej. '[003] …'). No agregar entradas por agregar: solo información transversal y relevante para futuras features. Candidatas (del plan):
+- [X] T118 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta feature, una línea por decisión, con referencia a la spec (p. ej. '[003] …'). No agregar entradas por agregar: solo información transversal y relevante para futuras features. Candidatas (del plan):
   - `[007]` Todo ícono se dibuja con `Icon`: `aria-hidden`, trazo de 1,75 px con `absoluteStrokeWidth` y el tamaño de `ICON_SIZES`, y el tamaño en `rem` de `--icon-size-*`. Nunca un carácter ni un emoji como ícono.
   - `[007]` Los botones con solo un ícono son la lista cerrada de RN3 de 007, con `IconButton` (o `Tooltip` en el botón de la cuenta): el nombre en `aria-label` y el mismo texto en el globo, que solo aparece con `any-hover: hover`, a los 500 ms con el mouse o enseguida con `:focus-visible`, en la capa superior (`popover="manual"`). Ningún botón con texto lleva globo.
   - `[007]` Los mensajes en rojo son `AlertMessage` y la línea de los campos es `FieldHint`, los dos con `circle-alert`.
@@ -674,6 +674,46 @@ Cada una según su fila en [tasks.md de v6](../006-mi-perfil/tasks.md#verificaci
   - el fuera de alcance acumulado.
 
 ---
+
+## Fase 8: "Página X de Y" con la letra al 200 % (F1 del recorrido de T058)
+
+- [X] T119 A 320 px con la letra al 200 %, "Página X de Y" se partía letra por letra entre las dos flechas del paginador, en 10 a 14 renglones, y ocupaba tres a 375 y 414 px (F1). El dueño eligió la opción (b): pasar "Página X de Y" arriba de las flechas solo cuando no entra.
+  - Primero la spec: la aclaración de F1, el escenario 4 de la User Story 4, CL5, la tabla de cambios, RN6, SC-004 y Assumptions. Después research R6 (el corte y por qué), contracts/ui.md ("Paginador" y la lista de pruebas) y V6 de quickstart.md.
+  - Después `Paginator`:
+    - `.paginator` pasa a ser el contenedor (`container-type: inline-size`), y la grilla, `.paginator__bar`, con las tres celdas de siempre;
+    - con `@container (max-width: 12.75em)`, "Página X de Y" va en su propia fila, arriba, y las flechas debajo, una en cada borde (`"status status" "previous next"`, columnas `auto auto`, `justify-content: space-between`, `row-gap: var(--space-2)`).
+  - El test "should keep the three cells" de `Paginator` busca las celdas en `.paginator > .paginator__bar`: falló antes del cambio (3 de 3) y pasa después.
+  - La disposición, que jsdom no calcula, se midió en Chrome de escritorio en marcos del mismo origen, sin la barra de desplazamiento, con AB 123 CD (4 páginas) y A 123 BCD (1.000 páginas):
+    - **Antes**: el ancho del paginador, en su letra, desde el que "Página X de Y" entra en dos renglones entre flechas de 2,75 rem: "Página 1 de 4", 10,38 em; "Página 1 de 1.000", 11,38; "Página 12 de 1.000", 11,75; "Página 999 de 1.000", 12,25; "Página 1.000 de 1.000", 13,13. Con las flechas de 3 rem de la pantalla táctil, 0,5 em más. De ahí el corte de 12,75 em (research R6).
+    - **Después, con la letra al 200 %**: a 320, 375, 414, 440 y 456 px, en las páginas 1, 4, 999 y 1.000, "Página X de Y" va arriba en un renglón, con 16 px hasta las flechas, que quedan en los bordes. A 480 px (13 em) vuelve a la fila, en dos renglones.
+    - **Con la letra al 150 %**: arriba a 320 y 345 px (11,33 y 12,38 em), en un renglón con 12 px hasta las flechas. En la fila a 360 px (dos renglones) y a 375 px (uno).
+    - **Con la letra normal y la "Grande"**: en la fila y en un renglón a 320 y 375 px, y a 640 px con la letra normal. A 640, 800 y 1.280 px, "Anterior" y "Siguiente" en un renglón, como antes.
+    - En ningún caso se desplaza nada de costado.
+  - Con la raíz al 200 % en un marco de 640 px o más, "Anterior" y "Siguiente" se parten en muchos renglones (10 a 640 px). No es un caso real: el `40em` de `WIDE_SCREEN_QUERY` y de las `@media` sale de la letra del navegador, así que con la letra al 200 % el paginador con texto empieza en 1.280 px, donde entran en un renglón.
+  - Se acepta que "Página 1.000 de 1.000" y las que siguen, con más de 9.990 services, ocupen tres renglones en la fila entre 12,75 y 13,63 em (research R6).
+  - Controles del client: lint, type-check, los 1.759 tests y el build (el chunk inicial pasa de 111,68 a 111,69 kB con gzip). Prettier en `Paginator.tsx`, `Paginator.css` y su test.
+  - Datos: una cuenta nueva, `v7f-ana@guantera.test`, con contraseña al azar que no se anotó, y los services con el SQL de la guía de v5. Al terminar se eliminó por la API.
+
+### Mantenimiento de la Fase 8
+
+- [X] T120 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta fase, una línea por decisión, con referencia a la spec, y la fila de 007 en `specs/README.md`, con la nota `005 -> 007`.
+
+## Fase 9: La flecha de los desplegables (pedido del dueño, 2026-12-07)
+
+- [X] T121 Al abrir el menú de la cuenta o la lista del filtro por año, la flecha seguía hacia abajo. El dueño pidió que apunte al revés mientras están abiertos.
+  - Primero la spec: la aclaración del pedido del dueño, la fila "Cuenta" de RN3 y la fila de la flecha del filtro de RN4. Después research R20, contracts/ui.md (la tabla de íconos por lugar) y V2 de quickstart.md.
+  - `AccountMenu`: `icon={open ? ChevronUp : ChevronDown}`. El test "should point the arrow up while the menu is open and down again when it closes" falló antes del cambio y pasa después.
+  - `ServiceRecordFilters.css`: con `:open`, la flecha del año gira media vuelta en el mismo `transform` que la centra. Es CSS, que jsdom no calcula, así que no tiene un test de Jest.
+  - En Chrome de escritorio (158, que reconoce `:open`), con una cuenta nueva y 12 services de 2019 a 2025:
+    - el menú de la cuenta abierto con un clic: `aria-expanded="true"` y `lucide-chevron-up`. Cerrado con otro clic: `false` y `lucide-chevron-down`. Se ve en la captura;
+    - la regla con `:open` está en las hojas de estilo que cargó Chrome. La lista nativa del año no se abre desde la extensión, ni con un clic, ni con Alt + flecha abajo, ni con `showPicker()`. Por eso se probó la misma declaración con `:focus` en lugar de `:open`: la flecha queda dada vuelta en la misma caja de 20 × 20 px, y al sacarla vuelve hacia abajo;
+    - abrir de verdad la lista del año pasa a la próxima spec (ver "Pasa a la próxima spec" del recorrido de cierre).
+  - Controles del client: lint, type-check, los 1.760 tests y el build (el chunk inicial pasa de 111,69 a 111,73 kB con gzip). Prettier en `AccountMenu.tsx`, `ServiceRecordFilters.css` y el test.
+  - Datos: una cuenta nueva, `v7g-ana@guantera.test`, con contraseña al azar que no se anotó, eliminada por la API al terminar.
+
+### Mantenimiento de la Fase 9
+
+- [X] T122 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta fase, una línea por decisión, con referencia a la spec, y la fila de 007 en `specs/README.md`.
 
 ## Dependencies & Execution Order
 
@@ -812,3 +852,236 @@ Task: "T045 Tests del globo del botón de la cuenta"
 - Los tests fallan antes de implementar; cada bug lleva su test que falla antes de corregirlo.
 - El dueño commitea a mano; ninguna tarea commitea.
 - Parar en cualquier checkpoint para validar la historia por separado.
+
+---
+
+## Implementación (2026-12-07)
+
+T001–T058 y T118 hechas por un agente en la rama `007-iconos`, sin commitear (el commit lo hace el dueño). T059–T117 quedan para el dueño.
+
+- **R2, ajuste al implementar**: `absoluteStrokeWidth` está deprecado en `lucide-react` 1.85 y lo marca `@typescript-eslint/no-deprecated`. `Icon` calcula el trazo: `ICON_STROKE_WIDTH × ICON_VIEWBOX_SIZE / ICON_SIZES[size]`, con `ICON_VIEWBOX_SIZE = 24` en `vars.ts`. Los valores son los mismos: 2,625, 2,1, 1,3125 y 0,75. Está anotado en research.md (R2) y en contracts/ui.md.
+- **Fuera de la lista**: `expectNoAnnouncedIcon` y `expectOnlyRn3IconButtons` (T053) están en `client/__tests__/__mocks__/icon.mock.ts`, con los otros ayudantes de íconos de los tests. Los tests de T053 pasaron de entrada, como dice "Decisiones de esta lista". Se comprobó que fallan si se vacía la lista de botones de RN3.
+- **T054**: en `client/` pasan lint, type-check, los 1.759 tests con cobertura (sentencias, ramas, funciones y líneas: 98,07, 91,32, 99,36 y 99,14 %) y el build. Peso con gzip: el chunk inicial `index-*.js` pesa 111,68 kB (108,96 kB en T001 y en v6, +2,72 kB) y el CSS, 5,6 kB (5,27 kB en T001). La libreta, `logbookPdfService-*.js`, sigue afuera con 573,01 kB, y no hay otros chunks: ningún ícono se carga con `import()`.
+  - En la primera corrida con cobertura falló un test. No volvió a fallar en dos corridas completas más ni en tres de `GuanteraRouter.test.tsx`, y no se sabe cuál fue, porque esa salida no se guardó. Antes, en la Fase 4, "should go to ?pagina=2 with a touch on Siguiente, without extra steps" había fallado una vez y había pasado al repetirlo.
+- **T055**: en `server/` pasan lint, type-check, los 598 tests con cobertura (96,16, 89,49, 96,98 y 96,75 %) y el build. `git diff --stat main -- server/` no muestra nada.
+- **T056**: las búsquedas dan lo esperado:
+  - `strokeWidth` aparece solo en `Icon.tsx`;
+  - no hay "←", "›" ni "▾", y los colores están solo en `global.css`;
+  - no hay `forced-color-adjust`, `useCoarsePointer`, `setCoarsePointer`, `FileQuestion`, `paginator-row-gap` ni `icon={ArrowDown}`;
+  - `buildLogbookContent.ts` y `logbookPdfService.ts` no cambian;
+  - el paso "Sin comentarios" de CI pasa en local.
+- **T057**: `nplus1 scan` en modo `tests` no capturó tráfico, como en T066 de 006. El modo `exercise` no se corrió porque escribe en la base de desarrollo. El N+1 lo siguen controlando ESLint y los tests que cuentan sentencias.
+
+## Recorrido en Chrome de escritorio (T058, 2026-12-07)
+
+Un agente probó en Chrome de escritorio, a 2.560 px, lo que se puede probar ahí. Usó `dev.docker-compose.yml` en `localhost`, con Mailpit. Lo manual queda en T059–T117.
+
+- **Datos de prueba**: para no tocar las cuentas del dueño, se crearon por la API y se confirmaron con Mailpit dos cuentas, con contraseñas al azar que no se anotan. Al terminar se eliminaron con `POST /api/me/deletion`.
+  - `v7-ana@guantera.test`: AB 123 CD con 37 services, AC 456 EF con dos services del 15/03/2026 (45.000 y 46.200 km) y otro más, y AD 200 BB sin services.
+  - `v7-sinvehiculos@guantera.test`.
+- **La sesión de este Chrome**: la de desarrollo del dueño se reemplazó por la de prueba sin cerrarla, y la de prueba terminó al eliminar su cuenta. Hay que volver a iniciar sesión en desarrollo. El stack se detuvo al final, como estaba.
+- **Cómo se probó**:
+  - el mouse y el teclado reales de la extensión;
+  - `<iframe>` del mismo origen de 320, 375, 800 y 1.280 px, y la letra al 200 % con `font-size: 200%` en la raíz del marco;
+  - el server en pausa con `docker compose pause server`;
+  - axe-core 3.5.6 de `node_modules`, servido por Vite.
+- **Ya verificado**:
+  - **Íconos** (SC-001):
+    - Los 31 íconos de AB 123 CD miden 20 px y se ven con un trazo de 1,75 px. Con la letra al 200 % miden 40 px, con un trazo de 3,5 px: crecen con el texto.
+    - Están centrados a lo alto con su texto (0 px de diferencia) y a 8 px de él, en "Mis vehículos", "Agregar service", "Descargar libreta", "Siguiente", "Corregir patente" y "Eliminar vehículo".
+    - El lápiz y el tacho miden 44 × 44 con mouse (88 × 88 con la letra al 200 %), con el ícono centrado y 8 px entre los dos. Son azul y rojo, y con el mouse tienen fondo #EDEEF1 y no se subrayan (CA7).
+  - **Globos** (SC-003):
+    - Con el mouse, el globo aparece a los 505 ms. Sale debajo, centrado y a 4 px del botón, en `--color-ink` con texto blanco de 14 px, con un borde transparente de 1 px y la transición de 0,15 s.
+    - Con Tab aparece enseguida. Escape lo cierra y el foco sigue en el lápiz.
+    - El mouse pasa al globo sin cerrarlo, y al salir se cierra (CL8).
+    - Con el último service a 12 px del borde de abajo, el globo sale arriba, a 4 px (CA13).
+    - A 320 px, el globo del botón de la cuenta se corre a la izquierda y queda a 8 px del borde (CL13). Con el menú abierto no hay globo, tampoco después de cerrarlo con Escape (CL6).
+  - **La X** (CL7):
+    - Shift+Tab desde "Fecha" llega a la X, con el globo "Cerrar".
+    - Un solo Escape cierra el globo y la ventana, y el foco vuelve a "Agregar service".
+    - Las confirmaciones no tienen X.
+  - **Ventanas mientras guardan** (CL2, SC-008):
+    - Con el server en pausa, en "Agregar service" y en "Corregir patente", "Guardar" y enseguida la X, "Cancelar" y Escape no hacen nada. La X y "Cancelar" tienen `aria-disabled`.
+    - Al volver el server, la ventana se cierra con su aviso y el foco vuelve al botón que la abrió.
+    - Las otras cinco ventanas las cubren T042 y T043.
+  - **Subrayado** (R11): con el mouse, "Mis vehículos" y "Corregir patente" se subrayan solo debajo del texto. "Eliminar vehículo" y los botones con solo un ícono no se subrayan nunca.
+  - **Campos** (CL9): el calendario de "Fecha", la lupa, y el calendario y la flecha del año tienen `pointer-events: none`. Un clic sobre ellos llega al campo o a la lista.
+  - **El ojo**: con un clic, la contraseña se ve, el ícono pasa a ojo tachado y el nombre a "Ocultar contraseña", sin globo.
+  - **Anchos y letra** (SC-006, CL11, CL15):
+    - Nada se desplaza de costado en "Mis vehículos", AB 123 CD, AC 456 EF, "Mi perfil", "Agregar service" y "Cambiar contraseña" a 320, 375, 800 y 1.280 px.
+    - Tampoco a 320 px con la letra al 200 % en esas pantallas, "Corregir patente", "Cambiar email" y "Agregar vehículo".
+    - A 320 px con la letra al 200 %, los títulos de "Corregir patente" y "Cambiar contraseña" pasan a dos renglones antes de la X, que queda centrada con el primero. El ojo pasa debajo del campo, a la derecha; con la letra normal, queda adentro.
+  - **Paginador**:
+    - A 320 px con la letra normal va en una fila, con flechas de 44 px. La caja de la flecha que falta conserva su columna.
+    - Desde 640 px muestra "Anterior" y "Siguiente" con sus flechas.
+    - Con "Página siguiente" enfocada, al cruzar los 640 px el foco pasa a `body`. research R6 lo acepta: se anota y no se corrige.
+  - **axe-core**, sin errores en:
+    - "Mis vehículos", y AB 123 CD en las páginas 1 y 2;
+    - AC 456 EF, donde los dos services del mismo día tienen nombres distintos ("Editar service del 15/03/2026 a 46.200 km" y "… a 45.000 km");
+    - AD 200 BB, "Agregar service" con errores, "Corregir patente", "Agregar vehículo" y las dos confirmaciones;
+    - "Mi perfil", sus tres ventanas y el menú abierto;
+    - el vehículo y el service que no existen;
+    - "Iniciá sesión", también con "Email o contraseña incorrectos." y su ícono;
+    - "Crear cuenta", "Recuperar contraseña" y las tres pantallas de "Este enlace ya no sirve".
+- **F1. Encontrado en este recorrido y corregido en T119, con la opción (b) que eligió el dueño**: a 320 px con la letra al 200 %, el paginador sigue en una fila, pero "Página 1 de 4" se parte letra por letra en 10 renglones.
+  - Medido sin la barra de desplazamiento del `<iframe>`, que un celular no tiene. Así se midió en el recorrido de cierre; la primera medición la incluía y restaba 15 px.
+  - "Página 1 de 4": 1 renglón a 320 px con la letra al 125 % y 2 al 150 %. Con la letra al 200 %, 10 renglones a 320 px, 3 a 375 px y 2 a 414 px. Nada se desplaza de costado.
+  - "Página 1 de 1.000" (A 123 BCD, 10.000 services): 1 renglón a 320 px con la letra normal y 2 al 125 % y al 150 %. Con la letra al 200 %, 14 renglones a 320 px, 3 a 414 px y 2 a 480 px.
+  - **Causa**: a 320 px con la letra al 200 %, el paginador mide 256 px. Las dos flechas de `--control-height` (88 px) y las dos separaciones de `--space-3` (32 px) dejan 16 px para el texto. Con `--font-size-sm` de 28 px, "Página" solo mide unos 95 px. Aun sin separaciones no entra, así que CL5 y SC-004 ("una fila, y 'Página X de Y' en dos renglones si hace falta") no se pueden cumplir en ese tamaño con controles de 2,75 rem.
+  - **Opciones**:
+    - (a) aceptarlo así;
+    - (b) con una consulta de contenedor, pasar "Página X de Y" a su propia fila, arriba de las flechas, solo cuando no entra (como en v5). Cambia SC-004 en ese tamaño;
+    - (c) acortar el texto en ese caso, por ejemplo a "1 de 4". Cambia un texto de la spec.
+- **No se probó en el navegador**:
+  - Las emulaciones de DevTools (`forced-colors`, reducir el movimiento, "Slow 4G" y "Offline"), que la extensión no puede activar. En el CSS, reducir el movimiento lleva `--duration` a 0 ms y la transición del globo la usa. Los íconos son SVG del chunk inicial, sin pedidos aparte.
+  - La comparación de renglones y bordes contra el CSS del último commit con la letra normal.
+  - Los globos de "Página anterior" y "Página siguiente" con mouse debajo de 640 px (CL12), que cubren los tests de `Paginator`.
+  - Los tamaños de 16, 32 y 56 px, y los colores uno por uno contra contracts/ui.md.
+  - La descarga de la libreta: su código no cambia (T056).
+
+## Recorrido de cierre en Chrome de escritorio (2026-12-07)
+
+A pedido del dueño ("Hacé todos los chequeos automáticos que puedas hacer con Claude Chrome desktop […], todos los chequeos manuales pasan a la próxima spec"), un agente repitió en Chrome de escritorio lo de T059–T117 que se puede probar ahí, a 2.560 px, y lo que no necesita navegador. Usó `dev.docker-compose.yml` y, para la CSP, la imagen de producción con `-p guantera-prod-check`.
+
+- **Datos de prueba**: cuentas nuevas, creadas por la API y confirmadas con Mailpit, con contraseñas al azar que no se anotan.
+  - `v7c-ana@guantera.test`, con:
+    - AB 123 CD: 37 services, los de la guía de v5;
+    - AC 456 EF: 3 services, dos del 15/03/2026, a 45.000 y 46.200 km;
+    - AD 200 BB, sin services;
+    - A 123 BCD: 10.000 services;
+    - AE 100 AA: 100 services;
+    - AE 001 AA: 1 service.
+  - `v7c-beto@guantera.test`, con 20 vehículos.
+  - `v7c-carla@guantera.test` y `v7c-sinvehiculos@guantera.test`.
+
+  Los services y los 20 vehículos se cargaron con el SQL de la guía de v5. Al terminar se eliminaron todas las cuentas por la API; las del dueño no se tocaron. En Chrome no queda ninguna sesión de prueba.
+- **Cómo se probó**, como en T058, más:
+  - la letra "Grande": `font-size: 125%` en la raíz del `<iframe>`;
+  - el server detenido, para "No se pudo cargar.";
+  - sin conexión: `fetch` rechazado en la página;
+  - otra sesión: `curl`;
+  - la libreta: el PDF se tomó en la página antes de descargarse (sin guardar archivos) y se leyó descomprimiendo sus streams con `DecompressionStream`;
+  - los nombres: el árbol de accesibilidad de Chrome.
+- **V1 (T059)**:
+  - **CL10 con el teclado**: con Tab al lápiz, el globo aparece enseguida. Enter abre "Editar service", y Escape la cierra con el foco en el lápiz, con su anillo y su globo.
+  - **CL10 con el mouse**: con el lápiz y "Cancelar", el foco vuelve al lápiz sin anillo ni globo.
+  - **Escenario 5**: en el árbol de accesibilidad de Chrome, los tres services de AC 456 EF tienen nombres distintos, también los dos del 15/03/2026, y cada uno se anuncia una sola vez.
+- **V2 (T060)**: se comparó cada ícono de cada pantalla con la tabla de contracts/ui.md: el componente de Lucide, el tamaño, el trazo de 1,75 px y `aria-hidden`.
+  - **Pantallas recorridas**:
+    - "Mis vehículos", y "Sin vehículos" con `Car`;
+    - AB 123 CD, sin resultados (`SearchX` de 32 px) y con 2019 elegido;
+    - AD 200 BB, con `Wrench`;
+    - el menú, y "Mi perfil" con la foto de 56 px;
+    - las siete ventanas y las dos confirmaciones;
+    - las pantallas sin sesión y las de los enlaces.
+  - **CL14**: "Limpiar filtros" lleva la X en los dos lugares, y al tocarlo el foco va a la búsqueda.
+  - **Estados provocados**:
+    - "Kilometraje" y "Qué se hizo" vacíos: `CircleAlert` de 16 px y el foco en el primero;
+    - "Service guardado." y "Service eliminado.": `CircleCheck`;
+    - sin conexión al guardar: `CircleAlert` en la ventana, y lo escrito sigue;
+    - "Tu sesión se cerró…", después de cambiar la contraseña desde otra sesión;
+    - "Llegaste al máximo de 20 vehículos.", en rojo y con su ícono;
+    - un service eliminado desde otra sesión: "No encontramos lo que buscás." con `FileQuestionMark`, dentro de la ventana con la X;
+    - el server detenido: "No se pudo cargar." con `WifiOff`;
+    - los enlaces usados de recuperación, de confirmación y de cambio de email: `Link2Off`;
+    - "Email actualizado": `MailCheck`;
+    - "No se pudo cambiar el email", con el email tomado antes por otra cuenta: `MailX`.
+  - **Sin ícono, como pide RN2**:
+    - los títulos;
+    - los botones de RN2, también el "Eliminar cuenta" de su ventana, que no lleva el triángulo;
+    - los enlaces de las pantallas sin sesión;
+    - la pista: "DD/MM/AAAA" y "Entre 8 y 64 caracteres.";
+    - el aviso de límite "Máximo 500 caracteres.";
+    - los mensajes que no son rojos: "Listo. Ya podés entrar con tu contraseña nueva." y "Tu cuenta fue eliminada.".
+  - **Centrado**: en las confirmaciones y en las pantallas de los enlaces, el ícono, el título y el texto están centrados (0 px de diferencia y `text-align: center`). Las confirmaciones miden 480 px y no tienen X.
+  - **CL16**: "Tu cuenta fue eliminada." y "Email o contraseña incorrectos." se ven a la vez, y solo el rojo lleva ícono.
+- **V3 (T061)**:
+  - **La X de las siete ventanas**: es lo primero del orden de Tab y mide 44 × 44. Está a la altura del primer renglón del título (0 px) y a 24 px del borde. Cierra con el foco en el botón que abrió la ventana. Atrás también cierra las confirmaciones.
+  - **Mientras se guarda**, en las cinco ventanas que faltaban de T058 ("Agregar vehículo", "Editar service", "Cambiar email", "Cambiar contraseña" y "Eliminar tu cuenta"): la X, Escape y "Cancelar" no hacen nada, y la X y "Cancelar" tienen `aria-disabled`. Con esto quedan probadas las siete.
+    - En "Eliminar tu cuenta", la pausa pasó de los 15 s de `API_TIMEOUT_MS` y el pedido venció. La ventana mostró "No se pudo guardar…" con su ícono y volvió a habilitar la X, que es lo esperado.
+  - **El ojo**:
+    - está en los campos de contraseña de "Iniciá sesión", "Crear cuenta", "Contraseña nueva" y las tres ventanas de "Mi perfil";
+    - con un clic en "Cambiar email" y en "Contraseña nueva", pasa a ojo tachado y a "Ocultar contraseña", sin globo;
+    - con el mouse encima, el globo "Mostrar contraseña" aparece a los 500 ms, a 4 px del ojo.
+  - **CL12**: a 375 px con el mouse, el globo "Página siguiente" aparece corrido a la izquierda y entero. El clic pasa a `?pagina=3` sin agregar pasos, lleva la pantalla arriba y pone el foco en la lista (`paged-list__content`), como en v5.
+  - **CL3, la parte del mouse**: a 800 px, el lápiz muestra su globo, y un clic abre la ventana y lo cierra. Lo táctil queda para la tablet real.
+- **V4 (T062), solo con el teclado**:
+  - En AC 456 EF, cada parada de Tab tiene un anillo de 2 px. Solo muestran globo los botones de RN3: el de la cuenta, el lápiz y el tacho.
+  - En "Agregar service", Shift+Tab desde "Fecha" llega a la X con el globo "Cerrar". Enter cierra como "Cancelar", con el foco en "Agregar service".
+  - En el árbol de accesibilidad de Chrome, "Agregar service", "Descargar libreta", "Corregir patente" y "Eliminar vehículo" se anuncian solo con su texto.
+- **V5 (T063), el contraste calculado**: cada ícono contra su fondo da 3 a 1 o más. El más bajo es la silueta sobre el círculo de la foto, con 4,45 a 1, igual que en v6; el más alto, 18,47 a 1. No hay `forced-color-adjust` en el CSS.
+- **V6 (T064)**: con la letra "Grande" (125 %), a 320, 375, 800 y 1.280 px. Son 44 combinaciones:
+  - "Mis vehículos";
+  - AB 123 CD en las páginas 1 y 4;
+  - AD 200 BB;
+  - "Mi perfil";
+  - "Agregar vehículo", "Agregar service", "Corregir patente", "Cambiar email", "Cambiar contraseña" y "Eliminar tu cuenta".
+
+  En ninguna se desplaza nada de costado, y los íconos pasan de 20, 32 y 56 px a 25, 40 y 70. F1 se volvió a medir (ver F1 en T058).
+- **V7 (T065)**: después de actualizar, todos los pedidos van a `localhost:3000` y ninguno es un `.svg`. En el CSS, reducir el movimiento lleva `--duration` a 0 ms, que es la duración que usa el globo.
+- **V8 (T066, T103 y T112), las libretas**:
+  - Hojas: AB 123 CD tiene 39 (la portada y 38 services), AE 001 AA tiene 2, AC 456 EF tiene 4 y AE 100 AA tiene 101.
+  - Todas llevan como subconjuntos (`/FontFile2`) Inter Regular, SemiBold y Bold y Barlow Semi Condensed Bold, y ninguna tiene imágenes.
+  - Sin services ya no hay libreta, porque "Descargar libreta" no aparece (RN9 de v4).
+- **Lo que viene de 006 y 005, en la computadora**:
+  - **T067**:
+    - Con el menú abierto no hay globo.
+    - Con el menú abierto, un clic en "Siguiente" de la página 1 de Beto pasa a `#/?pagina=2` (8 tarjetas) y cierra el menú. El Atrás siguiente sale de "Mis vehículos", como sin el menú.
+    - CL27: sin conexión, "Cerrar sesión" muestra "No se pudo guardar…" con su ícono debajo de la franja, y el foco vuelve al botón de la cuenta.
+  - **T070**:
+    - El cambio de email de Beto muestra "Email actualizado".
+    - El de Ana, con el email que Carla confirmó antes, muestra "No se pudo cambiar el email".
+    - El enlace usado muestra "Este enlace ya no sirve".
+    - El segundo pedido al mismo email en menos de un minuto respondió 429.
+  - **T071**: después de cambiar la contraseña desde `curl`, al guardar aparece "Tu sesión se cerró. Iniciá sesión de nuevo.", en rojo y con el foco en el título.
+  - **T076 y T116**:
+    - Con 2019 elegido y "aceite" escrito, F5 sigue en `?anio=2019` con la búsqueda vacía.
+    - La dirección con `?pagina=2&anio=2001`, abierta en otra pestaña, muestra "Página 2 de 73" con 2001 elegido.
+    - `?pagina=99` pasa a `?pagina=4`.
+    - Con 2020 (5 services), `?pagina=2` pasa a la página 1.
+  - **T079**: eliminar un service en la página 4 sigue en la página 4, con "Service eliminado." y 6 services.
+  - **T081**: el paginador de A 123 BCD ("Página 1 de 1.000"), a 320, 375, 414, 480 y 639 px. Los resultados están en F1.
+  - **T085**: "zzprivado7" no aparece en los registros de `client`, `server`, `db` y `mailpit` ni en `activity_log`. La única línea con "aceite" es un `INSERT` de sembrado de una spec anterior, que PostgreSQL muestra en su registro.
+  - **T086**:
+    - Al actualizar con "Editar service" abierto en `?pagina=3`, la ventana vuelve con sus datos y la página 3 debajo.
+    - Con el service eliminado desde `curl`, la ventana muestra "No encontramos lo que buscás.", con la X.
+  - **T110**: `activity_log` tiene los eventos de las cuentas de prueba, todos con IP y ninguno de más de 30 días: cuentas creadas y confirmadas, inicios de sesión correctos y fallidos, pedidos de enlace, cambios de email (con los dos emails) y de contraseña. No tiene patentes, búsquedas, contraseñas ni enlaces.
+- **La imagen de producción (T100, T104 y T111)**, con `-p guantera-prod-check`, el `.env` de desarrollo y Mailpit conectado a su red:
+  - **Encabezados**: `index.html` lleva la CSP de `nginx.conf`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` y `no-store`. `/api/vehicles/<id>` lleva `Cache-Control: no-store`.
+  - **CSP**: con la real, no hay violaciones (ni `securitypolicyviolation` ni mensajes en la consola) al mostrar los globos, que se ubican con `style.top` y `style.left`, ni con las ventanas, la confirmación, el aviso, el menú y la descarga de la libreta.
+  - **Pedidos**: todos van a `localhost:3000` y ninguno es un `.svg`. Son el chunk inicial, el de la libreta al descargarla y las tres `.woff2`.
+  - **Libreta**: la de 13 services tiene 14 hojas, con las cuatro tipografías.
+  - **Registros**:
+    - el de nginx guarda la fecha, el método, la dirección sin la consulta, el estado, el tamaño y el tiempo;
+    - ni el de nginx ni el del server tienen emails, IP, contraseñas ni enlaces.
+  - **Limpieza**: se borró con `down -v`. El volumen de la base se había creado en este recorrido. También se borró el de copias de ese proyecto, que estaba vacío porque `BACKUP_ENABLED=false`.
+- **axe-core**, sin errores en lo que faltaba de T058: "Email actualizado", "No se pudo cambiar el email", "Iniciá sesión" y A 123 BCD con "Página 1 de 1.000".
+- **No se hizo**: la comparación de renglones y bordes contra el CSS del último commit con la letra normal. Los íconos cambian la disposición a propósito en casi todas las pantallas, así que esa comparación no distingue un error de un cambio pedido.
+- **Pasa a la próxima spec** (sin marcar en esta lista):
+  - **T059–T117, con lo que les falta**:
+    - el celular real (Android e iPhone) y la tablet táctil, con Atrás de Android y el gesto de Atrás;
+    - TalkBack y VoiceOver;
+    - el modo de alto contraste de Windows y el modo oscuro;
+    - el throttling real de DevTools ("Slow 4G" y "Offline") y la opción de reducir el movimiento del sistema;
+    - los tiempos en el celular de referencia;
+    - dos dispositivos reales;
+    - los 48 px con pantalla táctil y la letra grande del celular;
+    - Firefox, Safari y Edge, y la opción "Grande" real de los navegadores;
+    - Lighthouse;
+    - los gestores de contraseñas y el teclado del celular;
+    - las libretas en Acrobat Reader o con `pdffonts`, en otro celular y en otra computadora sin las tipografías;
+    - producción real: HTTPS y la redirección de `http://`, la cookie `__Host-` con `Secure`, el proxy, las copias con `BACKUP_ENABLED=true`, Uptime Kuma y el SMTP real en Gmail y en Outlook;
+    - la prueba de 1.000 dueños con k6;
+    - la revisión de FR-011 de v2;
+    - el pre-commit, al commitear;
+    - T069 de 003 (`nplus1`);
+    - la flecha del filtro por año con la lista abierta (T121): en Chrome y Edge, en Firefox y Safari, y en el celular real.
+  - F1 no pasa: el dueño eligió la opción (b) y se corrigió en T119.
+
+## Cierre (2026-12-07)
+
+**Cierre**: el dueño dio por terminada esta spec, sin commitear todavía (el commit lo hace el dueño). Están hechas T001–T058 y T118–T122. T059–T117 quedan sin marcar porque pasan a la próxima spec, con lo que les falta según "Pasa a la próxima spec" del recorrido de cierre.
+
+- **Controles al cerrar**, en `client/` después de T121: lint, type-check, Prettier, los 1.760 tests con cobertura (sentencias, ramas, funciones y líneas) de 98,07, 91,34, 99,36 y 99,14 %, y el build, con el chunk inicial de 111,73 kB con gzip. El server no cambia en esta spec.
+- **El entorno de desarrollo**: las cuentas de los recorridos (`v7c-*`, `v7f-*` y `v7g-*`) se eliminaron por la API. Queda, a pedido del dueño, `prueba@guantera.test`, con 19 vehículos y unos 10.270 services para probar, y su contraseña no está en el repositorio. Las cuentas del dueño no se tocaron.
+

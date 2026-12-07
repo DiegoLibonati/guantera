@@ -11,6 +11,7 @@ import VehicleService from "@/services/vehicleService";
 import { GuanteraRouter } from "@/router/GuanteraRouter";
 
 import { AddressProbe } from "@tests/__mocks__/addressProbe.mock";
+import { expectAlertMessage, expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -79,12 +80,14 @@ describe("DeleteAccountPage", () => {
     expect(within(text).getByText("No se puede deshacer.").tagName).toBe("STRONG");
   });
 
-  it("should have Contraseña with the focus and Mostrar inside", async () => {
+  it("should have Contraseña with the focus and the eye inside", async () => {
     await renderPage();
     const input = within(getWindow()).getByLabelText("Contraseña");
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute("autocomplete", "current-password");
-    expect(within(getWindow()).getByRole("button", { name: "Mostrar" })).toBeInTheDocument();
+    expect(
+      within(getWindow()).getByRole("button", { name: "Mostrar contraseña" })
+    ).toBeInTheDocument();
   });
 
   it("should have Eliminar cuenta as danger and Cancelar as secondary", async () => {
@@ -160,6 +163,16 @@ describe("DeleteAccountPage", () => {
         "Demasiados intentos. Probá de nuevo en 15 minutos."
       );
     });
+    expectAlertMessage(screen.getByRole("alert"), "window__alert");
+  });
+
+  it("should not draw icons in the title, the red button nor Cancelar (RN2)", async () => {
+    await renderPage();
+    expectNoIcon(
+      within(getWindow()).getByRole("heading", { name: "Eliminar tu cuenta" }),
+      within(getWindow()).getByRole("button", { name: "Eliminar cuenta" }),
+      within(getWindow()).getByRole("button", { name: "Cancelar" })
+    );
   });
 
   it.each([
@@ -186,11 +199,23 @@ describe("DeleteAccountPage", () => {
     expect(button).toHaveAttribute("aria-disabled", "true");
     await user.click(button);
     expect(mockedAccounts.deleteAccount).toHaveBeenCalledTimes(1);
+    const close = within(getWindow()).getByRole("button", { name: "Cerrar" });
+    expect(close).toHaveAttribute("aria-disabled", "true");
+    await user.click(close);
+    expect(getWindow()).toBeInTheDocument();
+    expect(screen.getByTestId("address")).toHaveTextContent(/^\/perfil\/eliminar-cuenta$/);
     expect(await axe(container)).toHaveNoViolations();
     await act(async () => {
       pending.resolve(apiNetworkError());
       await pending.promise;
     });
+  });
+
+  it("should close with the X, back to /perfil with the focus on Eliminar cuenta (CA13)", async () => {
+    await renderPage();
+    const user = userEvent.setup();
+    await user.click(within(getWindow()).getByRole("button", { name: "Cerrar" }));
+    await expectBackOnProfile();
   });
 
   it("should have no accessibility violations", async () => {

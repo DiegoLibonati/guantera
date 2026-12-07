@@ -36,7 +36,7 @@ interface IconProps {
 }
 ```
 
-- Dibuja `<Glyph aria-hidden="true" size={ICON_SIZES[size]} strokeWidth={ICON_STROKE_WIDTH} absoluteStrokeWidth className="icon icon--{size} {className}" />`.
+- Dibuja `<Glyph aria-hidden="true" size={ICON_SIZES[size]} strokeWidth={ICON_STROKE_WIDTH * ICON_VIEWBOX_SIZE / ICON_SIZES[size]} className="icon icon--{size} {className}" />`: el trazo que daba `absoluteStrokeWidth`, obsoleta en `lucide-react` 1.85 ([research R2](../research.md#r2-cómo-se-dibuja-cada-ícono-rn1-fr-007-ca4-sc-001)).
 - `.icon { flex: none; display: block; }` y `.icon--{size} { width: var(--icon-size-{size}); height: var(--icon-size-{size}); }`.
 - Es el único lugar que dibuja un componente de `lucide-react` (research R2).
 
@@ -79,7 +79,7 @@ interface TooltipProps {
 }
 ```
 
-- **`useTooltip(anchorRef, label, disabled)`** devuelve `open`, `tooltipRef` y los manejadores `onPointerEnter` y `onPointerLeave` del globo. Escucha en el botón `pointerenter`, `pointerleave`, `pointerdown`, `focus` y `blur`, y en `document` `keydown` (Escape) mientras está abierto. Las reglas están en [research R4](../research.md#r4-el-globo-rn3-cl3-cl4-cl6cl8-cl10-cl12-cl13-ca13-sc-003) y en el [estado del globo](../data-model.md#globo-usetooltip).
+- **`useTooltip(anchorRef, disabled)`** devuelve `open`, `tooltipRef` y los manejadores `onPointerEnter` y `onPointerLeave` del globo. Escucha en el botón `pointerenter`, `pointerleave`, `pointerdown`, `focus` y `blur`, y en `document` `keydown` (Escape) mientras está abierto. Las reglas están en [research R4](../research.md#r4-el-globo-rn3-cl3-cl4-cl6cl8-cl10-cl12-cl13-ca13-sc-003) y en el [estado del globo](../data-model.md#globo-usetooltip).
 - **`Tooltip`** dibuja, solo con `open`:
 
   ```html
@@ -178,7 +178,7 @@ Todos de 20 px salvo donde dice otro tamaño. "Componente" es el que importa el 
 
 | Lugar (spec)                                             | Componente de Lucide       | Dónde                                                    |
 | -------------------------------------------------------- | -------------------------- | -------------------------------------------------------- |
-| Botón de la cuenta (RN3)                                 | `UserRound` en `Avatar`, `ChevronDown` | `AccountMenu`, `Avatar`                      |
+| Botón de la cuenta (RN3)                                 | `UserRound` en `Avatar`, `ChevronDown` (`ChevronUp` con el menú abierto) | `AccountMenu`, `Avatar`                      |
 | Lápiz y tacho de la tarjeta de service (RN3)             | `Pencil`, `Trash2`         | `ServiceRecordItem`                                      |
 | Ojo (RN3)                                                | `Eye`, `EyeOff`            | `PasswordField`                                          |
 | X de las ventanas (RN3)                                  | `X`                        | `Window`                                                 |
@@ -195,7 +195,7 @@ Todos de 20 px salvo donde dice otro tamaño. "Componente" es el que importa el 
 | "Cambiar email" y "Cambiar contraseña"                   | `Pencil`                   | `ProfilePage`                                            |
 | "Eliminar cuenta"                                        | `Trash2`                   | `ProfilePage`                                            |
 | Búsqueda                                                 | `Search`                   | `ServiceRecordFilters` (ya está)                         |
-| Filtro por año                                           | `Calendar`, `ChevronDown`  | `ServiceRecordFilters`                                   |
+| Filtro por año                                           | `Calendar`, `ChevronDown` (girada con `:open`) | `ServiceRecordFilters`                                   |
 | Campo "Fecha"                                            | `Calendar`                 | `DateField`                                              |
 | Línea de error, de 16 px                                 | `CircleAlert`              | `FieldHint`                                              |
 | Avisos                                                   | `CircleCheck`              | `Toast`                                                  |
@@ -253,25 +253,29 @@ Ningún otro lugar lleva ícono (RN2, FR-002). En particular: ni "Guardar", "Can
 
 ```html
 <div class="paginator">
-  <div class="paginator__previous">
-    <!-- debajo de 40em -->
-    <IconButton id="paginator-previous" variant="secondary" icon={ChevronLeft}
-                label="Página anterior" ariaDisabled={busy} />
-    <!-- desde 40em -->
-    <Action id="paginator-previous" variant="secondary" icon={ChevronLeft}
-            ariaDisabled={busy}>Anterior</Action>
-  </div>
-  <p class="paginator__status" aria-live="polite" aria-atomic="true">Página 2 de 4</p>
-  <div class="paginator__next">
-    <!-- debajo de 40em: IconButton "Página siguiente" con ChevronRight -->
-    <!-- desde 40em: Action "Siguiente" con ChevronRight e iconPosition="end" -->
+  <div class="paginator__bar">
+    <div class="paginator__previous">
+      <!-- debajo de 40em -->
+      <IconButton id="paginator-previous" variant="secondary" icon={ChevronLeft}
+                  label="Página anterior" ariaDisabled={busy} />
+      <!-- desde 40em -->
+      <Action id="paginator-previous" variant="secondary" icon={ChevronLeft}
+              ariaDisabled={busy}>Anterior</Action>
+    </div>
+    <p class="paginator__status" aria-live="polite" aria-atomic="true">Página 2 de 4</p>
+    <div class="paginator__next">
+      <!-- debajo de 40em: IconButton "Página siguiente" con ChevronRight -->
+      <!-- desde 40em: Action "Siguiente" con ChevronRight e iconPosition="end" -->
+    </div>
   </div>
 </div>
 ```
 
-- `.paginator { display: grid; grid-template-areas: "previous status next"; grid-template-columns: var(--control-height) minmax(0, 1fr) var(--control-height); align-items: center; column-gap: var(--space-3); }`.
+- `.paginator { container-type: inline-size; }`: es el contenedor, y la grilla es `.paginator__bar` (F1, research R6).
+- `.paginator__bar { display: grid; grid-template-areas: "previous status next"; grid-template-columns: var(--control-height) minmax(0, 1fr) var(--control-height); align-items: center; column-gap: var(--space-3); }`.
 - Desde `40em`: `grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)`, como en v5.
 - `.paginator__status` en su área, centrado, con `min-width: 0`: con la letra grande pasa a dos renglones.
+- `@container (max-width: 12.75em)`: `grid-template-areas: "status status" "previous next"`, `grid-template-columns: auto auto`, `justify-content: space-between` y `row-gap: var(--space-2)`. "Página X de Y" va arriba, y las flechas debajo, una en cada borde.
 - La caja de la flecha que falta queda vacía y conserva su columna.
 
 ## Textos
@@ -313,5 +317,5 @@ Ningún otro lugar lleva ícono (RN2, FR-002). En particular: ni "Guardar", "Can
 - **Contraste** (SC-005): todos los colores son de RN1 de v4. Cada ícono da al menos 3 a 1 contra su fondo: azul patente, rojo, tinta y gris sobre blanco o sobre #EDEEF1, blanco sobre azul patente, sobre rojo y sobre tinta, y #5C6370 sobre #DCDDE1 (4,4 a 1, RN5).
 - **Alto contraste** (CA23, CL17): research R14.
 - **Movimiento** (CL4): el globo usa `var(--duration)`, que con "reducir el movimiento" vale `0ms`.
-- **Ancho y letra** (RN6, CL5, CL11, CL15): a 320 px con la letra al 200 %, nada se desplaza de costado, el paginador sigue en una fila, el título de la ventana pasa de renglón antes de la X y el ojo pasa debajo del campo angosto.
+- **Ancho y letra** (RN6, CL5, CL11, CL15): a 320 px con la letra al 200 %, nada se desplaza de costado, "Página X de Y" va arriba de las flechas, el título de la ventana pasa de renglón antes de la X y el ojo pasa debajo del campo angosto.
 - **jest-axe** sin excepciones en los componentes nuevos y en los que cambian.

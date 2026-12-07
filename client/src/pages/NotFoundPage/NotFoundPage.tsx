@@ -1,4 +1,4 @@
-import { FileQuestion } from "lucide-react";
+import { FileQuestionMark } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 
@@ -20,7 +20,7 @@ const NotFoundPage = (): JSX.Element => {
   return (
     <main className="screen not-found-page">
       <StateCard
-        icon={FileQuestion}
+        icon={FileQuestionMark}
         title={texts.notFound}
         text={texts.notFoundText}
         headingLevel={1}

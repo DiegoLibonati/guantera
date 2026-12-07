@@ -1,6 +1,10 @@
 .avatar {
-  display: block;
+  display: grid;
   flex: none;
+  place-items: center;
+  color: var(--color-ink-muted);
+  background-color: var(--color-line);
+  border-radius: 50%;
 }
 
 .avatar--header {
@@ -11,12 +15,4 @@
 .avatar--profile {
   width: var(--avatar-size-profile);
   height: var(--avatar-size-profile);
-}
-
-.avatar__circle {
-  fill: var(--color-line);
-}
-
-.avatar__silhouette {
-  fill: var(--color-ink-muted);
 }

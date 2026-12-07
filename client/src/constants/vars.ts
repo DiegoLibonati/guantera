@@ -19,6 +19,14 @@ export const YEAR_PARAM = "anio";
 export const MAX_PAGE = 999_999;
 export const MIN_SEARCH_YEAR = 1900;
 export const MAX_SEARCH_YEAR = 9999;
+export const ICON_STROKE_WIDTH = 1.75;
+export const ICON_VIEWBOX_SIZE = 24;
+export const ICON_SIZES = { error: 16, control: 20, state: 32, avatar: 56 } as const;
+export const TOOLTIP_DELAY_MS = 500;
+export const TOOLTIP_VIEWPORT_MARGIN_PX = 8;
+export const COARSE_POINTER_QUERY = "(pointer: coarse)";
+export const WIDE_SCREEN_QUERY = "(min-width: 40em)";
+export const HOVER_QUERY = "(any-hover: hover)";
 
 export const LOGBOOK_PAGE_WIDTH = 419.53;
 export const LOGBOOK_PAGE_HEIGHT = 595.28;

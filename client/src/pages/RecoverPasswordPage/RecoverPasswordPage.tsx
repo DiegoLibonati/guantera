@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { FieldErrorKey } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import AuthCard from "@/components/AuthCard/AuthCard";
 import TextField from "@/components/TextField/TextField";
 
@@ -100,7 +101,7 @@ const RecoverPasswordPage = (): JSX.Element => {
           {outcome === "requested" ? texts.resetRequested : null}
         </p>
         <div role="alert" className="recover-password-page__alert live-region">
-          {outcome === "saveError" ? texts.saveError : null}
+          {outcome === "saveError" ? <AlertMessage text={texts.saveError} /> : null}
         </div>
       </form>
       <div className="recover-password-page__links">

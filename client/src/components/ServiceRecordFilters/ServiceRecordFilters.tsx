@@ -1,9 +1,10 @@
-import { ChevronDown, Search } from "lucide-react";
+import { Calendar, ChevronDown, Search, X } from "lucide-react";
 
 import type { JSX } from "react";
 import type { ServiceRecordFiltersProps } from "@/types/props";
 
 import Action from "@/components/Action/Action";
+import Icon from "@/components/Icon/Icon";
 
 import { formatFilterCount } from "@/helpers/formatFilterCount";
 
@@ -27,7 +28,7 @@ const ServiceRecordFilters = ({
   <div className="service-record-filters">
     <div className="service-record-filters__fields">
       <div className="service-record-filters__search">
-        <Search aria-hidden="true" strokeWidth={1.75} className="service-record-filters__icon" />
+        <Icon icon={Search} size="control" className="service-record-filters__icon" />
         <input
           id="service-record-search"
           type="search"
@@ -45,6 +46,7 @@ const ServiceRecordFilters = ({
         />
       </div>
       <div className="service-record-filters__year-control">
+        <Icon icon={Calendar} size="control" className="service-record-filters__year-calendar" />
         <select
           id="service-record-year"
           className="service-record-filters__year"
@@ -61,11 +63,7 @@ const ServiceRecordFilters = ({
             </option>
           ))}
         </select>
-        <ChevronDown
-          aria-hidden="true"
-          strokeWidth={1.75}
-          className="service-record-filters__year-icon"
-        />
+        <Icon icon={ChevronDown} size="control" className="service-record-filters__year-icon" />
       </div>
     </div>
     {filtering && shown > 0 ? (
@@ -73,7 +71,7 @@ const ServiceRecordFilters = ({
         <p role="status" className="service-record-filters__count">
           {formatFilterCount(shown, total)}
         </p>
-        <Action id="clear-filters" variant="secondary" onClick={onClear}>
+        <Action id="clear-filters" variant="secondary" icon={X} onClick={onClear}>
           {texts.clearFilters}
         </Action>
       </div>

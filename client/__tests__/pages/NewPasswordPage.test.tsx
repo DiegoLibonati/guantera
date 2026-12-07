@@ -15,6 +15,7 @@ import NewPasswordPage from "@/pages/NewPasswordPage/NewPasswordPage";
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
+import { expectAlertRegion, expectNoIcon } from "@tests/__mocks__/icon.mock";
 import {
   apiHttpError,
   apiNetworkError,
@@ -160,8 +161,12 @@ describe("NewPasswordPage", () => {
       expect(
         screen.getByText("Venció o ya se usó. Pedí uno nuevo para crear tu contraseña.")
       ).toBeInTheDocument();
+      expect(container.querySelector(".auth-card__state svg.lucide-link-2-off")).toHaveClass(
+        "icon--state"
+      );
       expect(screen.queryByLabelText("Contraseña nueva")).not.toBeInTheDocument();
       const link = screen.getByRole("link", { name: "Pedir un enlace nuevo" });
+      expectNoIcon(link, screen.getByText("Guantera"));
       expect(link).toHaveAttribute("href", "/recuperar-contrasena");
       expect(link).toHaveClass("action", "action--primary");
       expect(await axe(container)).toHaveNoViolations();
@@ -178,6 +183,7 @@ describe("NewPasswordPage", () => {
     const state = await screen.findByRole("heading", { level: 2, name: "No se pudo cargar." });
     const title = screen.getByRole("heading", { level: 1, name: "Creá una contraseña nueva" });
     expect(title.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector(".state-card svg.lucide-wifi-off")).toHaveClass("icon--state");
     expect(screen.getByText("Revisá tu conexión.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reintentar" })).toHaveClass("action--secondary");
     expect(await axe(container)).toHaveNoViolations();
@@ -224,6 +230,12 @@ describe("NewPasswordPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("should keep the alert region empty without a message and draw no icon in Guardar contraseña (RN2)", async () => {
+    const { container } = await renderForm();
+    expect(container.querySelector(".new-password-page__alert")).toBeEmptyDOMElement();
+    expectNoIcon(screen.getByRole("button", { name: "Guardar contraseña" }));
+  });
+
   it("should show saveError and keep what was typed without connection", async () => {
     mockedAccounts.resetPassword.mockResolvedValue(apiNetworkError());
     await renderForm();
@@ -233,6 +245,10 @@ describe("NewPasswordPage", () => {
         "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
       );
     });
+    expectAlertRegion(
+      screen.getByRole("alert"),
+      "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
+    );
     expect(screen.getByLabelText("Contraseña nueva")).toHaveValue("nueva1234");
   });
 

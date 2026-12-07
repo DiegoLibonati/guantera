@@ -9,6 +9,7 @@ import type { Profile } from "@/types/app";
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
+import { expectNoAnnouncedIcon, expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { renderApp, renderAppStrict } from "@tests/__mocks__/render.mock";
 import { apiNetworkError, apiOk, createMockMe, deferred } from "@tests/__mocks__/vehicle.mock";
 
@@ -130,9 +131,42 @@ describe("ProfilePage", () => {
       expect(within(main).queryByRole("button")).not.toBeInTheDocument();
     });
 
+    it.each([
+      ["#change-email", "Cambiar email", "lucide-pencil"],
+      ["#change-password", "Cambiar contraseña", "lucide-pencil"],
+      ["#delete-account", "Eliminar cuenta", "lucide-trash-2"],
+    ])("should draw the icon of %s before its text (CA16)", async (selector, name, iconClass) => {
+      await renderPage();
+      const link = getMain().querySelector<HTMLElement>(selector);
+      const icon = link?.firstElementChild;
+      expect(icon?.tagName.toLowerCase()).toBe("svg");
+      expect(icon).toHaveClass("icon", "icon--control", "action__icon", iconClass);
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+      expect(link).toBe(screen.getByRole("link", { name }));
+      expect(link).toHaveTextContent(new RegExp(`^${name}$`));
+    });
+
+    it("should not draw icons in the h1, the titles of the cards nor the email (RN2)", async () => {
+      await renderPage();
+      expectNoIcon(
+        screen.getByRole("heading", { level: 1, name: "Mi perfil" }),
+        screen.getByRole("heading", { level: 2, name: "Email" }),
+        screen.getByRole("heading", { level: 2, name: "Contraseña" }),
+        ...screen.getAllByText("ana@mail.com")
+      );
+    });
+
     it("should focus the heading", async () => {
       await renderPage();
       expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toHaveFocus();
+    });
+
+    it("should keep the exact names of Cambiar email, Cambiar contraseña and Eliminar cuenta, announcing no icon (FR-007)", async () => {
+      const { container } = await renderPage();
+      expect(document.getElementById("change-email")).toHaveAccessibleName("Cambiar email");
+      expect(document.getElementById("change-password")).toHaveAccessibleName("Cambiar contraseña");
+      expect(document.getElementById("delete-account")).toHaveAccessibleName("Eliminar cuenta");
+      expectNoAnnouncedIcon(container);
     });
 
     it("should have no accessibility violations", async () => {
@@ -150,6 +184,7 @@ describe("ProfilePage", () => {
       expect(within(section).getByRole("status")).toHaveTextContent(
         "Te enviamos un enlace a ana.perez@mail.com para confirmar el cambio."
       );
+      expectNoIcon(within(section).getByRole("status"));
     });
 
     it("should have no accessibility violations", async () => {

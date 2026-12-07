@@ -1,4 +1,4 @@
-import { WifiOff } from "lucide-react";
+import { Link2Off, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -54,8 +54,12 @@ const EmailConfirmationLinkPage = (): JSX.Element => {
 
   if (status === "expired") {
     return (
-      <AuthCard title={texts.linkExpiredTitle} headingRef={headingRef}>
-        <p className="email-confirmation-link-page__text">{texts.confirmLinkExpired}</p>
+      <AuthCard
+        title={texts.linkExpiredTitle}
+        icon={Link2Off}
+        text={texts.confirmLinkExpired}
+        headingRef={headingRef}
+      >
         <div className="email-confirmation-link-page__actions">
           <Link to="/iniciar-sesion" replace className="action action--primary">
             {texts.signIn}

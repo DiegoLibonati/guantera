@@ -1,6 +1,9 @@
 import type { JSX } from "react";
 import type { TextFieldProps } from "@/types/props";
 
+import FieldHint from "@/components/FieldHint/FieldHint";
+import Icon from "@/components/Icon/Icon";
+
 import "@/components/TextField/TextField.css";
 
 const TextField = ({
@@ -12,6 +15,7 @@ const TextField = ({
   error,
   prefix,
   suffix,
+  icon,
   type,
   inputMode,
   autoCapitalize,
@@ -25,6 +29,7 @@ const TextField = ({
     "text-field__control",
     prefix ? "text-field__control--prefix" : null,
     suffix ? "text-field__control--suffix" : null,
+    icon ? "text-field__control--icon" : null,
   ]
     .filter(Boolean)
     .join(" ");
@@ -57,18 +62,14 @@ const TextField = ({
           spellCheck={spellCheck}
           autoComplete={autoComplete}
         />
+        {icon ? <Icon icon={icon} size="control" className="text-field__icon" /> : null}
         {suffix ? (
           <span className="text-field__suffix" aria-hidden="true">
             {suffix}
           </span>
         ) : null}
       </div>
-      <p
-        id={hintId}
-        className={error ? "text-field__hint text-field__hint--error" : "text-field__hint"}
-      >
-        {error ?? hint}
-      </p>
+      <FieldHint id={hintId} text={error ?? hint} error={Boolean(error)} />
     </div>
   );
 };

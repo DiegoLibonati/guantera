@@ -58,6 +58,8 @@ Preguntas hechas antes de redactar la spec, a pedido del dueño.
 - Q: (durante `/speckit-clarify`) Hoy el título y el texto de las confirmaciones y de las pantallas de los enlaces van alineados a la izquierda. Los estados vacíos y "No se pudo cargar.", que también tienen un ícono de 32 px arriba del título, van centrados. ¿Cómo se alinean el triángulo de las confirmaciones y el ícono de las pantallas de los enlaces? → A: Centrados. En las dos confirmaciones y en las pantallas de los enlaces, el ícono, el título y el texto van centrados, como los estados vacíos y los diálogos con ícono de Material Design 3. Los botones quedan donde están (RN5 de v4). Así, las pantallas de los enlaces se ven igual que su "No se pudo cargar.", que ya está centrado. Queda en RN4 y en los escenarios 9 y 11 de la User Story 2.
 - Q: (durante `/speckit-clarify`) Al abrirse una ventana, el foco sigue yendo al primer campo (v4). Con el teclado, ¿en qué lugar del orden de Tab va la X? → A: Primero, como se ve: después del título y antes de los campos, en el orden en que se lee la ventana (WCAG 2.4.3). Desde el primer campo, Shift+Tab llega a la X, y el lector de pantalla la encuentra al principio, al lado del título. Queda en RN3 y en el escenario 10 de la User Story 3.
 - Q: (durante `/speckit-plan`) CL2 y RN3 dicen que la X hace lo mismo que "Cancelar" y que, mientras se guarda, no hace nada. Así funcionan las tres ventanas de v6. Pero en "Agregar vehículo", "Corregir patente", "Agregar service" y "Editar service", "Cancelar" y Escape cierran la ventana aunque se esté guardando, y el guardado sigue por detrás. ¿Cómo quedan esas ventanas? → A: Las siete iguales. Mientras se guarda, la X, "Cancelar" y Escape no hacen nada, como en las ventanas de v6, y "Cancelar" queda deshabilitado hasta que termina. Queda en CL2 y en la tabla de cambios.
+- Q: (después de implementar, F1 del recorrido en Chrome) A 320 px con la letra al 200 %, entre las dos flechas quedan 16 px para "Página X de Y", y el texto se parte letra por letra en 10 a 14 renglones. A 375 px ocupa tres renglones, y "Página 1 de 1.000" también ocupa tres a 414 px. Con controles de 2,75 rem, CL5 y SC-004 no se pueden cumplir ahí. ¿Qué se hace? → A: Cuando "Página X de Y" no entra en dos renglones entre las flechas, pasa a su propia fila, arriba de ellas, como en v5. Las flechas quedan debajo, una en cada borde. En los demás tamaños sigue todo en una fila. Queda en RN6, CL5, SC-004, el escenario 4 de la User Story 4 y la tabla de cambios.
+- Q: (pedido del dueño, después de implementar) Al abrir el menú de la cuenta o la lista del filtro por año, la flecha sigue hacia abajo. ¿Cambia? → A: Sí. Mientras el desplegable está abierto, la flecha apunta hacia arriba (`chevron-up`), y al cerrarse vuelve hacia abajo. La lista del año la dibuja el dispositivo, así que su flecha gira solo en los navegadores que avisan que la lista está abierta (`:open`). En los demás queda hacia abajo, como hasta ahora. Queda en RN3 y RN4.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -173,7 +175,7 @@ Usos reales:
 1. **Dado** TalkBack o VoiceOver, **cuando** se llega a "Agregar service", **entonces** se anuncia solo "Agregar service": el ícono no se lee. _(FR-007, RN1)_
 2. **Dado** el modo de alto contraste de Windows, **cuando** se recorren las pantallas, **entonces** todos los íconos se ven, en el color del texto del sistema. _(CA23, RN6)_
 3. **Dado** el tamaño de letra del navegador en "Grande", **cuando** se recorren las pantallas, **entonces** los íconos crecen con el texto y siguen alineados con él. _(CA4, RN1)_
-4. **Dado** un celular de 320 px con la letra al 200 %, **cuando** se recorren las pantallas, **entonces** nada se desplaza de costado, y el paginador sigue en una fila, con "Página X de Y" en dos renglones si hace falta. _(CL5, RN6)_
+4. **Dado** un celular de 320 px con la letra al 200 %, **cuando** se recorren las pantallas, **entonces** nada se desplaza de costado, y "Página X de Y" va en su propia fila, arriba de las flechas, porque entre ellas no entra. _(CL5, RN6)_
 5. **Dado** la opción de reducir el movimiento, **cuando** aparece un globo, **entonces** aparece sin transición. _(CL4)_
 6. **Dado** una conexión lenta, **cuando** se abre cualquier pantalla, **entonces** los íconos aparecen junto con el texto, sin cuadros vacíos ni parpadeo. _(CA24, RN7)_
 7. **Dado** un vehículo con services, **cuando** se descarga la libreta, **entonces** no tiene íconos ni emojis, como en v6. _(CA5, FR-006)_
@@ -189,7 +191,7 @@ Los casos CL1 a CL5 son los de la descripción. Del CL6 en adelante salen de las
 - **CL2** — Se toca la X de una ventana mientras se guarda: la ventana no se cierra hasta que termina de guardar, igual que con "Cancelar" y con Escape. Vale para las siete ventanas (aclaración del 2026-12-07, durante `/speckit-plan`).
 - **CL3** — Una tablet con mouse: los globos aparecen al pasar el mouse.
 - **CL4** — La opción de reducir el movimiento está activada: los globos aparecen sin transición.
-- **CL5** — La letra del navegador es muy grande en el celular: los íconos crecen y el paginador sigue en una fila, porque en el celular solo muestra flechas.
+- **CL5** — La letra del navegador es muy grande en el celular: los íconos crecen y el paginador sigue en una fila, porque en el celular solo muestra flechas, con "Página X de Y" en dos renglones si hace falta. Si ni así entra entre las flechas, como a 320 px con la letra al 200 %, "Página X de Y" pasa a su propia fila, arriba de ellas, como en v5.
 - **CL6** — Con el menú de la cuenta abierto, el botón de la cuenta no muestra su globo, que taparía el menú.
 - **CL7** — Se aprieta Escape con un globo a la vista: el globo se cierra. Si el foco está dentro de una ventana, Escape además cierra la ventana, como siempre (RN8 de v4), y el globo se va con ella.
 - **CL8** — El mouse pasa del botón al globo: el globo sigue a la vista, y se va cuando el mouse sale de los dos.
@@ -219,7 +221,7 @@ Todo lo de v1 a v6 se mantiene igual, salvo lo de esta tabla.
 | RN1 de v6 y Assumptions de v6: la foto genérica es un dibujo propio, una silueta de cabeza y hombros que no es de la colección de íconos. | Es el ícono `user-round` de Lucide, centrado en el mismo círculo y con los mismos colores (RN5). |
 | RN5 y RN6 de v4: "Mostrar" y "Ocultar" son botones de texto dentro de los campos de contraseña. | Son el ojo y el ojo tachado, con los nombres "Mostrar contraseña" y "Ocultar contraseña" (RN3). |
 | RN5 y RN7 de v4: la tarjeta de service tiene abajo a la derecha "Editar" (texto) y "Eliminar" (peligro en texto). | Tiene el lápiz y el tacho (RN3). |
-| RN1 de v5 y sus aclaraciones: en el celular, "Página X de Y" va arriba, y "Anterior" y "Siguiente", debajo. Con la letra al 200 %, "Siguiente" puede pasar a otra fila. | En el celular, el paginador va en una fila, con las flechas solas y "Página X de Y" al centro. Desde 640 px, las flechas van con "Anterior" y "Siguiente" (RN6). |
+| RN1 de v5 y sus aclaraciones: en el celular, "Página X de Y" va arriba, y "Anterior" y "Siguiente", debajo. Con la letra al 200 %, "Siguiente" puede pasar a otra fila. | En el celular, el paginador va en una fila, con las flechas solas y "Página X de Y" al centro. Si la letra es tan grande que "Página X de Y" no entra entre las flechas, va arriba de ellas, como en v5. Desde 640 px, las flechas van con "Anterior" y "Siguiente" (RN6). |
 | RN8 de v4 y FR-010 de v6: las ventanas se cierran con "Cancelar", Escape y Atrás. | Las siete ventanas suman la X arriba a la derecha (FR-005). Las confirmaciones siguen sin X y suman el triángulo, con el título y el texto centrados (RN4). |
 | RN8 de v4: en "Agregar vehículo", "Corregir patente", "Agregar service" y "Editar service", "Cancelar" y Escape cierran la ventana también mientras se guarda. | Mientras se guarda, la X, "Cancelar" y Escape no hacen nada en las siete ventanas, como en las de v6, y "Cancelar" queda deshabilitado hasta que termina (CL2, aclaración del 2026-12-07). |
 | RN6 de v4: la búsqueda tiene la lupa y el filtro por año, la flecha hacia abajo. El campo "Fecha" y la línea de error no tienen ícono. | Se suman el calendario del filtro, a la izquierda; el del campo "Fecha", a la derecha; y el ícono de la línea de error (RN4). |
@@ -289,7 +291,7 @@ Lista cerrada. Ningún otro botón muestra solo un ícono.
 
 | Botón | Ícono de Lucide | Nombre que se anuncia y aparece en el globo | Dónde | Color |
 | --- | --- | --- | --- | --- |
-| Cuenta | `user-round` en la foto de RN5, con `chevron-down` a la derecha | "Menú de la cuenta" | Encabezado | La foto de RN5 y la flecha en blanco, como en v6 |
+| Cuenta | `user-round` en la foto de RN5, con `chevron-down` a la derecha, que con el menú abierto pasa a `chevron-up` | "Menú de la cuenta" | Encabezado | La foto de RN5 y la flecha en blanco, como en v6 |
 | Editar service | `pencil` | "Editar service del 15/03/2026 a 45.000 km" | Tarjeta de service | Azul patente #0B3A8E |
 | Eliminar service | `trash-2` | "Eliminar service del 15/03/2026 a 45.000 km" | Tarjeta de service | Rojo #B3261E |
 | Mostrar u ocultar la contraseña | `eye` o `eye-off` | "Mostrar contraseña" u "Ocultar contraseña" | Dentro de cada campo de contraseña, a la derecha | Azul patente #0B3A8E |
@@ -338,7 +340,7 @@ Lista cerrada. Ningún otro botón muestra solo un ícono.
 | Paginador, desde 640 px | "Siguiente", con el ícono a la derecha | `chevron-right` |
 | Búsqueda | Dentro del campo, a la izquierda | `search` |
 | Filtro por año | Dentro del campo, a la izquierda | `calendar` |
-| Filtro por año | Dentro del campo, a 16 px del borde derecho. La dibuja Guantera, no el dispositivo (aclaraciones del 2026-12-01 de v4 y del 2026-12-07). La lista abierta la sigue dibujando el dispositivo | `chevron-down` |
+| Filtro por año | Dentro del campo, a 16 px del borde derecho. La dibuja Guantera, no el dispositivo (aclaraciones del 2026-12-01 de v4 y del 2026-12-07). La lista abierta la sigue dibujando el dispositivo. Con la lista abierta apunta hacia arriba, en los navegadores que avisan que está abierta (aclaración del pedido del dueño) | `chevron-down` |
 | Campo "Fecha" | Dentro del campo, a la derecha. Tocarlo es lo mismo que tocar el campo (aclaración del 2026-12-07) | `calendar` |
 | Línea de error de un campo | Antes del mensaje, de 16 px y en rojo | `circle-alert` |
 | Avisos | A la izquierda del texto, en blanco | `circle-check` |
@@ -374,6 +376,7 @@ Lista cerrada. Ningún otro botón muestra solo un ícono.
   - Va en una sola fila: la flecha de "Página anterior" a la izquierda, "Página X de Y" al centro y la flecha de "Página siguiente" a la derecha.
   - En la primera y en la última página falta una flecha. Su lugar queda vacío, así que "Página X de Y" no se mueve (RN1 de v5).
   - Con la letra grande, "Página X de Y" puede pasar a dos renglones, y las flechas siguen en la misma fila (CL5).
+  - Si ni en dos renglones entra entre las flechas, como a 320 px con la letra al 200 %, "Página X de Y" va en su propia fila, arriba. Las flechas quedan debajo, una en cada borde, y la que falta deja su lugar vacío, como en la fila (CL5).
 - **Paginador desde 640 px**: las flechas van con "Anterior" y "Siguiente", en una fila, como en v5.
 - **Globos**: solo en los dispositivos con mouse, como una computadora o una tablet con mouse (RN3).
 - **Alto contraste**: en el modo de alto contraste de Windows, los íconos toman el color del texto del sistema y siguen viéndose (CA23, CL17).
@@ -405,7 +408,7 @@ Siguen vigentes todos los textos de v1 a v6, salvo los que esta tabla agrega o r
 - **SC-001**: Al recorrer todas las pantallas, ventanas, confirmaciones, estados, avisos y mensajes, cada ícono que se ve está en RN3, RN4 o RN5 y es de Lucide, de línea y con el mismo grosor. No hay ningún emoji, ningún "+", "›", "←" o "▾" usado como ícono, y ningún ícono en los lugares de RN2. _(CA1, CA2, CA3, FR-001, FR-002)_
 - **SC-002**: Solo los seis botones de RN3 muestran únicamente un ícono. Con TalkBack o VoiceOver, cada uno se anuncia con su nombre de RN3, y ningún ícono que va con texto se anuncia. _(CA8, CA10, FR-003, FR-004, FR-007)_
 - **SC-003**: En una computadora, cada botón de RN3 muestra su globo completo y dentro de la pantalla a los 0,5 segundos de dejar el mouse encima, y enseguida al llegar con Tab, también cerca de los cuatro bordes. En un celular, tocar esos botones nunca muestra un globo. _(CA7, CA9, CA13)_
-- **SC-004**: En un celular de 320 px, el paginador ocupa una sola fila en todas las páginas, también con la letra al 200 %. En la computadora muestra "Anterior" y "Siguiente" con sus flechas. _(CA12, CL5)_
+- **SC-004**: En un celular de 320 px, el paginador ocupa una sola fila en todas las páginas, con la letra normal y con la "Grande". Con la letra al 200 %, "Página X de Y" va arriba de las flechas, en un renglón, y nada se desplaza de costado. En la computadora muestra "Anterior" y "Siguiente" con sus flechas. _(CA12, CL5)_
 - **SC-005**: En el modo de alto contraste de Windows se ven todos los íconos. Un verificador de contraste encuentra solo colores de RN1 de v4, y cada ícono da al menos 3 a 1 contra su fondo, como pide WCAG para un elemento gráfico. _(CA23, RN1)_
 - **SC-006**: Con la letra del navegador en "Grande" y al 200 %, los íconos crecen con el texto y siguen centrados a lo alto con él, y a 320 px de ancho nada se desplaza de costado. _(CA4, RN6)_
 - **SC-007**: Con "Slow 4G", como en SC-008 de v4, al abrir cualquier pantalla no se ve ningún cuadro vacío ni ningún ícono que aparezca después del texto, y los tiempos de v2 a v6 se siguen cumpliendo. _(CA24, RN7)_
@@ -432,7 +435,7 @@ Siguen vigentes todos los textos de v1 a v6, salvo los que esta tabla agrega o r
   No aparece en el botón de la cuenta con el menú abierto, porque taparía el menú (CL6, CL7, CL8).
 - **Los mismos botones llevan el mismo ícono** en todos los lugares donde aparecen. Por ejemplo, "Agregar vehículo" y "Agregar service" llevan el signo más también en los estados vacíos, y "Limpiar filtros" lleva la X también en "Sin resultados" (CL14).
 - **Subrayado**: en los botones y enlaces de texto con ícono, va solo debajo del texto, como el de "← Mis vehículos" desde la aclaración del 2026-12-01 de v4.
-- **Paginador con la letra grande**: "Página X de Y" puede pasar a dos renglones, con las flechas en la misma fila (CL5).
+- **Paginador con la letra grande**: "Página X de Y" puede pasar a dos renglones, con las flechas en la misma fila. Si ni así entra, va arriba de ellas (CL5).
 - **Pista y avisos de límite**: no llevan ícono. Solo lo lleva el error, que es lo que pide atención.
 - **Los íconos vienen con Guantera**: no se piden a otro servicio, así que se ven con el texto, también con una conexión lenta (RN7). La licencia ISC de Lucide permite usarlos sin costo, y se cita junto a las licencias de las tipografías.
 - **Título de las ventanas**: pasa de renglón antes de llegar a la X (CL11).

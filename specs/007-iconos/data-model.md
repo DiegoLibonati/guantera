@@ -58,7 +58,13 @@ Sale `--paginator-row-gap`, que solo usaba el paginador de dos filas.
 
 **`client/src/constants/texts.ts`**: los textos de [contracts/ui.md](./contracts/ui.md#textos).
 
-**`client/src/types/`**: `IconSize` (`keyof typeof ICON_SIZES`), `TooltipPlacement` (`top`, `left` y `side`), las props de los componentes nuevos y `UseTooltip`, en sus archivos de siempre (CLAUDE.md: tipos exportados solo en `src/types/`).
+**`client/src/types/`** (CLAUDE.md: tipos exportados solo en `src/types/`):
+
+| Archivo    | Tipos nuevos                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `app.ts`   | `IconSize` (`keyof typeof ICON_SIZES`) y `TooltipPlacement` (`top`, `left` y `side: "below" \| "above"`)             |
+| `props.ts` | `IconProps`, `IconButtonProps`, `TooltipProps`, `AlertMessageProps` y `FieldHintProps`; `ActionProps.iconPosition`, `TextFieldProps.icon`, `AuthCardProps.icon` y `text`, y `WindowProps.pending` |
+| `hooks.ts` | `UseTooltip` y `UseMediaQuery` (`boolean`), que reemplaza a `UseCoarsePointer`                                       |
 
 ## Estado del client
 

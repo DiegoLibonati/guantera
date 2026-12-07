@@ -1,24 +1,29 @@
 type ChangeListener = (event: MediaQueryListEvent) => void;
 
-const COARSE_POINTER_QUERY = "(pointer: coarse)";
+const listeners = new Map<string, Set<ChangeListener>>();
 
-const listeners = new Set<ChangeListener>();
+const values = new Map<string, boolean>();
 
-let coarsePointer = false;
+const listenersOf = (query: string): Set<ChangeListener> => {
+  const existing = listeners.get(query);
+  if (existing) return existing;
+  const created = new Set<ChangeListener>();
+  listeners.set(query, created);
+  return created;
+};
 
 const createMediaQueryList = (query: string): MediaQueryList => {
-  const watchesPointer = query === COARSE_POINTER_QUERY;
   const add = (type: string, listener: ChangeListener): void => {
-    if (type === "change" && watchesPointer) listeners.add(listener);
+    if (type === "change") listenersOf(query).add(listener);
   };
   const remove = (type: string, listener: ChangeListener): void => {
-    if (type === "change") listeners.delete(listener);
+    if (type === "change") listenersOf(query).delete(listener);
   };
   const mediaQueryList = {
     media: query,
     onchange: null,
     get matches(): boolean {
-      return watchesPointer && coarsePointer;
+      return values.get(query) ?? false;
     },
     addEventListener: add,
     removeEventListener: remove,
@@ -41,13 +46,18 @@ export const installMatchMedia = (): void => {
   });
 };
 
-export const countPointerListeners = (): number => listeners.size;
+export const countMediaQueryListeners = (): number =>
+  Array.from(listeners.values()).reduce((total, set) => total + set.size, 0);
 
-export const setCoarsePointer = (coarse: boolean): void => {
-  if (coarsePointer === coarse) return;
-  coarsePointer = coarse;
-  const event = { matches: coarse, media: COARSE_POINTER_QUERY } as MediaQueryListEvent;
-  listeners.forEach((listener) => {
+export const setMediaQuery = (query: string, matches: boolean): void => {
+  if ((values.get(query) ?? false) === matches) return;
+  values.set(query, matches);
+  const event = { matches, media: query } as MediaQueryListEvent;
+  listenersOf(query).forEach((listener) => {
     listener(event);
   });
+};
+
+export const resetMediaQueries = (): void => {
+  values.clear();
 };

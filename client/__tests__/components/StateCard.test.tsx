@@ -27,6 +27,13 @@ describe("StateCard", () => {
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("should draw the icon with Icon at 32 px and a stroke of 1.75 px", () => {
+    const { container } = renderComponent();
+    const icon = container.querySelector("svg");
+    expect(icon).toHaveClass("icon", "icon--state", "state-card__icon", "lucide-car");
+    expect(icon).toHaveAttribute("stroke-width", "1.3125");
+  });
+
   it("should put the title in an h2 and the text below", () => {
     renderComponent();
     const title = screen.getByRole("heading", {

@@ -152,3 +152,5 @@ El server de la prueba tiene que mandar los emails a un SMTP de prueba, como Mai
 ## Licencia
 
 [MIT](./LICENSE)
+
+Guantera incluye recursos de terceros, cada uno con su licencia: las tipografías Inter y Barlow Semi Condensed, con la SIL Open Font License 1.1 ([`client/src/assets/fonts/`](./client/src/assets/fonts/)), y los íconos de [Lucide](https://lucide.dev), con la licencia ISC y la MIT de Feather, de la que salen algunos de sus íconos ([`client/src/assets/icons/LICENSE-Lucide.txt`](./client/src/assets/icons/LICENSE-Lucide.txt)).

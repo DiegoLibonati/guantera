@@ -12,6 +12,7 @@ import ConfirmEmailPage from "@/pages/ConfirmEmailPage/ConfirmEmailPage";
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
+import { expectAlertRegion, expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import { apiHttpError, apiNetworkError, apiOk, deferred } from "@tests/__mocks__/vehicle.mock";
 
@@ -120,6 +121,15 @@ describe("ConfirmEmailPage", () => {
     });
   });
 
+  it("should keep the alert region empty without a message and draw no icon in Reenviar el enlace (RN2)", async () => {
+    const { container } = await renderPage({ email: "ana@mail.com", confirm: "sent" });
+    expect(container.querySelector(".confirm-email-page__alert")).toBeEmptyDOMElement();
+    expectNoIcon(
+      screen.getByRole("button", { name: "Reenviar el enlace" }),
+      screen.getByRole("link", { name: "Volver a iniciar sesión" })
+    );
+  });
+
   it("should show saveError without connection", async () => {
     mockedAccounts.resendConfirmation.mockResolvedValue(apiNetworkError());
     await renderPage({ email: "ana@mail.com", confirm: "sent" });
@@ -129,6 +139,10 @@ describe("ConfirmEmailPage", () => {
         "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
       );
     });
+    expectAlertRegion(
+      screen.getByRole("alert"),
+      "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
+    );
   });
 
   it("should show Enviando… while waiting", async () => {

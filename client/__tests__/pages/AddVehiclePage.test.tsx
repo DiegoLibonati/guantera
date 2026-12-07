@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { useLocation, useNavigate } from "react-router";
@@ -13,6 +13,7 @@ import { GuanteraRouter } from "@/router/GuanteraRouter";
 
 import VehicleService from "@/services/vehicleService";
 
+import { expectAlertMessage, expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -113,6 +114,16 @@ describe("AddVehiclePage", () => {
     });
   });
 
+  it("should not draw icons in the title, Guardar nor Cancelar (RN2)", async () => {
+    await renderPage();
+    const dialog = screen.getByRole("dialog");
+    expectNoIcon(
+      within(dialog).getByRole("heading", { name: "Agregar vehículo" }),
+      within(dialog).getByRole("button", { name: "Guardar" }),
+      within(dialog).getByRole("button", { name: "Cancelar" })
+    );
+  });
+
   describe("saving", () => {
     it.each(["AB 12 CD", ""])("should reject %p without a request (escenario 5)", async (plate) => {
       const { container } = await renderPage();
@@ -152,6 +163,7 @@ describe("AddVehiclePage", () => {
       await waitFor(() => {
         expect(screen.getByRole("alert")).toHaveTextContent(saveError);
       });
+      expectAlertMessage(screen.getByRole("alert"), "window__alert");
       expect(screen.getByLabelText("Patente")).toHaveValue("AB 123 CD");
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Guardar" }));
@@ -222,6 +234,70 @@ describe("AddVehiclePage", () => {
       await expectClosed();
       expect(currentPath()).toBe("/");
       expect(mockedService.addVehicle).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the X and Cancelar while saving (CL2, CA11, R7)", () => {
+    const getClose = (): HTMLElement =>
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" });
+    const getCancel = (): HTMLElement =>
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" });
+
+    const tryToClose = async (): Promise<void> => {
+      const user = userEvent.setup();
+      await user.click(getClose());
+      await user.click(getCancel());
+      fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+    };
+
+    it("should close with the X like Cancelar and give the focus back to Agregar vehículo", async () => {
+      await renderPage();
+      const user = userEvent.setup();
+      await user.click(getClose());
+      await expectClosed();
+      expect(currentPath()).toBe("/");
+      expect(screen.getByRole("button", { name: "Agregar vehículo" })).toHaveFocus();
+    });
+
+    it("should not close while saving, and open the vehicle with its toast after saving", async () => {
+      const pending = deferred<ApiResult<{ id: number; plate: string }>>();
+      mockedService.addVehicle.mockReturnValue(pending.promise);
+      await renderPage();
+      await submit("AB 123 CD");
+      expect(getClose()).toHaveAttribute("aria-disabled", "true");
+      expect(getCancel()).toHaveAttribute("aria-disabled", "true");
+
+      await tryToClose();
+
+      expect(screen.getByRole("dialog", { name: "Agregar vehículo" })).toBeInTheDocument();
+      expect(currentPath()).toBe("/vehiculos/nuevo");
+      await act(async () => {
+        pending.resolve(apiOk({ id: 7, plate: "AB 123 CD" }, 201));
+        await pending.promise;
+      });
+      expect(await screen.findByText("Vehículo agregado.")).toBeInTheDocument();
+      expect(currentPath()).toBe("/vehiculos/7");
+    });
+
+    it("should stay open with saveError after a failed save, and close again with the X", async () => {
+      const pending = deferred<ApiResult<{ id: number; plate: string }>>();
+      mockedService.addVehicle.mockReturnValue(pending.promise);
+      await renderPage();
+      await submit("AB 123 CD");
+      await tryToClose();
+
+      await act(async () => {
+        pending.resolve(apiNetworkError());
+        await pending.promise;
+      });
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(saveError);
+      expect(getClose()).not.toHaveAttribute("aria-disabled");
+      expect(getCancel()).not.toHaveAttribute("aria-disabled");
+      const user = userEvent.setup();
+      await user.click(getClose());
+      await expectClosed();
+      expect(currentPath()).toBe("/");
     });
   });
 

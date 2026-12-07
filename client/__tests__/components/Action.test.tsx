@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 
 import type { RenderResult } from "@testing-library/react";
 import type { ActionProps } from "@/types/props";
@@ -152,9 +152,36 @@ describe("Action", () => {
       expect(button).toHaveTextContent(/^Agregar service$/);
     });
 
+    it("should draw the icon with Icon at 20 px and the class action__icon", () => {
+      renderComponent({ icon: Plus, children: "Agregar service" });
+      const icon = screen.getByRole("button").querySelector("svg");
+      expect(icon).toHaveClass("icon", "icon--control", "action__icon", "lucide-plus");
+      expect(icon).toHaveAttribute("stroke-width", "2.1");
+    });
+
+    it("should not have action--icon-end with the icon at the start", () => {
+      renderComponent({ icon: Plus, children: "Agregar service" });
+      expect(screen.getByRole("button")).not.toHaveClass("action--icon-end");
+    });
+
+    it("should draw the icon after the text with iconPosition end", () => {
+      renderComponent({ icon: ChevronRight, iconPosition: "end", children: "Siguiente" });
+      const button = screen.getByRole("button", { name: "Siguiente" });
+      const icon = button.querySelector("svg");
+      expect(button.lastElementChild).toBe(icon);
+      expect(button.firstChild).toHaveTextContent("Siguiente");
+      expect(button).toHaveClass("action", "action--primary", "action--icon-end");
+      expect(button).toHaveTextContent(/^Siguiente$/);
+    });
+
     it("should not draw an icon without icon", () => {
       renderComponent();
       expect(screen.getByRole("button").querySelector("svg")).toBeNull();
+    });
+
+    it("should not have action--icon-end without icon", () => {
+      renderComponent({ iconPosition: "end" });
+      expect(screen.getByRole("button")).not.toHaveClass("action--icon-end");
     });
 
     it("should have no accessibility violations with an icon", async () => {

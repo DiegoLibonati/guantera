@@ -1,0 +1,24 @@
+.icon {
+  flex: none;
+  display: block;
+}
+
+.icon--error {
+  width: var(--icon-size-error);
+  height: var(--icon-size-error);
+}
+
+.icon--control {
+  width: var(--icon-size-control);
+  height: var(--icon-size-control);
+}
+
+.icon--state {
+  width: var(--icon-size-state);
+  height: var(--icon-size-state);
+}
+
+.icon--avatar {
+  width: var(--icon-size-avatar);
+  height: var(--icon-size-avatar);
+}

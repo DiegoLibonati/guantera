@@ -80,6 +80,36 @@ describe("ConfirmDialog", () => {
     expect(screen.getByText("15/03/2026 · 45.000 km. No se puede deshacer.")).toBeInTheDocument();
   });
 
+  it("should draw triangle-alert at 32 px above the title, in the header with the text (CA20)", async () => {
+    renderComponent();
+    await waitForEntry();
+    const header = getDialog().querySelector(".confirm-dialog__header");
+    const icon = header?.firstElementChild;
+    expect(icon?.tagName.toLowerCase()).toBe("svg");
+    expect(icon).toHaveClass("icon", "icon--state", "lucide-triangle-alert");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon?.nextElementSibling).toBe(
+      screen.getByRole("heading", { level: 2, name: "¿Eliminar este service?" })
+    );
+    expect(header).toContainElement(
+      screen.getByText("15/03/2026 · 45.000 km. No se puede deshacer.")
+    );
+  });
+
+  it("should not have a Cerrar button nor the X of the windows", async () => {
+    renderComponent();
+    await waitForEntry();
+    expect(screen.queryByRole("button", { name: "Cerrar" })).not.toBeInTheDocument();
+    expect(document.getElementById("window-close")).toBeNull();
+  });
+
+  it("should not draw an icon in Cancelar nor in the red button (RN2)", async () => {
+    renderComponent();
+    await waitForEntry();
+    expect(screen.getByRole("button", { name: "Eliminar" }).querySelector("svg")).toBeNull();
+    expect(screen.getByRole("button", { name: "Cancelar" }).querySelector("svg")).toBeNull();
+  });
+
   it("should have the action as danger and Cancelar as secondary (RN8)", async () => {
     renderComponent();
     await waitForEntry();

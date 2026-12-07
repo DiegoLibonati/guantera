@@ -1,9 +1,45 @@
 import type { LucideIcon } from "lucide-react";
-import type { ServiceRecord, VehicleSummary } from "@/types/app";
+import type { IconSize, ServiceRecord, VehicleSummary } from "@/types/app";
 
 interface DefaultProps {
   className?: string;
   children?: React.ReactNode;
+}
+
+export interface IconProps {
+  icon: LucideIcon;
+  size: IconSize;
+  className?: string | undefined;
+}
+
+export interface AlertMessageProps {
+  text: string;
+  role?: "alert" | undefined;
+  className?: string | undefined;
+}
+
+export interface FieldHintProps {
+  id: string;
+  text: string | undefined;
+  error: boolean;
+  live?: boolean | undefined;
+}
+
+export interface IconButtonProps {
+  id: string;
+  icon: LucideIcon;
+  label: string;
+  variant: "text" | "dangerText" | "secondary";
+  ariaDisabled?: boolean | undefined;
+  ariaControls?: string | undefined;
+  className?: string | undefined;
+  onClick?: ((event: React.MouseEvent<HTMLButtonElement>) => void) | undefined;
+}
+
+export interface TooltipProps {
+  anchorRef: React.RefObject<HTMLElement | null>;
+  label: string;
+  disabled?: boolean | undefined;
 }
 
 export type ActionVariant = "primary" | "secondary" | "text" | "dangerText" | "danger";
@@ -12,6 +48,7 @@ export interface ActionProps extends DefaultProps {
   id: string;
   variant: ActionVariant;
   icon?: LucideIcon | undefined;
+  iconPosition?: "start" | "end" | undefined;
   type?: "button" | "submit" | undefined;
   ariaLabel?: string | undefined;
   ariaDisabled?: boolean | undefined;
@@ -33,6 +70,8 @@ export interface NoticeProviderProps {
 
 export interface AuthCardProps {
   title?: string | undefined;
+  icon?: LucideIcon | undefined;
+  text?: string | undefined;
   loading?: boolean | undefined;
   headingRef?: React.Ref<HTMLHeadingElement> | undefined;
   children?: React.ReactNode;
@@ -43,6 +82,7 @@ export interface WindowProps {
   initialFocusRef: React.RefObject<HTMLElement | null>;
   returnFocusIds: readonly string[];
   onClose: () => void;
+  pending?: boolean | undefined;
   children: React.ReactNode;
 }
 
@@ -66,6 +106,7 @@ export interface TextFieldProps {
   error?: string | undefined;
   prefix?: string | undefined;
   suffix?: string | undefined;
+  icon?: LucideIcon | undefined;
   type?: "text" | undefined;
   inputMode?: "numeric" | "decimal" | "email" | undefined;
   autoCapitalize?: string | undefined;
