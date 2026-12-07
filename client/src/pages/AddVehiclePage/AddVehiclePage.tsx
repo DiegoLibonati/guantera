@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import type { JSX } from "react";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import TextField from "@/components/TextField/TextField";
 import Window from "@/components/Window/Window";
 
@@ -35,6 +36,11 @@ const AddVehiclePage = (): JSX.Element | null => {
   const pendingRef = useRef(false);
   const closedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const close = (): void => {
+    if (pendingRef.current) return;
+    goBack("/");
+  };
 
   const closeWithLimit = (): void => {
     if (closedRef.current) return;
@@ -85,9 +91,8 @@ const AddVehiclePage = (): JSX.Element | null => {
       title={texts.addVehicle}
       initialFocusRef={inputRef}
       returnFocusIds={ADD_VEHICLE_OPENERS}
-      onClose={() => {
-        goBack("/");
-      }}
+      onClose={close}
+      pending={pending}
     >
       <form
         noValidate
@@ -110,9 +115,7 @@ const AddVehiclePage = (): JSX.Element | null => {
           inputRef={inputRef}
         />
         {saveError ? (
-          <p role="alert" className="window__alert">
-            {texts.saveError}
-          </p>
+          <AlertMessage role="alert" className="window__alert" text={texts.saveError} />
         ) : null}
         <div className="window__actions">
           <Action
@@ -127,9 +130,8 @@ const AddVehiclePage = (): JSX.Element | null => {
           <Action
             id="add-vehicle-cancel"
             variant="secondary"
-            onClick={() => {
-              goBack("/");
-            }}
+            ariaDisabled={pending}
+            onClick={close}
           >
             {texts.cancel}
           </Action>

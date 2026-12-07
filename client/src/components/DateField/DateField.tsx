@@ -1,19 +1,24 @@
+import { Calendar } from "lucide-react";
+
 import type { JSX } from "react";
 import type { DateFieldProps } from "@/types/props";
 
+import FieldHint from "@/components/FieldHint/FieldHint";
+import Icon from "@/components/Icon/Icon";
 import TextField from "@/components/TextField/TextField";
 
-import { useCoarsePointer } from "@/hooks/useCoarsePointer";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 import { formatDate } from "@/helpers/formatDate";
 import { toIsoDate } from "@/helpers/toIsoDate";
 
 import { texts } from "@/constants/texts";
+import { COARSE_POINTER_QUERY } from "@/constants/vars";
 
 import "@/components/DateField/DateField.css";
 
 const DateField = ({ id, value, onChange, error, inputRef }: DateFieldProps): JSX.Element => {
-  const coarsePointer = useCoarsePointer();
+  const coarsePointer = useMediaQuery(COARSE_POINTER_QUERY);
   const hintId = `${id}-hint`;
 
   if (!coarsePointer) {
@@ -25,6 +30,7 @@ const DateField = ({ id, value, onChange, error, inputRef }: DateFieldProps): JS
         value={value}
         onChange={onChange}
         error={error}
+        icon={Calendar}
         inputRef={inputRef}
       />
     );
@@ -43,6 +49,7 @@ const DateField = ({ id, value, onChange, error, inputRef }: DateFieldProps): JS
         >
           {value}
         </span>
+        <Icon icon={Calendar} size="control" className="date-field__icon" />
         <input
           id={id}
           type="date"
@@ -57,12 +64,7 @@ const DateField = ({ id, value, onChange, error, inputRef }: DateFieldProps): JS
           aria-describedby={hintId}
         />
       </div>
-      <p
-        id={hintId}
-        className={error ? "text-field__hint text-field__hint--error" : "text-field__hint"}
-      >
-        {error ?? texts.dateHint}
-      </p>
+      <FieldHint id={hintId} text={error ?? texts.dateHint} error={Boolean(error)} />
     </div>
   );
 };

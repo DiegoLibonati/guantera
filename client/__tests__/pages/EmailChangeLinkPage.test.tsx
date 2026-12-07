@@ -8,6 +8,7 @@ import type { ApiResult, EmailResponse } from "@/types/api";
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
+import { expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { renderAppStrict } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -43,6 +44,18 @@ const expectContinue = (): void => {
   const link = screen.getByRole("link", { name: "Continuar" });
   expect(link).toHaveAttribute("href", "/perfil");
   expect(link).toHaveClass("action", "action--primary");
+  expectNoIcon(
+    link,
+    screen.getByText("Guantera"),
+    screen.getByText("Tu libreta de services, siempre a mano.")
+  );
+};
+
+const expectStateIcon = (iconClass: string): void => {
+  expect(getCard().querySelector(`.auth-card__state svg.${iconClass}`)).toHaveClass(
+    "icon",
+    "icon--state"
+  );
 };
 
 describe("EmailChangeLinkPage", () => {
@@ -72,6 +85,7 @@ describe("EmailChangeLinkPage", () => {
     const title = await findTitle("Email actualizado");
 
     expect(title).toHaveFocus();
+    expectStateIcon("lucide-mail-check");
     expect(screen.getByText("Desde ahora entrás con ana.perez@mail.com.")).toBeInTheDocument();
     expectContinue();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -100,6 +114,7 @@ describe("EmailChangeLinkPage", () => {
     const { container } = renderPage();
 
     expect(await findTitle("Este enlace ya no sirve")).toHaveFocus();
+    expectStateIcon("lucide-link-2-off");
     expect(
       screen.getByText("Venció o ya se usó. Pedí el cambio de nuevo desde Mi perfil.")
     ).toBeInTheDocument();
@@ -112,6 +127,7 @@ describe("EmailChangeLinkPage", () => {
     const { container } = renderPage();
 
     expect(await findTitle("No se pudo cambiar el email")).toHaveFocus();
+    expectStateIcon("lucide-mail-x");
     expect(screen.getByText("Ese email ya lo usa otra cuenta.")).toBeInTheDocument();
     expectContinue();
     expect(await axe(container)).toHaveNoViolations();
@@ -127,6 +143,7 @@ describe("EmailChangeLinkPage", () => {
 
     expect(title).toHaveFocus();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(getCard().querySelector(".state-card svg.lucide-wifi-off")).toHaveClass("icon--state");
     expect(screen.getByText("Revisá tu conexión.")).toBeInTheDocument();
     const retry = screen.getByRole("button", { name: "Reintentar" });
     expect(retry).toHaveAttribute("id", "email-change-retry");

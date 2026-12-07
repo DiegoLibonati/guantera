@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, RefObject } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent, RefObject } from "react";
 import type { ListView } from "@/types/app";
 import type { GuanteraContext, NoticeContext } from "@/types/contexts";
 
@@ -6,7 +6,14 @@ export type UseGuanteraContext = GuanteraContext;
 
 export type UseNoticeContext = NoticeContext;
 
-export type UseCoarsePointer = boolean;
+export type UseMediaQuery = boolean;
+
+export interface UseTooltip {
+  open: boolean;
+  tooltipRef: RefObject<HTMLSpanElement | null>;
+  onPointerEnter: () => void;
+  onPointerLeave: (event: PointerEvent<HTMLSpanElement>) => void;
+}
 
 export interface UseConfirmHistory {
   release: () => Promise<void>;

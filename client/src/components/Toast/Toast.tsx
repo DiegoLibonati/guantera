@@ -1,7 +1,10 @@
+import { CircleCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { JSX } from "react";
 import type { NoticeContext } from "@/types/contexts";
+
+import Icon from "@/components/Icon/Icon";
 
 import { useNoticeContext } from "@/hooks/useNoticeContext";
 
@@ -26,7 +29,12 @@ const Toast = (): JSX.Element => {
 
   return (
     <div role="status" className="toast">
-      {shown ? <p className="toast__message">{texts[shown.key]}</p> : null}
+      {shown ? (
+        <p className="toast__message">
+          <Icon icon={CircleCheck} size="control" />
+          <span>{texts[shown.key]}</span>
+        </p>
+      ) : null}
     </div>
   );
 };

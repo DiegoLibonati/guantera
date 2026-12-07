@@ -12,6 +12,7 @@ import SignupPage from "@/pages/SignupPage/SignupPage";
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
+import { expectAlertRegion, expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import { apiHttpError, apiNetworkError, apiOk, deferred } from "@tests/__mocks__/vehicle.mock";
 
@@ -162,6 +163,15 @@ describe("SignupPage", () => {
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("should keep the alert region empty without a message and draw no icon in Crear cuenta (RN2)", async () => {
+    const { container } = await renderPage();
+    expect(container.querySelector(".signup-page__alert")).toBeEmptyDOMElement();
+    expectNoIcon(
+      screen.getByRole("button", { name: "Crear cuenta" }),
+      screen.getByRole("link", { name: "Ya tengo cuenta" })
+    );
+  });
+
   it("should show emailRateLimited in the alert", async () => {
     mockedAccounts.createAccount.mockResolvedValue(apiHttpError(429, { code: "emailRateLimited" }));
     await renderPage();
@@ -193,6 +203,10 @@ describe("SignupPage", () => {
         "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
       );
     });
+    expectAlertRegion(
+      screen.getByRole("alert"),
+      "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
+    );
   });
 
   it("should show Creando cuenta… and send only one request", async () => {

@@ -1,0 +1,21 @@
+.field-hint {
+  min-height: 1.25rem;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  line-height: 1.25rem;
+  color: var(--color-ink-muted);
+}
+
+.field-hint:empty {
+  display: none;
+}
+
+.field-hint--error {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--color-danger);
+}
+
+.field-hint--error > .icon {
+  margin-block: calc((1lh - var(--icon-size-error)) / 2);
+}

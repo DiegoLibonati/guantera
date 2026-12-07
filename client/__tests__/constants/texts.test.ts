@@ -84,7 +84,6 @@ describe("texts", () => {
   describe("v4 texts", () => {
     it.each([
       ["tagline", "Tu libreta de services, siempre a mano."],
-      ["backArrow", "←"],
       ["plateHint", "Ej.: AB 123 CD"],
       ["workDoneHint", "Hasta 500 caracteres."],
       ["kmSuffix", "km"],
@@ -202,6 +201,35 @@ describe("texts", () => {
     });
   });
 
+  describe("v7 texts", () => {
+    it.each([
+      ["showPassword", "Mostrar contraseña"],
+      ["hidePassword", "Ocultar contraseña"],
+      ["close", "Cerrar"],
+      ["previousPageLabel", "Página anterior"],
+      ["nextPageLabel", "Página siguiente"],
+      ["previousPage", "Anterior"],
+      ["nextPage", "Siguiente"],
+      ["accountMenu", "Menú de la cuenta"],
+      ["backToMyVehicles", "Mis vehículos"],
+      ["delete", "Eliminar"],
+    ] as const)("should have the exact text for %s", (key, expected) => {
+      expect(texts[key]).toBe(expected);
+    });
+
+    it("should build editRecordLabel with the date and the km of the service", () => {
+      expect(texts.editRecordLabel("15/03/2026", "45.000 km")).toBe(
+        "Editar service del 15/03/2026 a 45.000 km"
+      );
+    });
+
+    it("should build deleteRecordLabel with the date and the km of the service", () => {
+      expect(texts.deleteRecordLabel("15/03/2026", "45.000 km")).toBe(
+        "Eliminar service del 15/03/2026 a 45.000 km"
+      );
+    });
+  });
+
   describe("waits", () => {
     it.each([
       ["saving", "Guardando…"],
@@ -239,8 +267,6 @@ describe("texts", () => {
       ["signIn", "Iniciar sesión"],
       ["retry", "Reintentar"],
       ["logout", "Cerrar sesión"],
-      ["show", "Mostrar"],
-      ["hide", "Ocultar"],
       ["createAccountLink", "Crear una cuenta"],
       ["forgotPasswordLink", "Me olvidé la contraseña"],
       ["haveAccountLink", "Ya tengo cuenta"],
@@ -277,7 +303,6 @@ describe("texts", () => {
       ["plateLabel", "Patente"],
       ["save", "Guardar"],
       ["cancel", "Cancelar"],
-      ["edit", "Editar"],
       ["delete", "Eliminar"],
       ["addRecord", "Agregar service"],
       ["downloadLogbook", "Descargar libreta"],
@@ -342,6 +367,47 @@ describe("texts", () => {
       expect(texts.confirmResent("ana@mail.com")).toBe(
         "Te enviamos un enlace nuevo a ana@mail.com."
       );
+    });
+  });
+
+  describe("without characters used as icons (RN2, research R15)", () => {
+    const SAMPLE_ARGUMENTS: readonly (readonly (string | number)[])[] = [
+      ["15/03/2026", "45.000 km"],
+      ["ana@mail.com", "ana@mail.com"],
+      ["AB 123 CD", "AB 123 CD"],
+      ["2", "4"],
+      [1, 4],
+      [2, 4],
+    ];
+
+    const allTexts = (): [string, string][] =>
+      Object.entries(texts).flatMap(([key, value]): [string, string][] => {
+        if (typeof value === "string") return [[key, value]];
+        const build = value as (...args: (string | number)[]) => string;
+        return SAMPLE_ARGUMENTS.map((args): [string, string] => [key, build(...args)]);
+      });
+
+    it("should build every function with the sample values", () => {
+      const functions = Object.values(texts).filter((value) => typeof value === "function");
+      expect(functions.length).toBeGreaterThan(0);
+      expect(allTexts().length).toBe(
+        Object.keys(texts).length + functions.length * (SAMPLE_ARGUMENTS.length - 1)
+      );
+    });
+
+    it.each(["←", "›", "▾"])("should not have %s in any text", (character) => {
+      const found = allTexts().filter(([, text]) => text.includes(character));
+      expect(found).toEqual([]);
+    });
+
+    it("should not have emojis in any text", () => {
+      const found = allTexts().filter(([, text]) => /\p{Extended_Pictographic}/u.test(text));
+      expect(found).toEqual([]);
+    });
+
+    it("should not start any text with +", () => {
+      const found = allTexts().filter(([, text]) => text.startsWith("+"));
+      expect(found).toEqual([]);
     });
   });
 });

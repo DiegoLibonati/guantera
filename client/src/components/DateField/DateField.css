@@ -1,6 +1,16 @@
 .date-field__display {
   display: flex;
   align-items: center;
+  padding-right: calc(var(--space-3) + var(--icon-size-control) + var(--space-2));
+}
+
+.date-field__icon {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  color: var(--color-ink);
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .date-field__display[data-invalid="true"] {
@@ -20,4 +30,14 @@
 .date-field__control:has(.date-field__input:focus-visible) .date-field__display {
   outline: 0.125rem solid var(--color-accent);
   outline-offset: 0.125rem;
+}
+
+@container (max-width: 10em) {
+  .date-field__display {
+    padding-right: calc(var(--space-2) + var(--icon-size-control) + var(--space-2));
+  }
+
+  .date-field__icon {
+    right: var(--space-2);
+  }
 }

@@ -14,6 +14,7 @@ import EmailConfirmationLinkPage from "@/pages/EmailConfirmationLinkPage/EmailCo
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
+import { expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { apiHttpError, apiNetworkError, apiOk, createMockMe } from "@tests/__mocks__/vehicle.mock";
 
 jest.mock("@/services/vehicleService");
@@ -115,7 +116,15 @@ describe("EmailConfirmationLinkPage", () => {
       expect(
         screen.getByText("Venció o ya se usó. Iniciá sesión para pedir uno nuevo.")
       ).toBeInTheDocument();
+      expect(container.querySelector(".auth-card__state svg.lucide-link-2-off")).toHaveClass(
+        "icon--state"
+      );
       const link = screen.getByRole("link", { name: "Iniciar sesión" });
+      expectNoIcon(
+        link,
+        screen.getByText("Guantera"),
+        screen.getByText("Tu libreta de services, siempre a mano.")
+      );
       expect(link).toHaveAttribute("href", "/iniciar-sesion");
       expect(link).toHaveClass("action", "action--primary");
       expect(await axe(container)).toHaveNoViolations();
@@ -132,6 +141,7 @@ describe("EmailConfirmationLinkPage", () => {
     const state = await screen.findByRole("heading", { level: 2, name: "No se pudo cargar." });
     const title = screen.getByRole("heading", { level: 1, name: "Confirmá tu email" });
     expect(title.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector(".state-card svg.lucide-wifi-off")).toHaveClass("icon--state");
     expect(screen.getByText("Revisá tu conexión.")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
     const user = userEvent.setup();

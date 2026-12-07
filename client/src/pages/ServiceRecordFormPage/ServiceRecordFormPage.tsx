@@ -1,4 +1,4 @@
-import { FileQuestion, WifiOff } from "lucide-react";
+import { FileQuestionMark, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -12,6 +12,7 @@ import type {
 import type { ServiceRecordFormPageProps } from "@/types/props";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import DateField from "@/components/DateField/DateField";
 import StateCard from "@/components/StateCard/StateCard";
 import TextField from "@/components/TextField/TextField";
@@ -121,6 +122,7 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
   };
 
   const close = (): void => {
+    if (pendingRef.current) return;
     goBack(vehiclePath);
   };
 
@@ -181,6 +183,7 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
         initialFocusRef={retryRef}
         returnFocusIds={returnFocusIds}
         onClose={close}
+        pending={false}
       >
         <StateCard
           icon={WifiOff}
@@ -213,9 +216,10 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
         initialFocusRef={notFoundRef}
         returnFocusIds={returnFocusIds}
         onClose={close}
+        pending={false}
       >
         <StateCard
-          icon={FileQuestion}
+          icon={FileQuestionMark}
           title={texts.notFound}
           text={texts.notFoundText}
           action={
@@ -229,7 +233,13 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
   }
 
   return (
-    <Window title={title} initialFocusRef={dateRef} returnFocusIds={returnFocusIds} onClose={close}>
+    <Window
+      title={title}
+      initialFocusRef={dateRef}
+      returnFocusIds={returnFocusIds}
+      onClose={close}
+      pending={pending}
+    >
       <form
         noValidate
         className="window__form service-record-form-page__form"
@@ -274,9 +284,7 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
           inputRef={costRef}
         />
         {saveError ? (
-          <p role="alert" className="window__alert">
-            {texts.saveError}
-          </p>
+          <AlertMessage role="alert" className="window__alert" text={texts.saveError} />
         ) : null}
         <div className="window__actions">
           <Action
@@ -288,7 +296,12 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
           >
             {texts.save}
           </Action>
-          <Action id="service-record-cancel" variant="secondary" onClick={close}>
+          <Action
+            id="service-record-cancel"
+            variant="secondary"
+            ariaDisabled={pending}
+            onClick={close}
+          >
             {texts.cancel}
           </Action>
         </div>

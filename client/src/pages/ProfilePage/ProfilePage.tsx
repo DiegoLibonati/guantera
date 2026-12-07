@@ -1,4 +1,4 @@
-import { WifiOff } from "lucide-react";
+import { Pencil, Trash2, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useOutlet } from "react-router";
 
@@ -8,6 +8,7 @@ import type { ListStatus } from "@/types/states";
 import Action from "@/components/Action/Action";
 import Avatar from "@/components/Avatar/Avatar";
 import BackLink from "@/components/BackLink/BackLink";
+import Icon from "@/components/Icon/Icon";
 import ProfileSkeleton from "@/components/ProfileSkeleton/ProfileSkeleton";
 import StateCard from "@/components/StateCard/StateCard";
 
@@ -88,6 +89,7 @@ const ProfilePage = (): JSX.Element => {
               to="/perfil/email"
               className="action action--secondary profile-page__action"
             >
+              <Icon icon={Pencil} size="control" className="action__icon" />
               {texts.changeEmail}
             </Link>
           </section>
@@ -98,6 +100,7 @@ const ProfilePage = (): JSX.Element => {
               to="/perfil/contrasena"
               className="action action--secondary profile-page__action"
             >
+              <Icon icon={Pencil} size="control" className="action__icon" />
               {texts.changePassword}
             </Link>
           </section>
@@ -107,6 +110,7 @@ const ProfilePage = (): JSX.Element => {
               to="/perfil/eliminar-cuenta"
               className="action action--dangerText"
             >
+              <Icon icon={Trash2} size="control" className="action__icon" />
               {texts.deleteAccount}
             </Link>
           </div>

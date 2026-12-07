@@ -1,9 +1,11 @@
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
 import type { JSX } from "react";
 import type { PasswordFieldProps } from "@/types/props";
 
-import Action from "@/components/Action/Action";
+import FieldHint from "@/components/FieldHint/FieldHint";
+import IconButton from "@/components/IconButton/IconButton";
 
 import { texts } from "@/constants/texts";
 
@@ -44,26 +46,19 @@ const PasswordField = ({
           spellCheck={false}
           autoComplete={autoComplete}
         />
-        <Action
+        <IconButton
           id={`${id}-toggle`}
+          icon={visible ? EyeOff : Eye}
+          label={visible ? texts.hidePassword : texts.showPassword}
           variant="text"
           ariaControls={id}
           className="password-field__toggle"
           onClick={() => {
             setVisible((current) => !current);
           }}
-        >
-          {visible ? texts.hide : texts.show}
-        </Action>
+        />
       </div>
-      <p
-        id={hintId}
-        className={
-          error ? "password-field__hint password-field__hint--error" : "password-field__hint"
-        }
-      >
-        {error ?? hint}
-      </p>
+      <FieldHint id={hintId} text={error ?? hint} error={Boolean(error)} />
     </div>
   );
 };

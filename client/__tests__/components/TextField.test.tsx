@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
+import { Calendar } from "lucide-react";
 
 import type { RenderResult } from "@testing-library/react";
 import type { TextFieldProps } from "@/types/props";
@@ -132,6 +133,53 @@ describe("TextField", () => {
 
     it("should have no accessibility violations with error", async () => {
       const { container } = renderComponent({ error: "La patente no es válida." });
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe("icons (CA17, CA18, R8, R9)", () => {
+    it("should draw the icon after the input, hidden and out of the tab order", async () => {
+      const { container } = renderComponent({ icon: Calendar });
+      const user = userEvent.setup();
+      const icon = container.querySelector(".text-field__control svg");
+      expect(icon).toHaveClass("icon", "icon--control", "text-field__icon", "lucide-calendar");
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+      expect(icon?.previousElementSibling).toBe(screen.getByRole("textbox", { name: "Patente" }));
+      expect(container.querySelector(".text-field__control")).toHaveClass(
+        "text-field__control--icon"
+      );
+      await user.tab();
+      expect(screen.getByRole("textbox", { name: "Patente" })).toHaveFocus();
+      await user.tab();
+      expect(document.body).toHaveFocus();
+    });
+
+    it("should not draw any icon without icon nor error", () => {
+      const { container } = renderComponent({ hint: "Como figura en la chapa." });
+      expect(container.querySelector("svg")).toBeNull();
+      expect(container.querySelector(".text-field__control")).not.toHaveClass(
+        "text-field__control--icon"
+      );
+    });
+
+    it("should draw the line with FieldHint and circle-alert of 16 px before the error", () => {
+      const { container } = renderComponent({ error: "Ingresá la patente." });
+      const line = container.querySelector("#plate-hint");
+      expect(line).toHaveClass("field-hint", "field-hint--error");
+      expect(line?.firstElementChild).toHaveClass("icon", "icon--error", "lucide-circle-alert");
+      expect(screen.getByRole("textbox")).toHaveAttribute("aria-describedby", "plate-hint");
+      expect(screen.getByRole("textbox")).toHaveAccessibleDescription("Ingresá la patente.");
+    });
+
+    it("should draw the line with FieldHint and no icon with the hint", () => {
+      const { container } = renderComponent({ hint: "Como figura en la chapa." });
+      const line = container.querySelector("#plate-hint");
+      expect(line?.className).toBe("field-hint");
+      expect(line?.querySelector("svg")).toBeNull();
+    });
+
+    it("should have no accessibility violations with the icon and an error", async () => {
+      const { container } = renderComponent({ icon: Calendar, error: "Ingresá la patente." });
       expect(await axe(container)).toHaveNoViolations();
     });
   });

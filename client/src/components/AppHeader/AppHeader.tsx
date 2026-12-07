@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { JSX } from "react";
 
 import AccountMenu from "@/components/AccountMenu/AccountMenu";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 
@@ -46,9 +47,7 @@ const AppHeader = (): JSX.Element => {
         ) : null}
       </div>
       {saveError ? (
-        <p role="alert" className="app-header__alert">
-          {texts.saveError}
-        </p>
+        <AlertMessage role="alert" className="app-header__alert" text={texts.saveError} />
       ) : null}
     </header>
   );

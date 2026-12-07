@@ -1,4 +1,4 @@
-import { ArrowDown, Plus, SearchX, WifiOff, Wrench } from "lucide-react";
+import { FileDown, Pencil, Plus, SearchX, Trash2, WifiOff, Wrench, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Outlet, useLocation, useNavigate, useOutlet } from "react-router";
@@ -10,6 +10,7 @@ import type { OpenResult } from "@/types/contexts";
 import type { DownloadStatus } from "@/types/states";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import BackLink from "@/components/BackLink/BackLink";
 import ConfirmDialog from "@/components/ConfirmDialog/ConfirmDialog";
 import PagedList from "@/components/PagedList/PagedList";
@@ -349,7 +350,7 @@ const VehiclePage = (): JSX.Element | null => {
           <Action
             id="download-logbook"
             variant="secondary"
-            icon={ArrowDown}
+            icon={FileDown}
             pending={status === "building"}
             pendingLabel={texts.building}
             onClick={() => {
@@ -361,9 +362,7 @@ const VehiclePage = (): JSX.Element | null => {
         </div>
       ) : null}
       {hasRecords && status === "error" ? (
-        <p role="alert" className="vehicle-page__alert">
-          {texts.downloadError}
-        </p>
+        <AlertMessage role="alert" className="vehicle-page__alert" text={texts.downloadError} />
       ) : null}
       {hasRecords ? (
         <ServiceRecordFilters
@@ -381,9 +380,7 @@ const VehiclePage = (): JSX.Element | null => {
       ) : null}
       <ScreenAlert />
       {saveError ? (
-        <p role="alert" className="vehicle-page__alert">
-          {texts.saveError}
-        </p>
+        <AlertMessage role="alert" className="vehicle-page__alert" text={texts.saveError} />
       ) : null}
       <PagedList
         page={vehicle.page}
@@ -423,7 +420,12 @@ const VehiclePage = (): JSX.Element | null => {
             title={texts.noResults}
             text={texts.noResultsText}
             action={
-              <Action id="no-results-clear-filters" variant="secondary" onClick={clearFilters}>
+              <Action
+                id="no-results-clear-filters"
+                variant="secondary"
+                icon={X}
+                onClick={clearFilters}
+              >
                 {texts.clearFilters}
               </Action>
             }
@@ -452,6 +454,7 @@ const VehiclePage = (): JSX.Element | null => {
         <Action
           id="edit-plate"
           variant="text"
+          icon={Pencil}
           onClick={() => {
             clearAlert();
             void navigate(`${vehiclePath}/patente/corregir${search}`);
@@ -459,7 +462,7 @@ const VehiclePage = (): JSX.Element | null => {
         >
           {texts.editPlate}
         </Action>
-        <Action id="delete-vehicle" variant="dangerText" onClick={openVehicleDialog}>
+        <Action id="delete-vehicle" variant="dangerText" icon={Trash2} onClick={openVehicleDialog}>
           {texts.deleteVehicle}
         </Action>
       </div>

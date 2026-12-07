@@ -3,6 +3,8 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import type { JSX } from "react";
 import type { WorkDoneFieldProps } from "@/types/props";
 
+import FieldHint from "@/components/FieldHint/FieldHint";
+
 import { workDoneLimits } from "@/helpers/workDoneLimits";
 
 import { texts } from "@/constants/texts";
@@ -65,15 +67,7 @@ const WorkDoneField = ({
         aria-invalid={error ? "true" : undefined}
         aria-describedby={hintId}
       />
-      <p
-        id={hintId}
-        aria-live="polite"
-        className={
-          error ? "work-done-field__hint work-done-field__hint--error" : "work-done-field__hint"
-        }
-      >
-        {line}
-      </p>
+      <FieldHint id={hintId} text={line} error={Boolean(error)} live />
     </div>
   );
 };

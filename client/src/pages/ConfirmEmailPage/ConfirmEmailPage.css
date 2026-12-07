@@ -9,11 +9,6 @@
   gap: var(--space-2);
 }
 
-.confirm-email-page__alert {
-  font-size: var(--font-size-sm);
-  color: var(--color-danger);
-}
-
 .confirm-email-page__links {
   display: grid;
   justify-items: start;

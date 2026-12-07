@@ -111,7 +111,7 @@ describe("PagedList", () => {
       const { container } = renderComponent();
       placeContent(contentOf(container), -300);
       const scroll = jest.spyOn(window, "scrollTo");
-      await user.click(screen.getByRole("button", { name: "Siguiente" }));
+      await user.click(screen.getByRole("button", { name: "Página siguiente" }));
       expect(scroll).toHaveBeenCalledTimes(1);
       expect(scroll).toHaveBeenCalledWith({ top: 0, left: 0, behavior: "instant" });
     });
@@ -122,7 +122,7 @@ describe("PagedList", () => {
       placeContent(contentOf(container), 120);
       const scroll = jest.spyOn(window, "scrollTo");
       const scrollContent = jest.spyOn(Element.prototype, "scrollIntoView");
-      await user.click(screen.getByRole("button", { name: "Anterior" }));
+      await user.click(screen.getByRole("button", { name: "Página anterior" }));
       expect(scroll).toHaveBeenCalledWith({ top: 0, left: 0, behavior: "instant" });
       expect(scrollContent).not.toHaveBeenCalled();
     });
@@ -134,7 +134,7 @@ describe("PagedList", () => {
       placeContent(content, -300);
       const scroll = jest.spyOn(window, "scrollTo");
       const focus = jest.spyOn(content, "focus");
-      await user.click(screen.getByRole("button", { name: "Siguiente" }));
+      await user.click(screen.getByRole("button", { name: "Página siguiente" }));
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
       expect(content).toHaveFocus();
       expect(mockOnPageChange).toHaveBeenCalledTimes(1);
@@ -149,7 +149,7 @@ describe("PagedList", () => {
       const user = userEvent.setup();
       const { container } = renderComponent();
       placeContent(contentOf(container), 0);
-      await user.click(screen.getByRole("button", { name: "Anterior" }));
+      await user.click(screen.getByRole("button", { name: "Página anterior" }));
       expect(mockOnPageChange).toHaveBeenCalledWith(1);
       expect(contentOf(container)).toHaveFocus();
     });
@@ -161,8 +161,8 @@ describe("PagedList", () => {
       placeContent(content, -300);
       const scroll = jest.spyOn(window, "scrollTo");
       const focus = jest.spyOn(content, "focus");
-      await user.click(screen.getByRole("button", { name: "Siguiente" }));
-      await user.click(screen.getByRole("button", { name: "Anterior" }));
+      await user.click(screen.getByRole("button", { name: "Página siguiente" }));
+      await user.click(screen.getByRole("button", { name: "Página anterior" }));
       expect(scroll).not.toHaveBeenCalled();
       expect(focus).not.toHaveBeenCalled();
       expect(mockOnPageChange).not.toHaveBeenCalled();
@@ -173,7 +173,7 @@ describe("PagedList", () => {
       const contentRef = createRef<HTMLDivElement>();
       renderComponent({ contentRef });
       placeContent(contentRef.current!, 0);
-      await user.click(screen.getByRole("button", { name: "Siguiente" }));
+      await user.click(screen.getByRole("button", { name: "Página siguiente" }));
       expect(contentRef.current).toHaveFocus();
     });
   });

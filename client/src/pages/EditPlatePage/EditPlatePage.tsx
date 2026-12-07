@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import type { JSX } from "react";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import TextField from "@/components/TextField/TextField";
 import Window from "@/components/Window/Window";
 
@@ -34,6 +35,7 @@ const EditPlatePage = (): JSX.Element => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const close = (): void => {
+    if (pendingRef.current) return;
     goBack(vehiclePath);
   };
 
@@ -72,6 +74,7 @@ const EditPlatePage = (): JSX.Element => {
       initialFocusRef={inputRef}
       returnFocusIds={EDIT_PLATE_OPENERS}
       onClose={close}
+      pending={pending}
     >
       <form
         noValidate
@@ -94,9 +97,7 @@ const EditPlatePage = (): JSX.Element => {
           inputRef={inputRef}
         />
         {saveError ? (
-          <p role="alert" className="window__alert">
-            {texts.saveError}
-          </p>
+          <AlertMessage role="alert" className="window__alert" text={texts.saveError} />
         ) : null}
         <div className="window__actions">
           <Action
@@ -108,7 +109,7 @@ const EditPlatePage = (): JSX.Element => {
           >
             {texts.save}
           </Action>
-          <Action id="edit-plate-cancel" variant="secondary" onClick={close}>
+          <Action id="edit-plate-cancel" variant="secondary" ariaDisabled={pending} onClick={close}>
             {texts.cancel}
           </Action>
         </div>

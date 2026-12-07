@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import type { JSX } from "react";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import PasswordField from "@/components/PasswordField/PasswordField";
 import Window from "@/components/Window/Window";
 
@@ -91,6 +92,7 @@ const DeleteAccountPage = (): JSX.Element => {
       initialFocusRef={passwordRef}
       returnFocusIds={DELETE_ACCOUNT_OPENERS}
       onClose={close}
+      pending={pending}
     >
       <p className="window__text">
         {texts.deleteAccountText} <strong>{texts.cannotUndo}</strong>{" "}
@@ -112,11 +114,7 @@ const DeleteAccountPage = (): JSX.Element => {
           error={error ? texts[error] : undefined}
           inputRef={passwordRef}
         />
-        {alert ? (
-          <p role="alert" className="window__alert">
-            {texts[alert]}
-          </p>
-        ) : null}
+        {alert ? <AlertMessage role="alert" className="window__alert" text={texts[alert]} /> : null}
         <div className="window__actions">
           <Action
             id="delete-account-confirm"

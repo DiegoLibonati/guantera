@@ -122,6 +122,38 @@ describe("WorkDoneField", () => {
     });
   });
 
+  describe("line (R9, RN2)", () => {
+    const getLine = (container: HTMLElement): Element | null =>
+      container.querySelector("#work-done-hint");
+
+    it("should be a FieldHint with aria-live polite and no icon with the hint", () => {
+      const { container } = renderComponent();
+      expect(getLine(container)?.className).toBe("field-hint");
+      expect(getLine(container)).toHaveAttribute("aria-live", "polite");
+      expect(getLine(container)?.querySelector("svg")).toBeNull();
+    });
+
+    it("should draw circle-alert of 16 px before the error", () => {
+      const { container } = renderComponent({ error: "Ingresá qué se hizo." });
+      expect(getLine(container)).toHaveClass("field-hint", "field-hint--error");
+      expect(getLine(container)?.firstElementChild).toHaveClass(
+        "icon",
+        "icon--error",
+        "lucide-circle-alert"
+      );
+    });
+
+    it.each([
+      ["Máximo 500 caracteres.", "x".repeat(500)],
+      ["Máximo 20 renglones.", lines(20)],
+    ])("should not draw an icon with %s", (text, initialValue) => {
+      const { container } = renderComponent({ initialValue });
+      expect(getLine(container)).toHaveTextContent(text);
+      expect(getLine(container)?.className).toBe("field-hint");
+      expect(getLine(container)?.querySelector("svg")).toBeNull();
+    });
+  });
+
   describe("limits", () => {
     it("should stop at 500 characters when typing", async () => {
       renderComponent({ initialValue: "x".repeat(499) });

@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { EmailChangeErrors, FieldErrorKey } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import PasswordField from "@/components/PasswordField/PasswordField";
 import TextField from "@/components/TextField/TextField";
 import Window from "@/components/Window/Window";
@@ -115,6 +116,7 @@ const ChangeEmailPage = (): JSX.Element => {
       initialFocusRef={emailRef}
       returnFocusIds={CHANGE_EMAIL_OPENERS}
       onClose={close}
+      pending={pending}
     >
       <form
         noValidate
@@ -146,11 +148,7 @@ const ChangeEmailPage = (): JSX.Element => {
           error={errors.password ? texts[errors.password] : undefined}
           inputRef={passwordRef}
         />
-        {alert ? (
-          <p role="alert" className="window__alert">
-            {texts[alert]}
-          </p>
-        ) : null}
+        {alert ? <AlertMessage role="alert" className="window__alert" text={texts[alert]} /> : null}
         <div className="window__actions">
           <Action
             id="change-email-submit"

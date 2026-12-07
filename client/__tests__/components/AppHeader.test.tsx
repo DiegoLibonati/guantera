@@ -11,6 +11,7 @@ import AppHeader from "@/components/AppHeader/AppHeader";
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
+import { expectAlertMessage } from "@tests/__mocks__/icon.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -101,6 +102,7 @@ describe("AppHeader", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("No se pudo guardar. Revisá tu conexión e intentá de nuevo.");
     expect(container.querySelector(".app-header__bar")).not.toContainElement(alert);
+    expectAlertMessage(alert, "app-header__alert");
     const button = screen.getByRole("button", { name: "Menú de la cuenta" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(await axe(container)).toHaveNoViolations();

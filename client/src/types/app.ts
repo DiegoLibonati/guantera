@@ -1,3 +1,5 @@
+import type { ICON_SIZES } from "@/constants/vars";
+
 export interface ServiceRecord {
   id: number;
   date: string;
@@ -165,4 +167,12 @@ export interface LogbookContent {
   cover: CoverPage;
   pages: RecordPage[];
   totalPages: number;
+}
+
+export type IconSize = keyof typeof ICON_SIZES;
+
+export interface TooltipPlacement {
+  top: number;
+  left: number;
+  side: "below" | "above";
 }

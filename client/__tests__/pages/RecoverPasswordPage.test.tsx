@@ -11,6 +11,7 @@ import RecoverPasswordPage from "@/pages/RecoverPasswordPage/RecoverPasswordPage
 import AccountService from "@/services/accountService";
 import VehicleService from "@/services/vehicleService";
 
+import { expectAlertRegion, expectNoIcon } from "@tests/__mocks__/icon.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import { apiHttpError, apiNetworkError, apiOk, deferred } from "@tests/__mocks__/vehicle.mock";
 
@@ -108,6 +109,15 @@ describe("RecoverPasswordPage", () => {
     expect(screen.getByRole("button", { name: "Enviar enlace" })).toBeInTheDocument();
   });
 
+  it("should keep the alert region empty without a message and draw no icon in Enviar enlace (RN2)", async () => {
+    const { container } = await renderPage();
+    expect(container.querySelector(".recover-password-page__alert")).toBeEmptyDOMElement();
+    expectNoIcon(
+      screen.getByRole("button", { name: "Enviar enlace" }),
+      screen.getByRole("link", { name: "Volver a iniciar sesión" })
+    );
+  });
+
   it("should show saveError without connection", async () => {
     mockedAccounts.requestPasswordReset.mockResolvedValue(apiNetworkError());
     await renderPage();
@@ -117,6 +127,10 @@ describe("RecoverPasswordPage", () => {
         "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
       );
     });
+    expectAlertRegion(
+      screen.getByRole("alert"),
+      "No se pudo guardar. Revisá tu conexión e intentá de nuevo."
+    );
   });
 
   it("should show Enviando… while waiting", async () => {

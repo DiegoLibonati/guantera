@@ -9,8 +9,11 @@ import type { ServiceRecord, ServiceRecordData, Vehicle, VehicleRecordsPage } fr
 
 import VehicleService from "@/services/vehicleService";
 
-import { setCoarsePointer } from "@tests/__mocks__/matchMedia.mock";
-import { renderApp } from "@tests/__mocks__/render.mock";
+import { COARSE_POINTER_QUERY } from "@/constants/vars";
+
+import { expectAlertMessage, expectFieldErrorIcon, expectNoIcon } from "@tests/__mocks__/icon.mock";
+import { setMediaQuery } from "@tests/__mocks__/matchMedia.mock";
+import { renderApp, renderAppStrict } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
   apiNetworkError,
@@ -100,6 +103,16 @@ describe("ServiceRecordFormPage", () => {
   });
 
   describe("new record", () => {
+    it("should not draw icons in the title, Guardar nor Cancelar (RN2)", async () => {
+      await renderPage();
+      const dialog = screen.getByRole("dialog");
+      expectNoIcon(
+        within(dialog).getByRole("heading", { name: "Agregar service" }),
+        within(dialog).getByRole("button", { name: "Guardar" }),
+        within(dialog).getByRole("button", { name: "Cancelar" })
+      );
+    });
+
     beforeEach(() => {
       mockVehicle(createMockEmptyVehicle());
     });
@@ -266,6 +279,7 @@ describe("ServiceRecordFormPage", () => {
         expect(screen.getByText("Ingresá la fecha del service.")).toBeInTheDocument();
         expect(screen.getByText("Ingresá el kilometraje.")).toBeInTheDocument();
         expect(screen.getByText("Ingresá qué se hizo.")).toBeInTheDocument();
+        expectFieldErrorIcon(screen.getByLabelText("Kilometraje"));
         expect(screen.getByLabelText("Fecha")).toHaveFocus();
         expect(mockedService.addRecord).not.toHaveBeenCalled();
       });
@@ -308,6 +322,7 @@ describe("ServiceRecordFormPage", () => {
           expect(screen.getByRole("alert")).toHaveTextContent(saveError);
         });
         expect(screen.getByRole("dialog")).toContainElement(screen.getByRole("alert"));
+        expectAlertMessage(screen.getByRole("alert"), "window__alert");
         expect(screen.getByLabelText("Fecha")).toHaveValue("15/03/2026");
         expect(screen.getByLabelText("Kilometraje")).toHaveValue("45000");
         expect(screen.getByLabelText("Qué se hizo")).toHaveValue(
@@ -339,7 +354,7 @@ describe("ServiceRecordFormPage", () => {
 
     describe("with a mouse (escenario 13 de US6)", () => {
       it("should save the date typed over the date of today, without a date input", async () => {
-        setCoarsePointer(false);
+        setMediaQuery(COARSE_POINTER_QUERY, false);
         await renderPage();
         expect(document.querySelector('input[type="date"]')).toBeNull();
         const user = setupUser();
@@ -358,7 +373,7 @@ describe("ServiceRecordFormPage", () => {
 
     describe("touching the screen (RN6, CL19)", () => {
       beforeEach(() => {
-        setCoarsePointer(true);
+        setMediaQuery(COARSE_POINTER_QUERY, true);
       });
 
       it("should use the calendar of the device with the date of today", async () => {
@@ -534,6 +549,7 @@ describe("ServiceRecordFormPage", () => {
         expect(
           within(window).getByRole("heading", { level: 2, name: "No encontramos lo que buscás." })
         ).toBeInTheDocument();
+        expect(window.querySelector("svg.lucide-file-question-mark")).toHaveClass("icon--state");
         expect(within(window).getByText("Puede que se haya eliminado.")).toBeInTheDocument();
         const link = within(window).getByRole("link", { name: "Ir a Mis vehículos" });
         expect(link).toHaveAttribute("href", "/");
@@ -567,6 +583,96 @@ describe("ServiceRecordFormPage", () => {
     it("should have no accessibility violations", async () => {
       const { container } = await renderEdit("2");
       expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe("the X and Cancelar while saving (CL2, CA11, R7)", () => {
+    beforeEach(() => {
+      mockVehicle(createMockVehicle());
+    });
+
+    const getClose = (): HTMLElement =>
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" });
+    const getCancel = (): HTMLElement =>
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" });
+
+    const tryToClose = async (user: UserEvent, address: string, title: string): Promise<void> => {
+      expect(getClose()).toHaveAttribute("aria-disabled", "true");
+      expect(getCancel()).toHaveAttribute("aria-disabled", "true");
+      await user.click(getClose());
+      await user.click(getCancel());
+      fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+      expect(screen.getByRole("dialog", { name: title })).toBeInTheDocument();
+      expect(screen.getByTestId("address")).toHaveTextContent(address);
+    };
+
+    it("should close Agregar service with the X and give the focus back to Agregar service", async () => {
+      await renderPage();
+      const user = setupUser();
+      await user.click(getClose());
+      await expectClosed();
+      expect(screen.getByRole("button", { name: "Agregar service" })).toHaveFocus();
+    });
+
+    it("should close Editar service with the X and give the focus back to its pencil", async () => {
+      await renderPage(["/vehiculos/42", "/vehiculos/42/services/3/editar"], "Editar service");
+      const user = setupUser();
+      await user.click(getClose());
+      await expectClosed();
+      expect(
+        screen.getByRole("button", { name: "Editar service del 15/03/2026 a 45.000 km" })
+      ).toHaveFocus();
+    });
+
+    it("should not close Agregar service while saving, and close with Service guardado. after saving", async () => {
+      const pending = deferred<ApiResult<ServiceRecord>>();
+      mockedService.addRecord.mockReturnValue(pending.promise);
+      const address = "/vehiculos/42/services/nuevo";
+      renderAppStrict(["/vehiculos/42", address]);
+      await screen.findByRole("dialog", { name: "Agregar service" });
+      const user = setupUser();
+      await fillForm(user, validValues);
+      await save(user);
+
+      await tryToClose(user, address, "Agregar service");
+
+      await act(async () => {
+        pending.resolve(apiOk({ id: 1, ...validData }, 201));
+        await pending.promise;
+      });
+      await expectClosed();
+      expect(await screen.findByText("Service guardado.")).toBeInTheDocument();
+    });
+
+    it("should not close Editar service while saving, and work again after a failed save", async () => {
+      const pending = deferred<ApiResult<ServiceRecord>>();
+      mockedService.updateRecord.mockReturnValue(pending.promise);
+      const address = "/vehiculos/42/services/3/editar";
+      renderAppStrict(["/vehiculos/42", address]);
+      await screen.findByRole("dialog", { name: "Editar service" });
+      const user = setupUser();
+      await save(user);
+
+      await tryToClose(user, address, "Editar service");
+
+      await act(async () => {
+        pending.resolve(apiNetworkError());
+        await pending.promise;
+      });
+      expect(await screen.findByRole("alert")).toHaveTextContent(saveError);
+      expect(getClose()).not.toHaveAttribute("aria-disabled");
+      expect(getCancel()).not.toHaveAttribute("aria-disabled");
+      await user.click(getClose());
+      await expectClosed();
+    });
+
+    it("should close the state No encontramos lo que buscás. with the X", async () => {
+      await renderPage(["/vehiculos/42", "/vehiculos/42/services/999999/editar"], "Editar service");
+      const user = setupUser();
+      expect(getClose()).not.toHaveAttribute("aria-disabled");
+      await user.click(getClose());
+      await expectClosed();
+      expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
     });
   });
 
@@ -638,6 +744,18 @@ describe("ServiceRecordFormPage", () => {
         "Este vehículo fue eliminado desde otro dispositivo."
       );
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("should close the state No se pudo cargar. with the X (CA13)", async () => {
+      mockedService.getRecord.mockResolvedValueOnce(apiNetworkError());
+      await renderPage(entries, "Editar service");
+      const close = within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" });
+      expect(close).not.toHaveAttribute("aria-disabled");
+      const user = setupUser();
+      await user.click(close);
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
     });
 
     it("should show No se pudo cargar. with Reintentar without connection, and the values after retrying", async () => {

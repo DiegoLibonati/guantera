@@ -2,11 +2,11 @@ import { useLocation } from "react-router";
 
 import type { JSX } from "react";
 
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
+
 import { useNoticeContext } from "@/hooks/useNoticeContext";
 
 import { texts } from "@/constants/texts";
-
-import "@/components/ScreenAlert/ScreenAlert.css";
 
 const ScreenAlert = (): JSX.Element | null => {
   const { alert } = useNoticeContext();
@@ -14,11 +14,7 @@ const ScreenAlert = (): JSX.Element | null => {
 
   if (alert?.path !== pathname) return null;
 
-  return (
-    <p role="alert" className="screen-alert">
-      {texts[alert.key]}
-    </p>
-  );
+  return <AlertMessage role="alert" className="screen-alert" text={texts[alert.key]} />;
 };
 
 export default ScreenAlert;

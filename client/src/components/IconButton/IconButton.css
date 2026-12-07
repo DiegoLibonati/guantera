@@ -1,0 +1,19 @@
+.action.icon-button {
+  width: var(--control-height);
+  min-width: var(--control-height);
+  padding: 0;
+  text-decoration: none;
+  background-clip: padding-box;
+}
+
+.action.icon-button:hover,
+.action.icon-button:active {
+  text-decoration: none;
+}
+
+.icon-button.action--text:hover,
+.icon-button.action--text:active,
+.icon-button.action--dangerText:hover,
+.icon-button.action--dangerText:active {
+  background-color: var(--color-secondary-hover);
+}

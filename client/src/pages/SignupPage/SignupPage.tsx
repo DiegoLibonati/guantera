@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { FieldErrorKey, RouteState } from "@/types/app";
 
 import Action from "@/components/Action/Action";
+import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import AuthCard from "@/components/AuthCard/AuthCard";
 import PasswordField from "@/components/PasswordField/PasswordField";
 import TextField from "@/components/TextField/TextField";
@@ -137,7 +138,7 @@ const SignupPage = (): JSX.Element => {
         </div>
         <p className="signup-page__privacy">{texts.privacyNotice}</p>
         <div role="alert" className="signup-page__alert live-region">
-          {alert ? texts[alert] : null}
+          {alert ? <AlertMessage text={texts[alert]} /> : null}
         </div>
       </form>
       <div className="signup-page__links">

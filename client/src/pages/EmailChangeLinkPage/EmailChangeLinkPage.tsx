@@ -1,4 +1,4 @@
-import { WifiOff } from "lucide-react";
+import { Link2Off, MailCheck, MailX, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -84,14 +84,17 @@ const EmailChangeLinkPage = (): JSX.Element => {
   }
 
   const content = {
-    changed: { title: texts.emailChangedTitle, text: texts.emailChangedText(newEmail) },
-    expired: { title: texts.linkExpiredTitle, text: texts.emailChangeLinkExpired },
-    taken: { title: texts.emailChangeFailedTitle, text: texts.emailChangeFailedText },
+    changed: {
+      icon: MailCheck,
+      title: texts.emailChangedTitle,
+      text: texts.emailChangedText(newEmail),
+    },
+    expired: { icon: Link2Off, title: texts.linkExpiredTitle, text: texts.emailChangeLinkExpired },
+    taken: { icon: MailX, title: texts.emailChangeFailedTitle, text: texts.emailChangeFailedText },
   }[status];
 
   return (
-    <AuthCard title={content.title} headingRef={headingRef}>
-      <p className="email-change-link-page__text">{content.text}</p>
+    <AuthCard title={content.title} icon={content.icon} text={content.text} headingRef={headingRef}>
       <div className="email-change-link-page__actions">
         <Link to={PROFILE_PATH} replace className="action action--primary">
           {texts.continue}

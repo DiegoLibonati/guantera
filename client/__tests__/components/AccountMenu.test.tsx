@@ -8,6 +8,9 @@ import AccountMenu from "@/components/AccountMenu/AccountMenu";
 
 import VehicleService from "@/services/vehicleService";
 
+import { HOVER_QUERY } from "@/constants/vars";
+
+import { setMediaQuery } from "@tests/__mocks__/matchMedia.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import { apiOk, createMockMe } from "@tests/__mocks__/vehicle.mock";
 
@@ -76,6 +79,14 @@ describe("AccountMenu", () => {
       expect(menuButton().querySelector(".avatar--header")).not.toBeNull();
     });
 
+    it("should draw the arrow of the button with Icon at 20 px", () => {
+      renderMenu();
+      const arrow = menuButton().querySelector("svg.lucide-chevron-down");
+      expect(arrow).toHaveClass("icon", "icon--control");
+      expect(arrow).toHaveAttribute("stroke-width", "2.1");
+      expect(arrow).toHaveAttribute("aria-hidden", "true");
+    });
+
     it("should not show the menu nor its options", () => {
       renderMenu();
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
@@ -109,6 +120,49 @@ describe("AccountMenu", () => {
       expect(logoutItem().tagName).toBe("BUTTON");
       expect(profileItem()).toHaveAttribute("tabindex", "-1");
       expect(logoutItem()).toHaveAttribute("tabindex", "-1");
+    });
+
+    it("should point the arrow up while the menu is open and down again when it closes", async () => {
+      renderMenu();
+      expect(menuButton().querySelector("svg.lucide-chevron-up")).toBeNull();
+
+      const user = await openWithClick();
+
+      const up = menuButton().querySelector("svg.lucide-chevron-up");
+      expect(up).toHaveClass("icon", "icon--control", "account-menu__arrow");
+      expect(up).toHaveAttribute("aria-hidden", "true");
+      expect(menuButton().querySelector("svg.lucide-chevron-down")).toBeNull();
+
+      await user.click(menuButton());
+
+      expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+      expect(menuButton().querySelector("svg.lucide-chevron-down")).toHaveClass(
+        "account-menu__arrow"
+      );
+      expect(menuButton().querySelector("svg.lucide-chevron-up")).toBeNull();
+    });
+
+    it("should draw user-round before Mi perfil and log-out before Cerrar sesión, at 20 px (CA15)", async () => {
+      renderMenu();
+      await openWithClick();
+      [
+        [profileItem(), "lucide-user-round", "Mi perfil"],
+        [logoutItem(), "lucide-log-out", "Cerrar sesión"],
+      ].forEach(([item, iconClass, name]) => {
+        const element = item as HTMLElement;
+        const icon = element.firstElementChild;
+        expect(icon?.tagName.toLowerCase()).toBe("svg");
+        expect(icon).toHaveClass("icon", "icon--control", iconClass as string);
+        expect(icon).toHaveAttribute("aria-hidden", "true");
+        expect(element).toHaveAccessibleName(name);
+        expect(element).toHaveTextContent(new RegExp(`^${name as string}$`));
+      });
+    });
+
+    it("should not draw an icon next to the email (RN2)", async () => {
+      const { container } = renderMenu();
+      await openWithClick();
+      expect(container.querySelector("#account-menu-email svg")).toBeNull();
     });
 
     it("should put the focus on Mi perfil", async () => {
@@ -276,6 +330,120 @@ describe("AccountMenu", () => {
       renderMenu();
 
       expect(fireEvent.click(screen.getByText("Lugar vacío"))).toBe(true);
+    });
+  });
+
+  describe("tooltip", () => {
+    const tooltip = (): Element | null => document.querySelector(".tooltip");
+
+    const hideFocusRing = (): void => {
+      const original = Element.prototype.matches;
+      jest.spyOn(Element.prototype, "matches").mockImplementation(function matches(
+        this: Element,
+        selector: string
+      ): boolean {
+        if (selector === ":focus-visible") return false;
+        return original.call(this, selector);
+      });
+    };
+
+    const setupUser = (): ReturnType<typeof userEvent.setup> =>
+      userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    const wait = (milliseconds: number): void => {
+      act(() => {
+        jest.advanceTimersByTime(milliseconds);
+      });
+    };
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      setMediaQuery(HOVER_QUERY, true);
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("should show Menú de la cuenta after 500 ms with the mouse over the button (escenario 8)", async () => {
+      renderMenu();
+      const user = setupUser();
+
+      await user.hover(menuButton());
+      wait(499);
+      expect(tooltip()).not.toBeInTheDocument();
+      wait(1);
+
+      expect(tooltip()).toHaveTextContent("Menú de la cuenta");
+      expect(tooltip()).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("should hide it when the menu opens, and not show it again while the menu is open (CL6)", async () => {
+      hideFocusRing();
+      const { container } = renderMenu();
+      const user = setupUser();
+      await user.hover(menuButton());
+      wait(500);
+      expect(tooltip()).toBeInTheDocument();
+
+      await user.click(menuButton());
+
+      expect(menuButton()).toHaveAttribute("aria-expanded", "true");
+      expect(tooltip()).not.toBeInTheDocument();
+      wait(1000);
+      expect(tooltip()).not.toBeInTheDocument();
+      await user.unhover(menuButton());
+      await user.hover(menuButton());
+      wait(1000);
+      expect(tooltip()).not.toBeInTheDocument();
+      expect(panel(container)).not.toHaveAttribute("hidden");
+    });
+
+    it("should show it with the keyboard focus on the closed menu, and hide it with Escape", async () => {
+      const { container } = renderMenu();
+      const user = setupUser();
+
+      await user.tab();
+
+      expect(menuButton()).toHaveFocus();
+      expect(tooltip()).toHaveTextContent("Menú de la cuenta");
+      await user.keyboard("{Escape}");
+      expect(tooltip()).not.toBeInTheDocument();
+      expect(menuButton()).toHaveFocus();
+      expectClosed(container);
+    });
+
+    it("should keep the name of the button in its aria-label", async () => {
+      renderMenu();
+      const user = setupUser();
+      await user.hover(menuButton());
+      wait(500);
+
+      expect(menuButton()).toHaveAttribute("aria-label", "Menú de la cuenta");
+      expect(screen.getAllByRole("button", { name: "Menú de la cuenta" })).toHaveLength(1);
+    });
+
+    it("should never show it without any-hover", async () => {
+      setMediaQuery(HOVER_QUERY, false);
+      renderMenu();
+      const user = setupUser();
+
+      await user.hover(menuButton());
+      wait(1000);
+      await user.tab();
+      await user.tab({ shift: true });
+
+      expect(tooltip()).not.toBeInTheDocument();
+    });
+
+    it("should have no accessibility violations with the tooltip on screen", async () => {
+      jest.useRealTimers();
+      const { container } = renderMenu();
+      const user = userEvent.setup();
+      await user.tab();
+      expect(tooltip()).toBeInTheDocument();
+
+      expect(await axe(container)).toHaveNoViolations();
     });
   });
 

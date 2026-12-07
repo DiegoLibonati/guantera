@@ -1,9 +1,13 @@
 .paginator {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  row-gap: var(--paginator-row-gap);
+  container-type: inline-size;
+}
+
+.paginator__bar {
+  display: grid;
+  grid-template-areas: "previous status next";
+  grid-template-columns: var(--control-height) minmax(0, 1fr) var(--control-height);
   column-gap: var(--space-3);
+  align-items: center;
 }
 
 .paginator__previous,
@@ -13,19 +17,12 @@
   max-width: 100%;
 }
 
-.paginator__previous:empty,
-.paginator__next:empty {
-  display: none;
-}
-
 .paginator__previous {
   grid-area: previous;
   justify-self: start;
 }
 
 .paginator__status {
-  order: -1;
-  flex-basis: 100%;
   grid-area: status;
   justify-self: center;
   font-size: var(--font-size-sm);
@@ -37,7 +34,6 @@
 .paginator__next {
   grid-area: next;
   justify-self: end;
-  margin-inline-start: auto;
 }
 
 .paginator__previous > .action,
@@ -46,9 +42,18 @@
 }
 
 @media (min-width: 40em) {
-  .paginator {
-    display: grid;
-    grid-template-areas: "previous status next";
+  .paginator__bar {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 12.75em) {
+  .paginator__bar {
+    grid-template-areas:
+      "status status"
+      "previous next";
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    row-gap: var(--space-2);
   }
 }

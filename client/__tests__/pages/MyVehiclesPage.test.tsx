@@ -9,6 +9,7 @@ import type { Me, VehicleSummary } from "@/types/app";
 
 import VehicleService from "@/services/vehicleService";
 
+import { expectNoAnnouncedIcon } from "@tests/__mocks__/icon.mock";
 import { renderApp } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -83,7 +84,24 @@ describe("MyVehiclesPage", () => {
       expect(add).toHaveClass("action--primary");
       expect(add).toHaveAttribute("id", "add-vehicle");
       expect(add.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+      expect(add.firstElementChild).toHaveClass(
+        "icon",
+        "icon--control",
+        "action__icon",
+        "lucide-plus"
+      );
       expect(getMain().querySelectorAll(".action--primary")).toHaveLength(1);
+    });
+
+    it("should draw only chevron-right in each vehicle card (CA21, RN2)", async () => {
+      await renderPage();
+      within(screen.getByRole("list"))
+        .getAllByRole("link")
+        .forEach((card) => {
+          const icons = card.querySelectorAll("svg");
+          expect(icons).toHaveLength(1);
+          expect(icons[0]).toHaveClass("lucide-chevron-right");
+        });
     });
 
     it("should not have Eliminar cuenta nor its footer, and end with the list (CA10, FR-009)", async () => {
@@ -156,6 +174,12 @@ describe("MyVehiclesPage", () => {
       expect(screen.getByLabelText("Patente")).toHaveFocus();
     });
 
+    it("should name Agregar vehículo exactly and announce no icon (FR-007)", async () => {
+      const { container } = await renderPage();
+      expect(document.getElementById("add-vehicle")).toHaveAccessibleName("Agregar vehículo");
+      expectNoAnnouncedIcon(container);
+    });
+
     it("should have no accessibility violations", async () => {
       const { container } = await renderPage();
       expect(await axe(container)).toHaveNoViolations();
@@ -173,8 +197,16 @@ describe("MyVehiclesPage", () => {
       expect(buttons).toHaveLength(1);
       expect(buttons[0]).toHaveAttribute("id", "empty-add-vehicle");
       expect(buttons[0]).toHaveClass("action--primary");
+      expect(buttons[0]?.firstElementChild).toHaveClass("icon", "action__icon", "lucide-plus");
+      expect(getMain().querySelector(".state-card svg.lucide-car")).toHaveClass("icon--state");
       expect(screen.queryByRole("list")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Eliminar cuenta" })).not.toBeInTheDocument();
+    });
+
+    it("should name the Agregar vehículo of the empty state exactly and announce no icon (FR-007)", async () => {
+      const { container } = await renderPage([]);
+      expect(document.getElementById("empty-add-vehicle")).toHaveAccessibleName("Agregar vehículo");
+      expectNoAnnouncedIcon(container);
     });
 
     it("should open the window Agregar vehículo from the empty state", async () => {
@@ -218,6 +250,8 @@ describe("MyVehiclesPage", () => {
       ).toBeInTheDocument();
       expect(screen.getByText("Revisá tu conexión.")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Reintentar" })).toHaveClass("action--secondary");
+      expect(getMain().querySelector(".state-card svg.lucide-wifi-off")).toHaveClass("icon--state");
+      expect(screen.getByRole("button", { name: "Reintentar" }).querySelector("svg")).toBeNull();
       expect(screen.queryByRole("list")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Agregar vehículo" })).not.toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
@@ -289,9 +323,9 @@ describe("MyVehiclesPage", () => {
         .getAllByRole("listitem")
         .map((item) => item.querySelector(".plate")?.textContent ?? "");
 
-    const next = (): HTMLElement => screen.getByRole("button", { name: "Siguiente" });
+    const next = (): HTMLElement => screen.getByRole("button", { name: "Página siguiente" });
 
-    const previous = (): HTMLElement => screen.getByRole("button", { name: "Anterior" });
+    const previous = (): HTMLElement => screen.getByRole("button", { name: "Página anterior" });
 
     const goNext = async (): Promise<void> => {
       const user = userEvent.setup();
@@ -312,7 +346,7 @@ describe("MyVehiclesPage", () => {
       expect(plates()[11]).toBe("AA 012 AA");
       expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
       expect(next()).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Anterior" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Página anterior" })).not.toBeInTheDocument();
     });
 
     it("should ask for page 2 with Siguiente and show its 8 with Página 2 de 2 (CA2)", async () => {
@@ -324,7 +358,7 @@ describe("MyVehiclesPage", () => {
       expect(plates()[7]).toBe("AA 020 AA");
       expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
       expect(previous()).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Siguiente" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Página siguiente" })).not.toBeInTheDocument();
       const user = userEvent.setup();
       await user.click(previous());
       await waitForList();
@@ -336,7 +370,7 @@ describe("MyVehiclesPage", () => {
       await renderPaged(count);
       expect(plates()).toHaveLength(count);
       expect(screen.queryByText(/^Página/)).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Siguiente" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Página siguiente" })).not.toBeInTheDocument();
     });
 
     it("should show Página 1 de 2 with 13 vehicles", async () => {

@@ -62,6 +62,20 @@ describe("Toast", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Service guardado.");
   });
 
+  it("should draw circle-check at 20 px before the text and announce only the message (CA19)", () => {
+    renderComponent();
+    show("recordSaved");
+    const message = screen.getByRole("status").firstElementChild;
+    const icon = message?.firstElementChild;
+    expect(message).toHaveClass("toast__message");
+    expect(icon?.tagName.toLowerCase()).toBe("svg");
+    expect(icon).toHaveClass("icon", "icon--control", "lucide-circle-check");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(message?.lastElementChild?.tagName).toBe("SPAN");
+    expect(message?.lastElementChild).toHaveTextContent("Service guardado.");
+    expect(screen.getByRole("status")).toHaveTextContent(/^Service guardado\.$/);
+  });
+
   it("should replace the toast with a new one (CL10)", () => {
     renderComponent();
     show("recordSaved");
