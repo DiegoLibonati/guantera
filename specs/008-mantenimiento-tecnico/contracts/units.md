@@ -21,7 +21,7 @@ Inventario de [R1](../research.md#r1-qué-medidas-no-están-en-rem-fr-001-rn1). 
 
 | Dónde | v7 | v8 | Por qué da lo mismo |
 | --- | --- | --- | --- |
-| 22 `@media` (16 `.css` y `global.css`) | `(min-width: 40em)`, `(min-width: 64em)` | `(min-width: 40rem)`, `(min-width: 64rem)` | En `@media`, `em` y `rem` usan la letra que eligió el dueño en el navegador (R2) |
+| 22 `@media` (15 `.css` y `global.css`) | `(min-width: 40em)`, `(min-width: 64em)` | `(min-width: 40rem)`, `(min-width: 64rem)` | En `@media`, `em` y `rem` usan la letra que eligió el dueño en el navegador (R2) |
 | `TextField`, `PasswordField`, `WorkDoneField`, `DateField`, `ServiceRecordFilters`, `StateCard` | `@container (max-width: 10em)` | `@container (max-width: 10rem)` | Los contenedores tienen la letra de 1 rem (R2) |
 | `Paginator` | `@container (max-width: 12.75em)` | `@container (max-width: 12.75rem)` | Ídem |
 | `global.css` | `--measure: 32em` | `--measure: 32rem` | `.service-record-item__work-done` tiene la letra de 1 rem (R3) |

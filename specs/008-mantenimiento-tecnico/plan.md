@@ -52,7 +52,7 @@ La iteración 1 unifica dos convenciones sin cambiar nada de lo que el dueño ve
 
 - Nada cambia a la vista, con ningún tamaño de letra, salvo la dirección y el margen del globo (FR-003, RN6).
 - Ningún texto cambia (FR-007). Las direcciones no son textos de la interfaz: van en inglés (constitución 2.0.1, principio 2).
-- No se renombran archivos, componentes ni variables (Fuera de alcance). La excepción es `TOOLTIP_VIEWPORT_MARGIN_PX`, que lleva la unidad en el nombre (R4).
+- No se renombran archivos, componentes ni variables (Fuera de alcance). La única excepción, que la spec suma en Fuera de alcance, es `TOOLTIP_VIEWPORT_MARGIN_PX`, que lleva la unidad en el nombre (R4).
 - La API, el `#` de las direcciones y la CSP no cambian.
 - Solo `rem` en los estilos, y ningún valor suelto nuevo en los `.css` ([004]).
 - WCAG 2.2 AA, 320 px y letra al 200 % (FR-012).
@@ -67,7 +67,7 @@ La iteración 1 unifica dos convenciones sin cambiar nada de lo que el dueño ve
   - **Componentes** (5): `AccountMenu`, `AppHeader`, `BackLink` y `VehicleCard` (direcciones), y `Tooltip` (margen).
   - **Estilos** (22 `.css`): `global.css` y los de `AlertMessage`, `AppHeader`, `AuthCard`, `ConfirmDialog`, `DateField`, `FieldHint`, `Paginator`, `PasswordField`, `ProfileSkeleton`, `ServiceRecordFilters`, `ServiceRecordItem`, `StateCard`, `TextField`, `Toast`, `VehicleCard`, `Window`, `WorkDoneField`, `MyVehiclesPage`, `ProfilePage`, `ServiceRecordFormPage` y `VehiclePage`.
   - **Además**: `vars.ts`, `types/app.ts` y `jest.setup.ts`.
-  - **Tests**: los 30 archivos que hoy usan direcciones (unas 400 apariciones), y los nuevos de `toCurrentAddress`, `LegacyRoute` y el control de las rutas.
+  - **Tests**: 36 archivos con direcciones (los 30 que hoy usan direcciones viejas, con 396 renglones, y 6 que solo usan `"/"`), y los nuevos de `toCurrentAddress`, `LegacyRoute` y el control de las rutas.
 - **Server**: `constants/emails.constant.ts` y `__tests__/services/mail.service.test.ts`.
 - **Raíz**: `.husky/pre-commit` y `.github/workflows/ci.yml`.
 
@@ -161,14 +161,14 @@ El detalle va en `tasks.md` (`/speckit-tasks`). Cada fase termina con los tests 
 0. **Antes de tocar el código**: con v7 corriendo, pedí la confirmación de una cuenta nueva y un cambio de email de Ana, que quedan en Mailpit como "emails enviados antes" ([quickstart.md](./quickstart.md#datos-de-prueba)). Anotá el peso del chunk inicial y del CSS del build de v7.
 1. **Base**:
    - los tipos (`LegacyAddress`, `Address`, `RouteState.entry`);
-   - `legacyAddresses.ts` y `toCurrentAddress`, con sus tests (cada fila de RN4, el orden, la barra al final, los parámetros, los códigos con `-` y `_`);
+   - `legacyAddresses.ts` con `LEGACY_ADDRESSES`, y los pasos 1, 2 y 4 de `toCurrentAddress`, con sus tests (cada fila de RN4, el orden, la barra al final y los códigos con `-` y `_`). Los parámetros van en la fase 2, porque `LEGACY_PARAMS` usa `PAGE_PARAM` y `YEAR_PARAM`, que recién ahí cambian de valor;
    - `LegacyRoute` y su test con un router de prueba, sin ponerlo todavía en `GuanteraRouter`: con las rutas de v7, llevaría `/` a `/vehicles`, que todavía no existe, y `*` lo devolvería a `/`;
    - la letra de la raíz en `jest.setup.ts`.
 2. **User Story 1 (P1)**:
-   - las rutas de RN3 dentro de `LegacyRoute` en `GuanteraRouter`, `*` → `/vehicles`, y los valores de `PROFILE_PATH`, `PAGE_PARAM` y `YEAR_PARAM`, todo junto;
+   - las rutas de RN3 dentro de `LegacyRoute` en `GuanteraRouter`, `*` → `/vehicles`, los valores de `PROFILE_PATH`, `PAGE_PARAM` y `YEAR_PARAM`, y `LEGACY_PARAMS` con el paso 3 de `toCurrentAddress` (`?pagina` y `?anio`), todo junto;
    - "Mis vehículos" como `/vehicles` en todos los enlaces, `navigate`, `goBack`, `goHome` y avisos;
    - `AccountRoute` (`ADD_VEHICLE_PATH`, `isVehiclePath`, `/login`) y `GuestRoute`;
-   - los 30 archivos de tests con las direcciones nuevas;
+   - los 36 archivos de tests con las direcciones nuevas;
    - los tests de cada dirección de RN3 y `GuanteraRouter.addresses.test.tsx`.
    Junto con la fase 1, es el producto mínimo: las direcciones nuevas y las viejas llevando a ellas.
 3. **User Story 2 (P1)**:

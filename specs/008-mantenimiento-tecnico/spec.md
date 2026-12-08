@@ -41,6 +41,7 @@ Preguntas hechas antes de redactar la spec, a pedido del dueño.
 
 - Q: (durante `/speckit-clarify`) ¿Se suma un control automático que falle si alguien vuelve a escribir una medida en px o em en los estilos, o una dirección de pantalla en español? → A: Sí, para las dos. Una regla falla si un estilo tiene una medida en px o em, como la que hoy rechaza los comentarios. Un test compara las direcciones de la app con la tabla de RN3, y las viejas de RN4 solo pueden aparecer en la lista que lleva a las nuevas. Los dos corren antes de cada commit y en el control de cada cambio. Queda en FR-011 y Assumptions.
 - Q: (durante `/speckit-clarify`) ¿Qué cuenta como "se ven iguales" al comparar cada pantalla antes y después del cambio, con la letra normal y con la "Grande"? → A: Medido al píxel. En Chrome, la posición y el tamaño de cada elemento de cada pantalla y ventana tienen que coincidir al píxel con los del CSS del último commit, a 390, 768 y 1.440 px de ancho, con la letra normal y con la "Grande". Es como se midió en T137 y T138 de v5, sin herramientas nuevas. Queda en la User Story 3 y SC-001.
+- Q: (durante `/speckit-analyze`) Fuera de alcance dice que no se renombran variables, pero la constante del margen del globo lleva `_PX` en el nombre y pasa a rem. ¿Se renombra? → A: Sí, como única excepción: pasa a `TOOLTIP_VIEWPORT_MARGIN_REM`. Queda en Fuera de alcance.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -348,7 +349,7 @@ La iteración 1 no suma ni cambia ningún texto (RN6).
   - el servicio de envío de emails;
   - el sistema visual de v4, con los cambios de v5 a v7.
 - **Datos**: v8 no pide ni guarda ningún dato nuevo, y los datos guardados no cambian (principio 5 de la constitución). Por eso esta spec no tiene la sección Key Entities.
-- **Criterios de la descripción**: CA2, CA3 y CL4 se ajustan a "todo en rem", porque los bordes y los cortes siguen creciendo con la letra, como hoy. CA5 se cumple con el enlace nuevo, porque los emails no tienen estilos. CA15 se ajusta a "como hoy" (aclaraciones del 2026-12-07).
+- **Criterios de la descripción**: CA2, CA3 y CL4 se ajustan a "todo en rem", porque los bordes y los cortes siguen creciendo con la letra, como hoy. CA5 se cumple con el enlace nuevo, porque los emails no tienen estilos. CA15 se ajusta a "como hoy" (aclaraciones del 2026-12-07). Los CA1–CA17 no se copian como lista. Cada uno está como etiqueta en su escenario: CA1–CA4 en la User Story 3, CA5 y CA7–CA11 en la 2, y CA6 y CA12–CA16 en la 1. CA17 está en SC-009.
 - **Lo que el navegador calcula mientras se usa**: la posición de un globo o el alto de "Qué se hizo", que crece con el texto, salen de lo que mide el navegador en la pantalla. No son medidas fijas de la interfaz, y siguen como hoy.
 - **Que la convención se mantenga** (HU4): la cuidan los dos controles automáticos de FR-011, que fallan con una medida en px o em en los estilos o con una dirección de pantalla fuera de RN3. Para el dueño se comprueba con SC-001 a SC-005.
 - **Las direcciones de la API del server no cambian**: el cambio es solo en las direcciones de las pantallas y en los enlaces de los emails.
@@ -378,7 +379,7 @@ La iteración 1 no suma ni cambia ningún texto (RN6).
 - Cualquier función nueva o cambio en lo que el dueño puede hacer.
 - Cambiar textos visibles, títulos, mensajes o la libreta.
 - Cambiar las direcciones de la API del server.
-- Renombrar archivos, componentes o variables del código.
+- Renombrar archivos, componentes o variables del código. La única excepción es la constante del margen del globo, `TOOLTIP_VIEWPORT_MARGIN_PX`, que lleva la unidad en el nombre y pasa a rem (FR-003): se llama `TOOLTIP_VIEWPORT_MARGIN_REM` (aclaración del 2026-12-07).
 - Cambiar cómo se arman las direcciones: siguen llevando "#".
 - Mostrar "No encontramos lo que buscás." en las direcciones desconocidas (aclaración del 2026-12-07).
 - Cambiar los valores de las medidas o de los cortes de pantalla, o agregar cortes nuevos.

@@ -23,7 +23,7 @@ La iteración 1 no tiene migración, endpoints ni datos nuevos (principio 5, Ass
 | R11 | Enlaces de los emails                        | Cambian solo `CONFIRM_LINK_PATH`, `RESET_LINK_PATH` y `EMAIL_CHANGE_LINK_PATH`. Los enlaces viejos funcionan en el client, sin llamar a la API al llevar a la nueva           |
 | R12 | Controles automáticos (FR-011)               | Un `grep` de unidades en los `.css`, un test de Jest que compara las rutas con RN3 y dos `grep` de direcciones. Corren en `.husky/pre-commit` y en un trabajo nuevo de CI        |
 | R13 | "Se ve igual" al píxel (SC-001)              | Chrome de escritorio, marcos del mismo origen, el CSS del último commit contra el nuevo, a 390, 768 y 1.440 px, con la letra normal y con "Grande" ([005], T137 y T138 de 005)   |
-| R14 | Pruebas                                      | `toCurrentAddress` con cada fila de RN4; montar la app en cada dirección de RN3 y RN4; el test de las rutas; el globo con 20 px de letra; los 30 archivos de tests con direcciones |
+| R14 | Pruebas                                      | `toCurrentAddress` con cada fila de RN4; montar la app en cada dirección de RN3 y RN4; el test de las rutas; el globo con 20 px de letra; los 36 archivos de tests con direcciones |
 | R15 | Lo que viene de 007                          | T059–T117 de 007, la flecha del filtro con la lista abierta y T069 de 003 pasan a esta iteración, sobre v8                                                                     |
 
 ## R1. Qué medidas no están en rem (FR-001, RN1)
@@ -76,9 +76,9 @@ La iteración 1 no tiene migración, endpoints ni datos nuevos (principio 5, Ass
 
 **Decisión**: `TOOLTIP_VIEWPORT_MARGIN_PX = 8` pasa a `TOOLTIP_VIEWPORT_MARGIN_REM = 0.5`. En `Tooltip`, al ubicar el globo, el margen es ese número por la letra de la raíz que calcula el navegador (`parseFloat(getComputedStyle(document.documentElement).fontSize)`), y `placeTooltip` lo sigue recibiendo en px, sin cambios. Con la letra normal son 8 px; con "Grande", 10 px.
 
-**Por qué**: es la única diferencia que la spec permite (FR-003 y RN6). El ancho máximo del globo ya usa `100vw - 2 * var(--space-2)` en `Tooltip.css`, que es `0.5rem`: el margen de JS y el de CSS pasan a ser el mismo. Es el único nombre que cambia en la iteración, porque lleva la unidad: dejar `_PX` con un valor en rem diría lo contrario de lo que hace. Fuera de alcance dice que no se renombra código; este cambio no es por renombrar, sino porque cambia la unidad.
+**Por qué**: es la única diferencia que la spec permite (FR-003 y RN6). El ancho máximo del globo ya usa `100vw - 2 * var(--space-2)` en `Tooltip.css`, que es `0.5rem`: el margen de JS y el de CSS pasan a ser el mismo. Es el único nombre que cambia en la iteración, porque lleva la unidad: dejar `_PX` con un valor en rem diría lo contrario de lo que hace. Fuera de alcance lo suma como única excepción (aclaración del 2026-12-07).
 
-**En los tests**: jsdom no calcula la letra de la raíz. `jest.setup.ts` fija `document.documentElement.style.fontSize = "16px"`, como el navegador, y un test de `Tooltip` la pasa a 20 px y espera 10 px de margen.
+**En los tests**: jsdom no calcula la letra de la raíz. `jest.setup.ts` fija `document.documentElement.style.fontSize = "16px"` en su `beforeEach`, antes de cada test, como el navegador: así un test que la cambia no afecta a los demás. Un test de `Tooltip` la pasa a 20 px y espera 10 px de margen.
 
 **Alternativas descartadas**: leer `--space-2` desde el CSS (jsdom no lo calcula y habría que convertir `rem` a px igual); ubicar el globo solo con CSS (`anchor-position` todavía no está en todos los navegadores de v1).
 
@@ -161,7 +161,7 @@ La marca no molesta después: las ventanas se abren con `push`, sin `state`, y l
 
 - `GuanteraRouter`: las rutas de RN3, con las hijas relativas como hoy (`new`, `edit`, `services/new`, `services/:id/edit`, `email`, `password`, `delete-account`) dentro de `LegacyRoute`;
 - `PROFILE_PATH = "/profile"`, `PAGE_PARAM = "page"` y `YEAR_PARAM = "year"` cambian de valor y conservan el nombre;
-- `ADD_VEHICLE_PATH` de `AccountRoute` pasa a `"/vehicles/new"`, y `isVehiclePath`, a `startsWith("/vehicles/")`;
+- `ADD_VEHICLE_PATH` de `AccountRoute` pasa a `"/vehicles/new"`, y `isVehiclePath`, a `startsWith("/vehicles/")`. `isVehiclePath` deja de comparar con `/vehiculos/nuevo/`, la dirección con la barra al final: `LegacyRoute` ya la saca antes de dibujar `AccountRoute` (R8), así que esa comparación no puede darse;
 - los enlaces y `navigate` de 13 pantallas, 4 componentes, `GuestRoute`, `AccountRoute` y `useRouter`.
 
 **Por qué**: Fuera de alcance dice que no se renombran archivos, componentes ni variables. Una tabla de constantes para todas las direcciones obligaría a reemplazar `PROFILE_PATH` y los textos de 20 archivos por nombres nuevos, sin que el dueño gane nada. El test de R12 compara las rutas con RN3, y el `grep` de R12 impide que vuelva una dirección vieja.
@@ -199,6 +199,7 @@ La marca no molesta después: las ventanas se abren con `push`, sin `state`, y l
 
 - Las medidas se buscan como los comentarios de los `.css`, que hoy rechaza un `grep` de CI ("como la que hoy rechaza los comentarios", aclaración del 2026-12-07). ESLint no lee CSS sin sumar `@eslint/css`.
 - Las rutas se comparan con un test porque la aclaración lo pide, y porque las rutas anidadas se arman juntando sus partes, cosa que un `grep` no puede. El test no dibuja nada: llama a `GuanteraRouter`, que no usa hooks, y lee sus `<Route>`. Tarda unos segundos, así que entra en el commit.
+- El test mira las rutas, no los enlaces: un `<Link>` o un `navigate` a una dirección fuera de RN3 no lo hace fallar. Esos los cuidan los tests de cada pantalla y componente, que comprueban el `href` o la dirección a la que llevan, y la búsqueda de direcciones viejas.
 - Los tests del server levantan PostgreSQL con Docker, así que no pueden correr antes de cada commit. Por eso los enlaces del server se controlan con un `grep`, y además los tests de `MailService` comparan el texto completo de cada email en CI.
 - **Trabajo nuevo de CI**: se suma `conventions` ("Convenciones") con las tres búsquedas, y `build-docker` pasa a necesitarlo. No se renombra "Sin comentarios", porque una regla de protección de la rama puede pedirlo por su nombre. El test de Jest corre en el trabajo del client, con `npm run test:coverage`.
 - **`.husky/pre-commit`**: primero las tres búsquedas, después el test de Jest en `client/` y después `lint-staged` en los dos paquetes, como hoy. Husky corre el archivo con `sh -e`, también en Windows (el `sh` de Git), así que `grep` está.
@@ -228,7 +229,7 @@ La marca no molesta después: las ventanas se abren con `push`, sin `state`, y l
 
 - **`toCurrentAddress`** (función pura, `__tests__/helpers/toCurrentAddress.test.ts`): cada fila de RN4, con y sin página y año; `/vehiculos/nuevo` antes que `/vehiculos/:vehicleId`; la barra al final en una vieja y en una nueva; `?pagina` en una dirección nueva (CL8); el nombre nuevo gana al viejo; una dirección nueva devuelve `null`; una vieja que no está en la tabla devuelve `null` (CL7); un código de enlace con `-` y `_` queda igual.
 - **`LegacyRoute`** (`__tests__/router/LegacyRoute.test.tsx`), con un router de prueba: dibuja la ruta hija con una dirección nueva; con una vieja, termina en la nueva con `replace` y el mismo `state`; con la primera entrada suma `entry`, y si no, no.
-- **`GuanteraRouter`**, montando la app:
+- **`GuanteraRouter`**, montando la app, en `__tests__/router/GuanteraRouter.test.tsx`, en dos `describe` nuevos, "new addresses (RN3 of 008)" y "old addresses (RN4 of 008)":
   - cada dirección de RN3, con y sin sesión: la pantalla o ventana que corresponde y la dirección sin cambiar (SC-004);
   - cada dirección de RN4: la pantalla o ventana nueva, la dirección nueva y "volver" sin pasar por la vieja (SC-005, CL12); sin sesión, "Iniciá sesión" (CL6); con sesión, las pantallas sin sesión llevan a "Mis vehículos" (CL11);
   - `#/` con y sin sesión, `#/?pagina=2` y una dirección desconocida (SC-007);
@@ -236,7 +237,7 @@ La marca no molesta después: las ventanas se abren con `push`, sin `state`, y l
   - los tres enlaces viejos de los emails, con `StrictMode`: la API se llama una vez con el código (SC-006, CL2, CL13).
 - **`GuanteraRouter.addresses.test.tsx`**: el control de R12.
 - **`Tooltip`**: el margen de 10 px con la letra de la raíz en 20 px (R4).
-- **Los 30 archivos de tests que hoy usan direcciones** (unas 400 apariciones): pasan a las direcciones nuevas. Los que prueban `/` pasan a `/vehicles`, salvo los que prueban que `/` lleva a `/vehicles`. Los `href` esperados también (`/vehicles/80`).
+- **Los 36 archivos de tests con direcciones**: los 30 que hoy usan direcciones viejas (396 renglones) y 6 que solo usan `"/"` (`__mocks__/render.mock.tsx` y los tests de `AppHeader`, `BackLink`, `StateCard`, `VehicleScreenSkeleton` y `NotFoundPage`). Pasan a las direcciones nuevas. Los que prueban `/` pasan a `/vehicles`, salvo los que prueban que `/` lleva a `/vehicles`. Los `href` esperados también (`/vehicles/80`).
 - **Server**: `mail.service.test.ts` con los tres enlaces nuevos y el resto del texto igual.
 - **Textos** (SC-008): `git diff` de `texts.ts` y de `emails.constant.ts` contra el último commit; solo cambian los tres caminos del server.
 - **Disposición**: R13, en Chrome. La convención de medidas la cuida el control de R12.
