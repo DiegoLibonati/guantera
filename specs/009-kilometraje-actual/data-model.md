@@ -60,7 +60,7 @@ WHERE v.id = s.vehicle_id;
 
 - **Ciclo de vida** (RN1): arranca en `NULL` al agregar el vehículo (`VehicleDAO.add` no cambia) o con el service de más kilómetros al migrar (FR-008). Después solo cambia con la carga a mano o con la subida de un service, y nunca vuelve a `NULL`. Se mantiene al corregir la patente (CL8) y se borra con el vehículo y con la cuenta, por la cascada de v3.
 - **Copias** (v2): `pg_dump` ya incluye las columnas nuevas. `backup.sh`, `restore.sh` y los tombstones no cambian.
-- **Sembrados** (`load/seed.ts`): suma, después de los services, el mismo `UPDATE` de la migración (research R14). Los tests que insertan services con SQL directo no suben el kilometraje: el que lo necesite lo fija con un `UPDATE` propio.
+- **Sembrados** (`load/seed.ts`): suma, después de los services, el `UPDATE` de la migración, limitado a los vehículos de las cuentas `carga-%@guantera.test` (research R14). Los tests que insertan services con SQL directo no suben el kilometraje: el que lo necesite lo fija con un `UPDATE` propio.
 
 ## Actualizar el kilometraje — `PUT /api/vehicles/:vehicleId/mileage`
 
@@ -115,11 +115,12 @@ Los comentarios del bloque son de este documento: el código de Guantera no llev
 
 ## Editar un service — `ServiceRecordDAO.update`
 
-La edición pasa a leer los kilómetros guardados con el service bloqueado, y suma `raised` (research R6):
+La edición bloquea primero el vehículo, lee los kilómetros guardados con el service bloqueado y suma `raised` (research R6):
 
 ```sql
 WITH v AS (
   SELECT id FROM vehicles WHERE id = $1 AND account_id = $2
+  FOR NO KEY UPDATE
 ), u AS (
   UPDATE services s SET date = $4, km = $5, work_done = $6, cost_cents = $7
   FROM (
@@ -149,6 +150,9 @@ FROM (VALUES (1)) AS one (x) LEFT JOIN u ON true
 | Cambian los kilómetros, pero quedan iguales o por debajo del actual | Sí | No cambia |
 | Otro dispositivo le había cambiado los kilómetros (RN7) | Se compara contra lo guardado al aplicar | Según esa comparación |
 | El service no existe o es de otro vehículo | — (`u` vacío) | No cambia; `serviceNotFound`, como en v3 |
+| Se elimina el vehículo o la cuenta al mismo tiempo | — | La edición espera al vehículo. Si se eliminó, `v` viene vacío y responde `vehicleNotFound` |
+
+**Orden de los bloqueos**: `v` bloquea el vehículo antes de tocar el service. Eliminar el vehículo o la cuenta bloquea el vehículo y, por la cascada, sus services. Con el orden al revés, las dos sentencias se esperarían entre sí y PostgreSQL cortaría una con `40P01`. `FOR NO KEY UPDATE` no choca con el `FOR KEY SHARE` de la clave foránea de un alta.
 
 ## Eliminar un service — `ServiceRecordDAO.delete`
 

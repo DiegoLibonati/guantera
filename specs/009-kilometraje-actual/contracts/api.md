@@ -12,6 +12,7 @@ No hay códigos de error nuevos. El endpoint nuevo usa estos:
 | --- | --- | --- | --- |
 | 400 | `invalidPayload` | `km` no entero, fuera de 0 a 2.000.000 o `null`; `date` que no es una fecha válida desde el 01/01/1900 hasta mañana; propiedades de más; `vehicleId` que no es un número | No se muestra: el client valida antes con `parseKm` y manda la fecha de hoy |
 | 401 | `noSession`, `sessionClosed` | Como en v2 | Como en v2 |
+| 403 | `forbiddenOrigin` | Desde otro origen, como en v5 | — |
 | 404 | `vehicleNotFound` | El vehículo no existe, es de otra cuenta o se eliminó desde otro dispositivo (RN7, CL14) | `vehicleDeletedElsewhere` en "Mis vehículos" |
 | 415 | `unsupportedMediaType` | Sin `Content-Type: application/json` | — |
 
@@ -62,7 +63,7 @@ Y uno sin kilometraje: `"currentMileage": null`. `lastRecord` no cambia: sigue s
   - pisa el valor y la fecha anteriores, aunque el número sea menor (CL1) o igual (CA6), sin comparar con los services;
   - dos a la vez: queda el que se aplicó después (CL6);
   - repetir el mismo pedido deja lo mismo: no lleva `requestId`.
-- **Errores**: `400 invalidPayload`, `401 noSession`, `401 sessionClosed`, `404 vehicleNotFound`, `415 unsupportedMediaType`. No guarda nada en ninguno.
+- **Errores**: `400 invalidPayload`, `401 noSession`, `401 sessionClosed`, `403 forbiddenOrigin`, `404 vehicleNotFound`, `415 unsupportedMediaType`. No guarda nada en ninguno.
 - **Registro de actividad**: ninguno (Assumptions).
 - **Esquemas**: `VehicleParams` (como en v3), `MileageBody` (`vehicle.schema.ts`) y `CurrentMileageSchema` (`me.schema.ts`).
 
@@ -89,7 +90,7 @@ Suma o reemplaza estas filas en las tablas de [v2](../../002-cuentas-sincronizac
 | --- | --- | --- |
 | `PUT /api/vehicles/:vehicleId/mileage` | S + 1 | El `UPDATE` del vehículo de la cuenta. Con el cuerpo inválido, S |
 | `POST /api/vehicles/:vehicleId/services` | S + 1 (+1 en la carrera del reintento) | Sin cambios en la cantidad: la misma sentencia agrega el service y sube el kilometraje |
-| `PUT /api/vehicles/:vehicleId/services/:serviceId` | S + 1 | Sin cambios en la cantidad: la misma sentencia bloquea el service, lo edita y sube el kilometraje |
+| `PUT /api/vehicles/:vehicleId/services/:serviceId` | S + 1 | Sin cambios en la cantidad: la misma sentencia bloquea el vehículo y el service, en ese orden, edita el service y sube el kilometraje |
 | `GET /api/me`, `POST .../services/search`, `GET /api/vehicles/:vehicleId` | Como en v5 | Suman dos columnas de la fila del vehículo que ya leen |
 
 ## Capas del server

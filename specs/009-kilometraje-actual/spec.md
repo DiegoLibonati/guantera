@@ -32,6 +32,12 @@ Preguntas de `/speckit-clarify`.
 - Q: El botón de texto "Actualizar kilometraje" va solo, abajo de su tarjeta. ¿Va subrayado siempre o solo al pasar el mouse? → A: Siempre, como "Limpiar filtros", según el criterio de subrayado de v5, y solo debajo del texto, no del lápiz (RN4 de v7). Queda en RN4.
 - Q: Sin kilometraje cargado, ¿cómo se ve "Sin cargar", que ocupa el lugar del valor y de la fecha? → A: En gris #5C6370 de 14 px, como la etiqueta y la fecha: se lee como que todavía no hay dato, y no suma un estilo nuevo. Queda en RN4.
 
+### Session 2026-12-09 (análisis)
+
+Hallazgo de `/speckit-analyze`.
+
+- Q: Desde v9, todo vehículo con services tiene kilometraje, así que CA15 (un vehículo con services y sin kilometraje) no se puede dar usando la app, y el principio 4 de la constitución pide que cada criterio se compruebe así. ¿Qué pasa con CA15? → A: CA15 pasa a decir que toda libreta de un vehículo con services lleva la línea del kilometraje. La portada sin kilometraje sigue en RN6 como regla, sin ser un criterio de aceptación. Queda en el escenario 2 de la User Story 4, RN6 y SC-005.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### Contexto y usuarios
@@ -115,12 +121,12 @@ Usos reales:
 
 **Why this priority**: Es lo que le da valor al dato frente a un comprador. Depende de que el kilometraje ya exista.
 
-**Independent Test**: Descargar la libreta de un vehículo con kilometraje y la de uno sin kilometraje, y comparar sus portadas con la de v8.
+**Independent Test**: Descargar la libreta de dos vehículos con services, uno que ya los tenía antes de v9 y otro con el kilometraje cargado a mano, y comparar sus portadas con la de v8.
 
 **Acceptance Scenarios**:
 
 1. **Dado** un vehículo con 52.300 km actualizados el 08/12/2026, **cuando** se descarga la libreta, **entonces** la portada dice, debajo de la patente, "Kilometraje actual: 52.300 km, al 08/12/2026". El resto de la libreta es igual que en v8. _(CA14, RN6)_
-2. **Dado** un vehículo con services y sin kilometraje cargado, **cuando** se descarga la libreta, **entonces** la portada no tiene esa línea y es igual a la de v8. _(CA15, RN6)_
+2. **Dado** un vehículo con services, **cuando** se descarga la libreta, **entonces** la portada siempre tiene la línea del kilometraje, porque desde v9 todo vehículo con services lo tiene (RN3, FR-008). Fuera de esa línea, es igual a la de v8. _(CA15, RN6)_
 3. **Dado** el kilometraje actualizado en otro dispositivo, sin actualizar la pantalla, **cuando** se descarga la libreta, **entonces** la portada trae el kilometraje guardado en la cuenta, como dice RN7 de v2. _(RN6)_
 
 ---
@@ -280,7 +286,7 @@ Todo lo de v1 a v8 se mantiene igual, salvo lo de esta tabla.
 #### RN6. Portada de la libreta
 
 - Debajo de la patente, muestra "Kilometraje actual: 52.300 km, al 08/12/2026", centrada y con la misma letra que "Descargada el 08/12/2026", que queda debajo.
-- Sin kilometraje cargado, no muestra esa línea, y la portada es igual a la de v8.
+- Sin kilometraje cargado, no muestra esa línea, y la portada es igual a la de v8. Usando la app, esto no pasa desde v9: todo vehículo con services tiene kilometraje (RN3, FR-008), y sin services no hay libreta. La regla queda por si un vehículo llegara sin kilometraje, y no es un criterio de aceptación.
 - Usa el kilometraje guardado en la cuenta al descargarla, aunque la pantalla no se haya actualizado (RN7 de v2).
 - No cambian las hojas de los services, la cantidad de hojas, el tamaño, el nombre del archivo ni los metadatos.
 
@@ -325,7 +331,7 @@ Siguen vigentes todos los textos de v1 a v8, salvo los que esta tabla agrega.
 - **SC-002**: En los casos de CA8 a CA11 y de CL2 a CL4, CL9, CL12 y CL17, el kilometraje actual y su fecha son exactamente los que dicen RN3 y la aclaración del 2026-12-08, sin cargarlos a mano.
 - **SC-003**: Al publicar v9, todos los vehículos con services muestran el kilometraje del service de más kilómetros con la fecha de ese service, la más reciente si hay varios (CL10), y ninguno sin services muestra un kilometraje. _(CA12, FR-008)_
 - **SC-004**: Con 20 vehículos con kilometraje y 100 services cada uno, "Mis vehículos" aparece en menos de 1 segundo, y cada tarjeta con kilometraje lo muestra debajo de la chapa. _(CA13, CA18)_
-- **SC-005**: La portada de la libreta dice "Kilometraje actual: 52.300 km, al 08/12/2026" cuando el vehículo tiene ese kilometraje, y sin kilometraje es igual a la de v8. El resto de la libreta es igual al de v8 y se descarga en menos de 3 segundos. _(CA14, CA15, RN6)_
+- **SC-005**: La portada de la libreta dice "Kilometraje actual: 52.300 km, al 08/12/2026" cuando el vehículo tiene ese kilometraje, y toda libreta de un vehículo con services lleva esa línea. Fuera de ella, la libreta es igual a la de v8 y se descarga en menos de 3 segundos. _(CA14, CA15, RN6)_
 - **SC-006**: La prueba de 1.000 dueños simultáneos, con la acción nueva, informa que el 95 % de las veces cada acción cumplió su tiempo, que ninguna terminó en error y que ningún dueño recibió datos de otro. _(CA17, RN8)_
 - **SC-007**: Con TalkBack o VoiceOver, la tarjeta del kilometraje y la de "Mis vehículos" se anuncian con el nombre del dato, y la ventana se usa completa con el teclado. Con la letra al 200 % en un celular de 320 px, nada se desplaza de costado. _(FR-010, CL11)_
 - **SC-008**: Los criterios CA1–CA18 de esta spec y los de v1 a v8 que siguen vigentes se cumplen al usar la aplicación como lo haría el dueño, desde un celular y desde una computadora.

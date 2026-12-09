@@ -117,6 +117,7 @@ Entre `Plate` y `.vehicle-card__count`, si `vehicle.currentMileage` no es `null`
      | `vehicleNotFound` | `showAlert("vehicleDeletedElsewhere", "/vehicles")` y `navigate("/vehicles", { replace: true })` (RN7) |
      | `network` | `saveError` al lado de los botones (`window__alert`, `role="alert"`). La ventana sigue abierta con el número escrito (CL7) |
      | `sessionClosed` | El provider ya cerró la sesión: "Iniciá sesión" con "Tu sesión se cerró…" |
+     | Otro error, por ejemplo `400 invalidPayload` si el reloj del dispositivo está adelantado más de un día | Lo mismo que `network`: `saveError`, sin textos nuevos (el provider convierte en `network` los códigos que no conoce) |
 
 - **Cerrar sin guardar** (CL16): "Cancelar", la X, Escape y Atrás, sin confirmación, como las demás.
 

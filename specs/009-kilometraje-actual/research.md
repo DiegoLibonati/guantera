@@ -91,9 +91,11 @@ La spec llegó al plan con ocho aclaraciones del dueño: cuatro antes de redacta
 ## R6. Subida al editar un service (RN3, CL3, CL4, CL9, aclaraciones del 2026-12-08 y del 2026-12-09)
 
 - **Decisión**: `ServiceRecordDAO.update` lee los kilómetros guardados del service en la misma sentencia y sube el vehículo solo si la edición los cambió ([data-model.md](./data-model.md#editar-un-service--servicerecorddaoupdate)):
+  - `v` bloquea el vehículo de la cuenta: `SELECT id FROM vehicles WHERE id = $1 AND account_id = $2 FOR NO KEY UPDATE`;
   - `UPDATE services s SET ... FROM (SELECT id, km FROM services WHERE id = $3 AND vehicle_id IN (SELECT id FROM v) FOR UPDATE) old WHERE s.id = old.id RETURNING ..., old.km AS previous_km`;
   - `raised`: `UPDATE vehicles ... FROM u WHERE vehicles.id = $1 AND u.km <> u.previous_km AND (current_km IS NULL OR current_km < u.km)`.
 - **Por qué el bloqueo**: sin `FOR UPDATE`, `old.km` sale de la foto del comienzo de la sentencia. Si otro dispositivo cambió los kilómetros del service entre medio, la comparación se haría contra un valor que ya no está guardado. Con el bloqueo se compara contra lo guardado en el momento de aplicar el cambio, como pide RN7 ("cada cambio se aplica sobre lo que hay guardado en ese momento"). Es el patrón conocido de `UPDATE ... FROM (SELECT ... FOR UPDATE)` para devolver el valor anterior.
+- **Orden de los bloqueos**: `v` bloquea primero la fila del vehículo (`FOR NO KEY UPDATE`) y después `old` bloquea el service. Es el mismo orden que eliminar el vehículo o la cuenta: el vehículo y, por la cascada, sus services. Con el orden al revés, una edición que sube el kilometraje y una eliminación a la vez se esperarían entre sí, y PostgreSQL cortaría una con `40P01` (un 500). `FOR NO KEY UPDATE` no choca con el `FOR KEY SHARE` de la clave foránea de un alta, y dos ediciones del mismo vehículo se ordenan por el vehículo, como la carga a mano.
 - **Casos de la spec**:
   - solo cambian la fecha, "Qué se hizo" o el costo (CL9, escenario 5 de la User Story 2): `u.km = previous_km`, no se toca el vehículo, ni su fecha;
   - los kilómetros suben por encima del actual (CL3): sube, con la fecha que queda en el service después de la edición;
@@ -102,6 +104,7 @@ La spec llegó al plan con ocho aclaraciones del dueño: cuatro antes de redacta
   - **Que el client diga si cambió los kilómetros**: con dos dispositivos, el client compara contra lo que cargó, no contra lo guardado.
   - **Comparar solo contra el kilometraje actual**: es la lectura al pie de la letra de RN3 de la descripción, que el dueño descartó el 2026-12-08 (con 40.000 km a mano, editar el texto de un service de 55.000 lo volvería a subir).
   - **Leer el service en una sentencia y editar en otra**: rompe "una sentencia por regla" y deja la misma carrera.
+  - **Sin bloquear el vehículo en `v`**: la sentencia queda igual de corta, pero se traba con la eliminación del vehículo o de la cuenta.
 - **Respuesta**: no cambia, como en R5.
 
 ## R7. Eliminar un service (RN3, CA10)
@@ -155,11 +158,11 @@ La spec llegó al plan con ocho aclaraciones del dueño: cuatro antes de redacta
 - **Decisión** ([contrato de la libreta](../001-libreta-services/contracts/libreta-pdf.md#portada-hoja-1-ca14), modificado por 009):
   - `CoverPage` suma `mileage: string | null`, que `buildLogbookContent` arma con `texts.coverMileage(formatKm(km), formatDate(date))`: "Kilometraje actual: 52.300 km, al 08/12/2026";
   - `drawCover` la dibuja en Inter Regular 12, centrada, con la línea base en y = 280, donde hoy va "Descargada el". "Descargada el" y la cantidad de services bajan un renglón de 20 pt (y = 260 y 240);
-  - sin kilometraje, `mileage` es `null` y las líneas quedan donde están en v8 (y = 280 y 260): la portada es igual a la de v8 (CA15);
+  - sin kilometraje, `mileage` es `null` y las líneas quedan donde están en v8 (y = 280 y 260): la portada es igual a la de v8 (RN6);
   - `drawCover` dibuja las líneas que haya, en orden, desde `LOGBOOK_COVER_TEXT_Y` (280) y bajando de a `LOGBOOK_COVER_LINE_GAP` (20), dos constantes nuevas de `vars.ts` que reemplazan los dos números que hoy están escritos en la función.
 - **Entra en el ancho**: el texto más largo, "Kilometraje actual: 2.000.000 km, al 31/12/2026", mide menos que el ancho útil de 339,53 pt en Inter Regular 12, y lo comprueba un test con `widthOfTextAtSize`. Todos sus caracteres son de WinAnsi (RN4 de v1).
 - **No cambian**: las hojas de los services, la cantidad de hojas, el tamaño, el nombre del archivo, los metadatos ni el pie (RN6).
-- **CA15 no se da usando la app**: desde v9, todo vehículo con services tiene kilometraje. La migración se lo da a los que ya tenían (R2), el primer service se lo da a los demás (R5, CA11), y nada lo vuelve a "Sin cargar" (RN1). Sin services no hay botón de la libreta (RN9 de v4). La portada sin kilometraje queda cubierta igual: por los tests de `buildLogbookContent` y de la portada con `currentMileage: null`, y a mano, con un `UPDATE` que vacía las dos columnas solo para la prueba ([quickstart.md](./quickstart.md#escenarios-de-validación), V5).
+- **La portada sin kilometraje no se da usando la app**: desde v9, todo vehículo con services tiene kilometraje. La migración se lo da a los que ya tenían (R2), el primer service se lo da a los demás (R5, CA11), y nada lo vuelve a "Sin cargar" (RN1). Sin services no hay botón de la libreta (RN9 de v4). Por eso CA15 se comprueba con la libreta de cualquier vehículo con services, que siempre lleva la línea, y la portada sin kilometraje de RN6 la cuidan solo los tests de `buildLogbookContent` y de la portada con `currentMileage: null` (aclaración del 2026-12-09, después del análisis).
 
 ## R13. Estado del client (RN7, CA16, User Story 2)
 
@@ -175,7 +178,7 @@ La spec llegó al plan con ocho aclaraciones del dueño: cuatro antes de redacta
 
 - **Sentencias por endpoint** ([contracts/api.md](./contracts/api.md#consultas-por-endpoint)): `PUT .../mileage`, 1; el alta y la edición de un service siguen en 1 (el alta, 2 en el reintento, como en v3); las tres lecturas no cambian. Lo comprueban los tests que cuentan sentencias.
 - **`load-test.js`**: cada vuelta suma `PUT /api/vehicles/:vehicleId/mileage` con la etiqueta `mileage`, el umbral `p(95)<1000` y un `check` de que responde `200` con el número mandado. Va en el vehículo de la vuelta, después de abrirlo, con un número que cambia en cada vuelta y la fecha de hoy.
-- **`seed.ts`**: después de sembrar los services, llena el kilometraje de los vehículos sembrados con el mismo `UPDATE` de la migración (R2), así las cuentas de 20 vehículos de 100 services tienen kilometraje, como pide CA18.
+- **`seed.ts`**: después de sembrar los services, llena el kilometraje de los vehículos de las cuentas `carga-%@guantera.test` con el `UPDATE` de la migración (R2), limitado a esos vehículos: el sembrado se corre contra producción o un servidor igual, y sin el filtro pisaría el kilometraje de todos. Así las cuentas de 20 vehículos de 100 services tienen kilometraje, como pide CA18.
 - **README**: la tabla de acciones de la prueba suma `mileage`.
 
 ## R15. Pruebas
@@ -184,7 +187,7 @@ La spec llegó al plan con ocho aclaraciones del dueño: cuatro antes de redacta
   - **migración**: sobre una base de v8, con services de 30.000, 45.000 (15/03) y 45.000 km (20/04) y un vehículo sin services: quedan 45.000 / 2026-04-20 y `NULL` (CA12, CL10). Los `CHECK` rechazan un kilometraje sin fecha y uno fuera de rango. Se registra una sola vez;
   - **`PUT .../mileage`** (`mileage.route.test.ts`, nuevo): `200` con lo guardado; menor (CL1) e igual con otra fecha (CA6); `400` con decimales, negativo, más de 2.000.000, `null`, fecha mal formada, futura o propiedades de más; `404` con un vehículo de otra cuenta o eliminado (RN7); `401` sin sesión; dos a la vez dejan uno de los dos completo (CL6); una sentencia;
   - **alta y edición** (`service_record.route.test.ts`): CA8, CA9, CA11, CL2, CL12 y CL17 al agregar; el reintento con el mismo `requestId` después de bajar a mano no vuelve a subir; CL3, CL4 y CL9 al editar, con el escenario 5 de la User Story 2; CA10 al eliminar; el conteo de sentencias igual que en v8;
-  - **carreras** (`concurrency.route.test.ts`): la carga a mano y un service a la vez terminan en uno de los dos órdenes de CL13; una edición que espera a otra que le cambió los kilómetros compara contra lo guardado (R6), con un `UPDATE` sin confirmar en otra transacción;
+  - **carreras** (`concurrency.route.test.ts`): la carga a mano y un service a la vez terminan en uno de los dos órdenes de CL13; una edición que espera a otra que le cambió los kilómetros compara contra lo guardado (R6), con un `UPDATE` sin confirmar en otra transacción; una edición que sube el kilometraje y la eliminación del vehículo a la vez: la eliminación responde 204, la edición 404 y ninguna 500. `waitForLockWait` pasa al nivel del archivo y cuenta las esperas de bloqueo (`wait_event_type = 'Lock'`);
   - **lecturas**: `currentMileage` en `GET /api/me`, la búsqueda y `GET /api/vehicles/:vehicleId`, `null` sin kilometraje, y solo el de la cuenta; mismo conteo de sentencias.
 - **Client** (Jest + Testing Library + jest-axe, `renderAppStrict` para montar en una dirección):
   - `MileageCard` y `VehicleCard`, con y sin kilometraje, el orden y el nombre para el lector de pantalla;
