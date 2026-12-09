@@ -34,7 +34,7 @@ const mockedService = jest.mocked(VehicleService);
 const saveError = "No se pudo guardar. Revisá tu conexión e intentá de nuevo.";
 
 const renderPage = async (
-  initialEntries: string[] = ["/vehiculos/42", "/vehiculos/42/services/nuevo"],
+  initialEntries: string[] = ["/vehicles/42", "/vehicles/42/services/new"],
   title = "Agregar service"
 ): Promise<RenderResult> => {
   const result = renderApp(initialEntries);
@@ -437,7 +437,7 @@ describe("ServiceRecordFormPage", () => {
       });
 
       it("should go to the vehicle when saving after opening the window directly", async () => {
-        await renderPage(["/vehiculos/42/services/nuevo"]);
+        await renderPage(["/vehicles/42/services/new"]);
         const user = setupUser();
         await fillForm(user, validValues);
         await save(user);
@@ -447,7 +447,7 @@ describe("ServiceRecordFormPage", () => {
       });
 
       it("should go to the vehicle with Cancelar after opening the window directly", async () => {
-        await renderPage(["/vehiculos/42/services/nuevo"]);
+        await renderPage(["/vehicles/42/services/new"]);
         const user = setupUser();
         await user.click(screen.getByRole("button", { name: "Cancelar" }));
         await expectClosed();
@@ -463,8 +463,8 @@ describe("ServiceRecordFormPage", () => {
     });
 
     const editEntries = (id: string): string[] => [
-      "/vehiculos/42",
-      `/vehiculos/42/services/${id}/editar`,
+      "/vehicles/42",
+      `/vehicles/42/services/${id}/edit`,
     ];
 
     const renderEdit = (id: string): Promise<RenderResult> =>
@@ -552,7 +552,7 @@ describe("ServiceRecordFormPage", () => {
         expect(window.querySelector("svg.lucide-file-question-mark")).toHaveClass("icon--state");
         expect(within(window).getByText("Puede que se haya eliminado.")).toBeInTheDocument();
         const link = within(window).getByRole("link", { name: "Ir a Mis vehículos" });
-        expect(link).toHaveAttribute("href", "/");
+        expect(link).toHaveAttribute("href", "/vehicles");
         expect(link).toHaveClass("action", "action--primary");
         expect(within(window).queryByLabelText("Fecha")).not.toBeInTheDocument();
         expect(await axe(container)).toHaveNoViolations();
@@ -572,7 +572,7 @@ describe("ServiceRecordFormPage", () => {
     it.each(["Guardar", "Cancelar"])(
       "should go to the vehicle with %s after opening the window directly",
       async (button) => {
-        await renderPage(["/vehiculos/42/services/3/editar"], "Editar service");
+        await renderPage(["/vehicles/42/services/3/edit"], "Editar service");
         const user = setupUser();
         await user.click(screen.getByRole("button", { name: button }));
         await expectClosed();
@@ -615,7 +615,7 @@ describe("ServiceRecordFormPage", () => {
     });
 
     it("should close Editar service with the X and give the focus back to its pencil", async () => {
-      await renderPage(["/vehiculos/42", "/vehiculos/42/services/3/editar"], "Editar service");
+      await renderPage(["/vehicles/42", "/vehicles/42/services/3/edit"], "Editar service");
       const user = setupUser();
       await user.click(getClose());
       await expectClosed();
@@ -627,8 +627,8 @@ describe("ServiceRecordFormPage", () => {
     it("should not close Agregar service while saving, and close with Service guardado. after saving", async () => {
       const pending = deferred<ApiResult<ServiceRecord>>();
       mockedService.addRecord.mockReturnValue(pending.promise);
-      const address = "/vehiculos/42/services/nuevo";
-      renderAppStrict(["/vehiculos/42", address]);
+      const address = "/vehicles/42/services/new";
+      renderAppStrict(["/vehicles/42", address]);
       await screen.findByRole("dialog", { name: "Agregar service" });
       const user = setupUser();
       await fillForm(user, validValues);
@@ -647,8 +647,8 @@ describe("ServiceRecordFormPage", () => {
     it("should not close Editar service while saving, and work again after a failed save", async () => {
       const pending = deferred<ApiResult<ServiceRecord>>();
       mockedService.updateRecord.mockReturnValue(pending.promise);
-      const address = "/vehiculos/42/services/3/editar";
-      renderAppStrict(["/vehiculos/42", address]);
+      const address = "/vehicles/42/services/3/edit";
+      renderAppStrict(["/vehicles/42", address]);
       await screen.findByRole("dialog", { name: "Editar service" });
       const user = setupUser();
       await save(user);
@@ -667,7 +667,7 @@ describe("ServiceRecordFormPage", () => {
     });
 
     it("should close the state No encontramos lo que buscás. with the X", async () => {
-      await renderPage(["/vehiculos/42", "/vehiculos/42/services/999999/editar"], "Editar service");
+      await renderPage(["/vehicles/42", "/vehicles/42/services/999999/edit"], "Editar service");
       const user = setupUser();
       expect(getClose()).not.toHaveAttribute("aria-disabled");
       await user.click(getClose());
@@ -683,7 +683,7 @@ describe("ServiceRecordFormPage", () => {
       records: createMockRecords37(),
     });
 
-    const entries = ["/", "/vehiculos/42", "/vehiculos/42/services/5/editar"];
+    const entries = ["/vehicles", "/vehicles/42", "/vehicles/42/services/5/edit"];
 
     const expectRecordValues = (): void => {
       expect(screen.getByLabelText("Fecha")).toHaveValue("10/01/2016");
@@ -825,13 +825,13 @@ describe("ServiceRecordFormPage", () => {
     it.each([
       [
         "new",
-        ["/vehiculos/42", "/vehiculos/42/services/nuevo"],
+        ["/vehicles/42", "/vehicles/42/services/new"],
         "Agregar service",
         "Service guardado.",
       ],
       [
         "edit",
-        ["/vehiculos/42", "/vehiculos/42/services/3/editar"],
+        ["/vehicles/42", "/vehicles/42/services/3/edit"],
         "Editar service",
         "Service actualizado.",
       ],
@@ -862,13 +862,13 @@ describe("ServiceRecordFormPage", () => {
     it.each([
       [
         "new",
-        ["/vehiculos/42", "/vehiculos/42/services/nuevo"],
+        ["/vehicles/42", "/vehicles/42/services/new"],
         "Agregar service",
         "Service guardado.",
       ],
       [
         "edit",
-        ["/vehiculos/42", "/vehiculos/42/services/3/editar"],
+        ["/vehicles/42", "/vehicles/42/services/3/edit"],
         "Editar service",
         "Service actualizado.",
       ],
@@ -924,7 +924,10 @@ describe("ServiceRecordFormPage", () => {
         await remove!(vehicleId, id);
         return apiHttpError(404, { code: "serviceNotFound" });
       });
-      await renderPage(["/", "/vehiculos/42", "/vehiculos/42/services/3/editar"], "Editar service");
+      await renderPage(
+        ["/vehicles", "/vehicles/42", "/vehicles/42/services/3/edit"],
+        "Editar service"
+      );
       await save(setupUser());
       await expectClosed();
       expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -935,8 +938,8 @@ describe("ServiceRecordFormPage", () => {
     });
 
     it.each([
-      ["new", ["/vehiculos/42", "/vehiculos/42/services/nuevo"], "Agregar service"],
-      ["edit", ["/vehiculos/42", "/vehiculos/42/services/3/editar"], "Editar service"],
+      ["new", ["/vehicles/42", "/vehicles/42/services/new"], "Agregar service"],
+      ["edit", ["/vehicles/42", "/vehicles/42/services/3/edit"], "Editar service"],
     ])(
       "should go to Mis vehículos with vehicleDeletedElsewhere in %s mode",
       async (_mode, entries, title) => {

@@ -9,6 +9,7 @@ installMatchMedia();
 
 beforeEach(() => {
   resetMediaQueries();
+  document.documentElement.style.fontSize = "16px";
 });
 
 HTMLElement.prototype.showPopover = function showPopover(this: HTMLElement): void {

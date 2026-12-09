@@ -10,7 +10,7 @@ import { texts } from "@/constants/texts";
 import "@/components/BackLink/BackLink.css";
 
 const BackLink = (): JSX.Element => (
-  <Link to="/" className="action action--text back-link">
+  <Link to="/vehicles" className="action action--text back-link">
     <Icon icon={ArrowLeft} size="control" className="action__icon" />
     {texts.backToMyVehicles}
   </Link>

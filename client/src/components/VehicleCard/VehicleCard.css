@@ -46,7 +46,7 @@
   color: var(--color-ink-muted);
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .vehicle-card__link {
     padding: var(--space-4);
   }

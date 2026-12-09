@@ -55,7 +55,7 @@
   border-top: 0.0625rem solid var(--color-line);
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .profile-page__card {
     padding: var(--space-4);
   }

@@ -25,10 +25,10 @@ const mockedAccounts = jest.mocked(AccountService);
 const renderPage = async (state: RouteState | null): Promise<RenderResult> => {
   const result = renderWithProvider(
     <Routes>
-      <Route path="/iniciar-sesion" element={<p>inicio de sesión</p>} />
-      <Route path="/confirma-tu-email" element={<ConfirmEmailPage />} />
+      <Route path="/login" element={<p>inicio de sesión</p>} />
+      <Route path="/verify-email" element={<ConfirmEmailPage />} />
     </Routes>,
-    [{ pathname: "/confirma-tu-email", state }]
+    [{ pathname: "/verify-email", state }]
   );
   await act(async () => {
     await Promise.resolve();
@@ -72,7 +72,7 @@ describe("ConfirmEmailPage", () => {
     mockedVehicles.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
   });
 
-  it("should go to /iniciar-sesion without an email in the state", async () => {
+  it("should go to /login without an email in the state", async () => {
     await renderPage(null);
     expect(screen.getByText("inicio de sesión")).toBeInTheDocument();
   });
@@ -164,7 +164,7 @@ describe("ConfirmEmailPage", () => {
     const { container } = await renderPage({ email: "ana@mail.com", confirm: "sent" });
     expect(screen.getByRole("link", { name: "Volver a iniciar sesión" })).toHaveAttribute(
       "href",
-      "/iniciar-sesion"
+      "/login"
     );
     expect(await axe(container)).toHaveNoViolations();
   });

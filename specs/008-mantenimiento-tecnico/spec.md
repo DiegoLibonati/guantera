@@ -43,6 +43,10 @@ Preguntas hechas antes de redactar la spec, a pedido del dueño.
 - Q: (durante `/speckit-clarify`) ¿Qué cuenta como "se ven iguales" al comparar cada pantalla antes y después del cambio, con la letra normal y con la "Grande"? → A: Medido al píxel. En Chrome, la posición y el tamaño de cada elemento de cada pantalla y ventana tienen que coincidir al píxel con los del CSS del último commit, a 390, 768 y 1.440 px de ancho, con la letra normal y con la "Grande". Es como se midió en T137 y T138 de v5, sin herramientas nuevas. Queda en la User Story 3 y SC-001.
 - Q: (durante `/speckit-analyze`) Fuera de alcance dice que no se renombran variables, pero la constante del margen del globo lleva `_PX` en el nombre y pasa a rem. ¿Se renombra? → A: Sí, como única excepción: pasa a `TOOLTIP_VIEWPORT_MARGIN_REM`. Queda en Fuera de alcance.
 
+### Session 2026-12-08 (después del cierre)
+
+- Q: (hallazgo de la prueba con Chrome sin ventana) Con el sistema en modo oscuro, Guantera sigue en claro (CL26 de v4). Pero si en Chrome se activa el tema oscuro para sitios, Chrome la oscurece igual, y la chapa queda negra con letras blancas. Con `color-scheme: only light`, en vez de `light`, Chrome no la oscurece, y sin esa opción se ve igual al píxel. ¿Se corrige? → A: Sí, en esta versión. El CSS y el `<meta name="color-scheme">` dicen `only light`. Simular "prefers-color-scheme: dark" en DevTools sigue funcionando, y el alto contraste de Windows también. Si un día Guantera tiene modo oscuro, que sigue fuera de alcance, los dos pasan a `light dark`, y no se sacan: sin ellos, el navegador la volvería a oscurecer. Es la tarea T114.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### Contexto y usuarios

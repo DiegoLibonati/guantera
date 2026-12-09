@@ -8,7 +8,7 @@ import { useTooltip } from "@/hooks/useTooltip";
 
 import { placeTooltip } from "@/helpers/placeTooltip";
 
-import { TOOLTIP_VIEWPORT_MARGIN_PX } from "@/constants/vars";
+import { TOOLTIP_VIEWPORT_MARGIN_REM } from "@/constants/vars";
 
 import "@/components/Tooltip/Tooltip.css";
 
@@ -33,11 +33,12 @@ const Tooltip = ({ anchorRef, label, disabled }: TooltipProps): JSX.Element | nu
       tooltip.style.left = "0px";
       const { width, height } = tooltip.getBoundingClientRect();
       const { clientWidth, clientHeight } = document.documentElement;
+      const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const placement = placeTooltip(
         anchor.getBoundingClientRect(),
         { width, height },
         { width: clientWidth, height: clientHeight },
-        TOOLTIP_VIEWPORT_MARGIN_PX
+        TOOLTIP_VIEWPORT_MARGIN_REM * rootFontSize
       );
       tooltip.style.top = `${placement.top}px`;
       tooltip.style.left = `${placement.left}px`;

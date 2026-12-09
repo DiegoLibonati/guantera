@@ -41,7 +41,7 @@ const OpenAnotherLink = (): JSX.Element => {
     <button
       type="button"
       onClick={() => {
-        void navigate("/contrasena-nueva/tok2");
+        void navigate("/reset-password/tok2");
       }}
     >
       abrir otro enlace
@@ -52,12 +52,12 @@ const OpenAnotherLink = (): JSX.Element => {
 const renderPage = (): RenderResult =>
   render(
     <StrictMode>
-      <MemoryRouter initialEntries={["/contrasena-nueva/tok"]}>
+      <MemoryRouter initialEntries={["/reset-password/tok"]}>
         <GuanteraProvider>
           <Routes>
-            <Route path="/iniciar-sesion" element={<ShowState />} />
-            <Route path="/recuperar-contrasena" element={<p>recuperar</p>} />
-            <Route path="/contrasena-nueva/:token" element={<NewPasswordPage />} />
+            <Route path="/login" element={<ShowState />} />
+            <Route path="/forgot-password" element={<p>recuperar</p>} />
+            <Route path="/reset-password/:token" element={<NewPasswordPage />} />
           </Routes>
           <OpenAnotherLink />
         </GuanteraProvider>
@@ -167,7 +167,7 @@ describe("NewPasswordPage", () => {
       expect(screen.queryByLabelText("Contraseña nueva")).not.toBeInTheDocument();
       const link = screen.getByRole("link", { name: "Pedir un enlace nuevo" });
       expectNoIcon(link, screen.getByText("Guantera"));
-      expect(link).toHaveAttribute("href", "/recuperar-contrasena");
+      expect(link).toHaveAttribute("href", "/forgot-password");
       expect(link).toHaveClass("action", "action--primary");
       expect(await axe(container)).toHaveNoViolations();
       const user = userEvent.setup();

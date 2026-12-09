@@ -1,7 +1,7 @@
 export const EMAIL_LINK_PLACEHOLDER = "[enlace]";
-export const CONFIRM_LINK_PATH = "/#/confirmar-email/";
-export const RESET_LINK_PATH = "/#/contrasena-nueva/";
-export const EMAIL_CHANGE_LINK_PATH = "/#/confirmar-nuevo-email/";
+export const CONFIRM_LINK_PATH = "/#/verify-email/confirm/";
+export const RESET_LINK_PATH = "/#/reset-password/";
+export const EMAIL_CHANGE_LINK_PATH = "/#/verify-email-change/";
 
 export const CONFIRMATION_EMAIL = {
   subject: "Confirmá tu email de Guantera",

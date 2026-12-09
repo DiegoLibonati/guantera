@@ -6,5 +6,5 @@
 }
 
 .alert-message > .icon {
-  margin-block: calc((1lh - var(--icon-size-control)) / 2);
+  margin-block: calc((1.5 * var(--font-size-sm) - var(--icon-size-control)) / 2);
 }

@@ -28,7 +28,7 @@ const mockedVehicles = jest.mocked(VehicleService);
 const mockedAccounts = jest.mocked(AccountService);
 
 const renderPage = async (
-  entries: string[] = ["/perfil", "/perfil/eliminar-cuenta"]
+  entries: string[] = ["/profile", "/profile/delete-account"]
 ): Promise<RenderResult> => {
   mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe()));
   mockedAccounts.getProfile.mockResolvedValue(apiOk({ email: "ana@mail.com", pendingEmail: null }));
@@ -48,7 +48,7 @@ const expectBackOnProfile = async (): Promise<void> => {
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
-  expect(screen.getByTestId("address")).toHaveTextContent(/^\/perfil$/);
+  expect(screen.getByTestId("address")).toHaveTextContent(/^\/profile$/);
   expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Eliminar cuenta" })).toHaveFocus();
 };
@@ -101,10 +101,10 @@ describe("DeleteAccountPage", () => {
   });
 
   it.each([
-    ["coming from Mi perfil", ["/perfil", "/perfil/eliminar-cuenta"]],
-    ["opened directly", ["/perfil/eliminar-cuenta"]],
+    ["coming from Mi perfil", ["/profile", "/profile/delete-account"]],
+    ["opened directly", ["/profile/delete-account"]],
   ])(
-    "should go back to /perfil without calling the API with Cancelar, %s, with the focus on Eliminar cuenta (escenario 2, CA28)",
+    "should go back to /profile without calling the API with Cancelar, %s, with the focus on Eliminar cuenta (escenario 2, CA28)",
     async (_case, entries) => {
       await renderPage(entries);
       const user = userEvent.setup();
@@ -115,10 +115,10 @@ describe("DeleteAccountPage", () => {
   );
 
   it.each([
-    ["coming from Mi perfil", ["/perfil", "/perfil/eliminar-cuenta"]],
-    ["opened directly", ["/perfil/eliminar-cuenta"]],
+    ["coming from Mi perfil", ["/profile", "/profile/delete-account"]],
+    ["opened directly", ["/profile/delete-account"]],
   ])(
-    "should go back to /perfil with Escape, %s, with the focus on Eliminar cuenta (CA28)",
+    "should go back to /profile with Escape, %s, with the focus on Eliminar cuenta (CA28)",
     async (_case, entries) => {
       await renderPage(entries);
       fireEvent(getWindow(), new Event("cancel", { cancelable: true }));
@@ -203,7 +203,7 @@ describe("DeleteAccountPage", () => {
     expect(close).toHaveAttribute("aria-disabled", "true");
     await user.click(close);
     expect(getWindow()).toBeInTheDocument();
-    expect(screen.getByTestId("address")).toHaveTextContent(/^\/perfil\/eliminar-cuenta$/);
+    expect(screen.getByTestId("address")).toHaveTextContent(/^\/profile\/delete-account$/);
     expect(await axe(container)).toHaveNoViolations();
     await act(async () => {
       pending.resolve(apiNetworkError());
@@ -211,7 +211,7 @@ describe("DeleteAccountPage", () => {
     });
   });
 
-  it("should close with the X, back to /perfil with the focus on Eliminar cuenta (CA13)", async () => {
+  it("should close with the X, back to /profile with the focus on Eliminar cuenta (CA13)", async () => {
     await renderPage();
     const user = userEvent.setup();
     await user.click(within(getWindow()).getByRole("button", { name: "Cerrar" }));

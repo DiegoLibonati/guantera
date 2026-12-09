@@ -26,16 +26,16 @@ const mockedService = jest.mocked(VehicleService);
 const renderRoute = (): RenderResult =>
   renderWithProvider(
     <Routes>
-      <Route path="/" element={<p>inicio</p>} />
+      <Route path="/vehicles" element={<p>inicio</p>} />
       <Route element={<GuestRoute />}>
-        <Route path="/iniciar-sesion" element={<p>pública</p>} />
+        <Route path="/login" element={<p>pública</p>} />
       </Route>
     </Routes>,
-    ["/iniciar-sesion"]
+    ["/login"]
   );
 
 describe("GuestRoute", () => {
-  it("should go to / with a session", async () => {
+  it("should go to /vehicles with a session", async () => {
     mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
     renderRoute();
     expect(await screen.findByText("inicio")).toBeInTheDocument();

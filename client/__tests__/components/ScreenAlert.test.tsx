@@ -24,7 +24,7 @@ const Probe = (): null => {
   return null;
 };
 
-const renderComponent = (path = "/vehiculos/1"): RenderResult =>
+const renderComponent = (path = "/vehicles/1"): RenderResult =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <NoticeProvider>
@@ -40,9 +40,9 @@ describe("ScreenAlert", () => {
   });
 
   it("should show the alert of the current path in an alert region (FR-016)", () => {
-    renderComponent("/vehiculos/1");
+    renderComponent("/vehicles/1");
     act(() => {
-      notice.current?.showAlert("serviceDeletedElsewhere", "/vehiculos/1");
+      notice.current?.showAlert("serviceDeletedElsewhere", "/vehicles/1");
     });
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Este service fue eliminado desde otro dispositivo."
@@ -50,9 +50,9 @@ describe("ScreenAlert", () => {
   });
 
   it("should be an AlertMessage with screen-alert and circle-alert of 20 px (R9)", () => {
-    renderComponent("/vehiculos/1");
+    renderComponent("/vehicles/1");
     act(() => {
-      notice.current?.showAlert("serviceDeletedElsewhere", "/vehiculos/1");
+      notice.current?.showAlert("serviceDeletedElsewhere", "/vehicles/1");
     });
     expectAlertMessage(screen.getByRole("alert"), "screen-alert");
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -61,23 +61,23 @@ describe("ScreenAlert", () => {
   });
 
   it("should show nothing with an alert for another path", () => {
-    renderComponent("/vehiculos/1/services/5/editar");
+    renderComponent("/vehicles/1/services/5/edit");
     act(() => {
-      notice.current?.showAlert("serviceDeletedElsewhere", "/vehiculos/1");
+      notice.current?.showAlert("serviceDeletedElsewhere", "/vehicles/1");
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByText(/eliminado desde otro dispositivo/)).not.toBeInTheDocument();
   });
 
   it("should show nothing without an alert", () => {
-    renderComponent("/");
+    renderComponent("/vehicles");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("should go away with clearAlert", () => {
-    renderComponent("/");
+    renderComponent("/vehicles");
     act(() => {
-      notice.current?.showAlert("vehicleLimitReached", "/");
+      notice.current?.showAlert("vehicleLimitReached", "/vehicles");
     });
     expect(screen.getByRole("alert")).toHaveTextContent("Llegaste al máximo de 20 vehículos.");
     act(() => {
@@ -87,9 +87,9 @@ describe("ScreenAlert", () => {
   });
 
   it("should have no accessibility violations", async () => {
-    const { container } = renderComponent("/");
+    const { container } = renderComponent("/vehicles");
     act(() => {
-      notice.current?.showAlert("vehicleDeletedElsewhere", "/");
+      notice.current?.showAlert("vehicleDeletedElsewhere", "/vehicles");
     });
     expect(await axe(container)).toHaveNoViolations();
   });

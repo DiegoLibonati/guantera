@@ -28,7 +28,7 @@ const TOKEN = "9MM9_hU-g1JCED4h8TLdG9cGyRvmI0RXZtvF2y0ud0c";
 
 const renderPage = (): RenderResult => {
   mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe()));
-  return renderAppStrict([`/confirmar-nuevo-email/${TOKEN}`]);
+  return renderAppStrict([`/verify-email-change/${TOKEN}`]);
 };
 
 const getCard = (): HTMLElement => {
@@ -42,7 +42,7 @@ const findTitle = (name: string): Promise<HTMLElement> =>
 
 const expectContinue = (): void => {
   const link = screen.getByRole("link", { name: "Continuar" });
-  expect(link).toHaveAttribute("href", "/perfil");
+  expect(link).toHaveAttribute("href", "/profile");
   expect(link).toHaveClass("action", "action--primary");
   expectNoIcon(
     link,

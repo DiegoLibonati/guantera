@@ -20,7 +20,7 @@ const mockedService = jest.mocked(VehicleService);
 
 const mockLogout = jest.fn();
 
-const renderMenu = (email = "ana@mail.com", address = "/vehiculos/42"): RenderResult => {
+const renderMenu = (email = "ana@mail.com", address = "/vehicles/42"): RenderResult => {
   mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
   return renderWithProvider(
     <>
@@ -116,7 +116,7 @@ describe("AccountMenu", () => {
       expect(menu).toHaveAttribute("id", "account-menu-list");
       expect(menu).toHaveAttribute("aria-labelledby", "account-menu-email");
       expect(profileItem().tagName).toBe("A");
-      expect(profileItem()).toHaveAttribute("href", "/perfil");
+      expect(profileItem()).toHaveAttribute("href", "/profile");
       expect(logoutItem().tagName).toBe("BUTTON");
       expect(profileItem()).toHaveAttribute("tabindex", "-1");
       expect(logoutItem()).toHaveAttribute("tabindex", "-1");
@@ -303,7 +303,7 @@ describe("AccountMenu", () => {
     });
 
     it("should put the focus back on the button after Mi perfil in Mi perfil (CL25)", async () => {
-      const { container } = renderMenu("ana@mail.com", "/perfil");
+      const { container } = renderMenu("ana@mail.com", "/profile");
       const user = await openWithClick();
 
       await user.click(profileItem());

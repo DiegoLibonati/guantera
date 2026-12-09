@@ -26,7 +26,7 @@ const NotFoundPage = (): JSX.Element => {
         headingLevel={1}
         headingRef={headingRef}
         action={
-          <Link to="/" replace className="action action--primary">
+          <Link to="/vehicles" replace className="action action--primary">
             {texts.goToMyVehicles}
           </Link>
         }

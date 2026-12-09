@@ -18,15 +18,13 @@ import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 import { texts } from "@/constants/texts";
 import { PROFILE_PATH } from "@/constants/vars";
 
-const ADD_VEHICLE_PATH = "/vehiculos/nuevo";
+const ADD_VEHICLE_PATH = "/vehicles/new";
 
 const isProfilePath = (pathname: string): boolean =>
   pathname === PROFILE_PATH || pathname.startsWith(`${PROFILE_PATH}/`);
 
 const isVehiclePath = (pathname: string): boolean =>
-  pathname.startsWith("/vehiculos/") &&
-  pathname !== ADD_VEHICLE_PATH &&
-  pathname !== `${ADD_VEHICLE_PATH}/`;
+  pathname.startsWith("/vehicles/") && pathname !== ADD_VEHICLE_PATH;
 
 export const AccountRoute = (): JSX.Element => {
   const { status, signOutNotice, reload, discardFreshList } = useGuanteraContext();
@@ -40,11 +38,7 @@ export const AccountRoute = (): JSX.Element => {
 
   if (status === "signedOut") {
     return (
-      <Navigate
-        to="/iniciar-sesion"
-        replace
-        state={signOutNotice ? { notice: signOutNotice } : null}
-      />
+      <Navigate to="/login" replace state={signOutNotice ? { notice: signOutNotice } : null} />
     );
   }
 

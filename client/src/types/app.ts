@@ -106,6 +106,17 @@ export interface RouteState {
   notice?: NoticeKey | undefined;
   email?: string | undefined;
   confirm?: "sent" | "pending" | undefined;
+  entry?: true | undefined;
+}
+
+export interface LegacyAddress {
+  from: string;
+  to: string;
+}
+
+export interface Address {
+  pathname: string;
+  search: string;
 }
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: FieldErrorKey };

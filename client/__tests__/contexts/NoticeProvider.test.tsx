@@ -22,7 +22,7 @@ const useProbe = (): Probe => ({
   navigate: useNavigate(),
 });
 
-const renderProbe = (entries: string[] = ["/"]): RenderHookResult<Probe, unknown> =>
+const renderProbe = (entries: string[] = ["/vehicles"]): RenderHookResult<Probe, unknown> =>
   renderHook(useProbe, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
@@ -134,12 +134,12 @@ describe("NoticeProvider", () => {
     });
 
     it("should keep the toast when the path changes", async () => {
-      const { result } = renderProbe(["/vehiculos/1"]);
+      const { result } = renderProbe(["/vehicles/1"]);
 
       act(() => {
         result.current.notice.showToast("vehicleDeleted");
       });
-      await go(result, "/");
+      await go(result, "/vehicles");
 
       expect(result.current.notice.toast?.key).toBe("vehicleDeleted");
     });
@@ -153,14 +153,14 @@ describe("NoticeProvider", () => {
     });
 
     it("should keep the key and the path of showAlert, and clear it with clearAlert", () => {
-      const { result } = renderProbe(["/vehiculos/1"]);
+      const { result } = renderProbe(["/vehicles/1"]);
 
       act(() => {
-        result.current.notice.showAlert("serviceDeletedElsewhere", "/vehiculos/1");
+        result.current.notice.showAlert("serviceDeletedElsewhere", "/vehicles/1");
       });
       expect(result.current.notice.alert).toEqual({
         key: "serviceDeletedElsewhere",
-        path: "/vehiculos/1",
+        path: "/vehicles/1",
       });
       act(() => {
         result.current.notice.clearAlert();
@@ -173,7 +173,7 @@ describe("NoticeProvider", () => {
       const { result } = renderProbe();
 
       act(() => {
-        result.current.notice.showAlert("vehicleLimitReached", "/");
+        result.current.notice.showAlert("vehicleLimitReached", "/vehicles");
       });
       act(() => {
         jest.advanceTimersByTime(60_000);
@@ -183,38 +183,38 @@ describe("NoticeProvider", () => {
     });
 
     it("should keep an alert left for another path until the path changes to it", async () => {
-      const { result } = renderProbe(["/vehiculos/1", "/vehiculos/1/services/5/editar"]);
+      const { result } = renderProbe(["/vehicles/1", "/vehicles/1/services/5/edit"]);
 
       act(() => {
-        result.current.notice.showAlert("serviceDeletedElsewhere", "/vehiculos/1");
+        result.current.notice.showAlert("serviceDeletedElsewhere", "/vehicles/1");
       });
-      expect(result.current.notice.alert?.path).toBe("/vehiculos/1");
+      expect(result.current.notice.alert?.path).toBe("/vehicles/1");
       await act(async () => {
         await result.current.navigate(-1);
       });
 
-      expect(result.current.location.pathname).toBe("/vehiculos/1");
+      expect(result.current.location.pathname).toBe("/vehicles/1");
       expect(result.current.notice.alert?.key).toBe("serviceDeletedElsewhere");
     });
 
     it("should clear the alert when the path changes to any other", async () => {
-      const { result } = renderProbe(["/vehiculos/1"]);
+      const { result } = renderProbe(["/vehicles/1"]);
 
       act(() => {
-        result.current.notice.showAlert("serviceDeletedElsewhere", "/vehiculos/1");
+        result.current.notice.showAlert("serviceDeletedElsewhere", "/vehicles/1");
       });
-      await go(result, "/");
+      await go(result, "/vehicles");
 
       expect(result.current.notice.alert).toBeNull();
     });
 
     it("should clear an alert left for another path when the path changes to a third one", async () => {
-      const { result } = renderProbe(["/vehiculos/1/services/5/editar"]);
+      const { result } = renderProbe(["/vehicles/1/services/5/edit"]);
 
       act(() => {
-        result.current.notice.showAlert("serviceDeletedElsewhere", "/vehiculos/1");
+        result.current.notice.showAlert("serviceDeletedElsewhere", "/vehicles/1");
       });
-      await go(result, "/vehiculos/2");
+      await go(result, "/vehicles/2");
 
       expect(result.current.notice.alert).toBeNull();
     });
@@ -223,13 +223,16 @@ describe("NoticeProvider", () => {
       const { result } = renderProbe();
 
       act(() => {
-        result.current.notice.showAlert("vehicleDeletedElsewhere", "/");
+        result.current.notice.showAlert("vehicleDeletedElsewhere", "/vehicles");
       });
       act(() => {
-        result.current.notice.showAlert("vehicleLimitReached", "/");
+        result.current.notice.showAlert("vehicleLimitReached", "/vehicles");
       });
 
-      expect(result.current.notice.alert).toEqual({ key: "vehicleLimitReached", path: "/" });
+      expect(result.current.notice.alert).toEqual({
+        key: "vehicleLimitReached",
+        path: "/vehicles",
+      });
     });
   });
 });

@@ -86,7 +86,7 @@ const ProfilePage = (): JSX.Element => {
             </p>
             <Link
               id="change-email"
-              to="/perfil/email"
+              to="/profile/email"
               className="action action--secondary profile-page__action"
             >
               <Icon icon={Pencil} size="control" className="action__icon" />
@@ -97,7 +97,7 @@ const ProfilePage = (): JSX.Element => {
             <h2 id="profile-password-title">{texts.passwordCardTitle}</h2>
             <Link
               id="change-password"
-              to="/perfil/contrasena"
+              to="/profile/password"
               className="action action--secondary profile-page__action"
             >
               <Icon icon={Pencil} size="control" className="action__icon" />
@@ -107,7 +107,7 @@ const ProfilePage = (): JSX.Element => {
           <div className="profile-page__footer">
             <Link
               id="delete-account"
-              to="/perfil/eliminar-cuenta"
+              to="/profile/delete-account"
               className="action action--dangerText"
             >
               <Icon icon={Trash2} size="control" className="action__icon" />

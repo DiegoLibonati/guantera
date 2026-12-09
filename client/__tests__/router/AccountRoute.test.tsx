@@ -48,7 +48,7 @@ const ListProbe = (): JSX.Element => {
       <button
         type="button"
         onClick={() => {
-          void navigate("/");
+          void navigate("/vehicles");
         }}
       >
         ir a la raíz
@@ -57,13 +57,13 @@ const ListProbe = (): JSX.Element => {
   );
 };
 
-const renderRoute = (path = "/"): RenderResult =>
+const renderRoute = (path = "/vehicles"): RenderResult =>
   renderWithProvider(
     <Routes>
-      <Route path="/iniciar-sesion" element={<ShowState />} />
+      <Route path="/login" element={<ShowState />} />
       <Route element={<AccountRoute />}>
         <Route
-          path="/"
+          path="/vehicles"
           element={
             <>
               <p>privada</p>
@@ -72,11 +72,11 @@ const renderRoute = (path = "/"): RenderResult =>
           }
         />
         <Route path="/otra" element={<ListProbe />} />
-        <Route path="/vehiculos/nuevo" element={<ListProbe />} />
-        <Route path="/perfil" element={<ListProbe />} />
-        <Route path="/perfil/eliminar-cuenta" element={<ListProbe />} />
-        <Route path="/vehiculos/42" element={<ListProbe />} />
-        <Route path="/vehiculos/42/patente/corregir" element={<ListProbe />} />
+        <Route path="/vehicles/new" element={<ListProbe />} />
+        <Route path="/profile" element={<ListProbe />} />
+        <Route path="/profile/delete-account" element={<ListProbe />} />
+        <Route path="/vehicles/42" element={<ListProbe />} />
+        <Route path="/vehicles/42/edit" element={<ListProbe />} />
       </Route>
     </Routes>,
     [path]
@@ -102,10 +102,10 @@ describe("AccountRoute", () => {
     expect(screen.queryByRole("button", { name: "Cerrar sesión" })).not.toBeInTheDocument();
   });
 
-  it("should show Cargando… and the gray vehicle cards below Mis vehículos at / while getMe has not answered (FR-015, R12)", async () => {
+  it("should show Cargando… and the gray vehicle cards below Mis vehículos at /vehicles while getMe has not answered (FR-015, R12)", async () => {
     const pending = deferred<ApiResult<Me>>();
     mockedService.getMe.mockReturnValue(pending.promise);
-    const { container } = renderRoute("/");
+    const { container } = renderRoute("/vehicles");
     expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Cargando…");
     expect(container.querySelector(".skeleton-list--vehicle")).not.toBeNull();
@@ -119,14 +119,14 @@ describe("AccountRoute", () => {
     expect(screen.getByText("privada")).toBeInTheDocument();
   });
 
-  it("should show the skeleton of Mis vehículos at /vehiculos/nuevo while getMe has not answered", () => {
+  it("should show the skeleton of Mis vehículos at /vehicles/new while getMe has not answered", () => {
     mockedService.getMe.mockReturnValue(deferred<ApiResult<Me>>().promise);
-    const { container } = renderRoute("/vehiculos/nuevo");
+    const { container } = renderRoute("/vehicles/new");
     expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
     expect(container.querySelector(".skeleton-list--vehicle")).not.toBeNull();
   });
 
-  it.each(["/perfil", "/perfil/eliminar-cuenta"])(
+  it.each(["/profile", "/profile/delete-account"])(
     "should show the skeleton of Mi perfil at %s while getMe has not answered (CA11)",
     async (path) => {
       mockedService.getMe.mockReturnValue(deferred<ApiResult<Me>>().promise);
@@ -134,7 +134,10 @@ describe("AccountRoute", () => {
       expect(screen.getByRole("link", { name: "Guantera" })).toBeInTheDocument();
       const main = screen.getByRole("main");
       expect(main).toHaveClass("screen", "profile-page");
-      expect(screen.getByRole("link", { name: "Mis vehículos" })).toHaveAttribute("href", "/");
+      expect(screen.getByRole("link", { name: "Mis vehículos" })).toHaveAttribute(
+        "href",
+        "/vehicles"
+      );
       expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeInTheDocument();
       expect(main.querySelector(".profile-skeleton")).not.toBeNull();
       expect(screen.getByRole("status")).toHaveTextContent("Cargando…");
@@ -145,8 +148,11 @@ describe("AccountRoute", () => {
 
   it("should show the skeleton of the vehicle at its address while getMe has not answered (CL23)", async () => {
     mockedService.getMe.mockReturnValue(deferred<ApiResult<Me>>().promise);
-    const { container } = renderRoute("/vehiculos/42");
-    expect(screen.getByRole("link", { name: "Mis vehículos" })).toHaveAttribute("href", "/");
+    const { container } = renderRoute("/vehicles/42");
+    expect(screen.getByRole("link", { name: "Mis vehículos" })).toHaveAttribute(
+      "href",
+      "/vehicles"
+    );
     expect(container.querySelector(".vehicle-screen-skeleton__plate")).toHaveAttribute(
       "aria-hidden",
       "true"
@@ -175,44 +181,42 @@ describe("AccountRoute", () => {
     expect(mockedService.getMe).toHaveBeenCalledTimes(2);
   });
 
-  it("should go to /iniciar-sesion without notice on noSession", async () => {
+  it("should go to /login without notice on noSession", async () => {
     mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "noSession" }));
     renderRoute();
     expect(await screen.findByText("pública null")).toBeInTheDocument();
   });
 
-  it("should go to /iniciar-sesion with the sessionClosed notice (CL8)", async () => {
+  it("should go to /login with the sessionClosed notice (CL8)", async () => {
     mockedService.getMe.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
     renderRoute();
     expect(await screen.findByText('pública {"notice":"sessionClosed"}')).toBeInTheDocument();
   });
 
   describe("list from the start", () => {
-    it("should keep it at / so the first entry does not ask again (RN4)", async () => {
+    it("should keep it at /vehicles so the first entry does not ask again (RN4)", async () => {
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-      renderRoute("/");
+      renderRoute("/vehicles");
       await screen.findByText("privada");
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "entrar" }));
       expect(mockedService.getMe).toHaveBeenCalledTimes(1);
     });
 
-    it.each([
-      "/vehiculos/42",
-      "/vehiculos/42/patente/corregir",
-      "/perfil",
-      "/perfil/eliminar-cuenta",
-    ])("should discard it at the address of a vehicle or of Mi perfil (%s)", async (path) => {
-      mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-      renderRoute(path);
-      const user = userEvent.setup();
-      await user.click(await screen.findByRole("button", { name: "ir a la raíz" }));
-      await screen.findByText("privada");
-      await user.click(screen.getByRole("button", { name: "entrar" }));
-      expect(mockedService.getMe).toHaveBeenCalledTimes(2);
-    });
+    it.each(["/vehicles/42", "/vehicles/42/edit", "/profile", "/profile/delete-account"])(
+      "should discard it at the address of a vehicle or of Mi perfil (%s)",
+      async (path) => {
+        mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
+        renderRoute(path);
+        const user = userEvent.setup();
+        await user.click(await screen.findByRole("button", { name: "ir a la raíz" }));
+        await screen.findByText("privada");
+        await user.click(screen.getByRole("button", { name: "entrar" }));
+        expect(mockedService.getMe).toHaveBeenCalledTimes(2);
+      }
+    );
 
-    it.each(["/vehiculos/nuevo"])(
+    it.each(["/vehicles/new"])(
       "should keep it at %s, which shows Mis vehículos below",
       async (path) => {
         mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));

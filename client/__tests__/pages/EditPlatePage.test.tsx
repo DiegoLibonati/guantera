@@ -27,7 +27,7 @@ const plateInvalid =
   "La patente no es válida. Ejemplos válidos: AB 123 CD, ABC 123, A 123 BCD, 123 ABC.";
 
 const renderPage = async (
-  initialEntries: string[] = ["/vehiculos/42", "/vehiculos/42/patente/corregir"]
+  initialEntries: string[] = ["/vehicles/42", "/vehicles/42/edit"]
 ): Promise<RenderResult> => {
   const result = renderApp(initialEntries);
   await screen.findByRole("dialog", { name: "Corregir patente" });
@@ -157,7 +157,7 @@ describe("EditPlatePage", () => {
   });
 
   describe("the X and Cancelar while saving (CL2, CA11, R7)", () => {
-    const address = "/vehiculos/42/patente/corregir";
+    const address = "/vehicles/42/edit";
 
     const getClose = (): HTMLElement =>
       within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" });
@@ -168,7 +168,7 @@ describe("EditPlatePage", () => {
       pending: ReturnType<typeof deferred<ApiResult<{ id: number; plate: string }>>>
     ): Promise<void> => {
       mockedService.updatePlate.mockReturnValue(pending.promise);
-      renderAppStrict(["/vehiculos/42", address]);
+      renderAppStrict(["/vehicles/42", address]);
       await screen.findByRole("dialog", { name: "Corregir patente" });
       await typePlate("AC 456 DE");
       const user = userEvent.setup();
@@ -235,7 +235,7 @@ describe("EditPlatePage", () => {
 
     it("should save the same plate written another way without a message (CL9)", async () => {
       mockedService.updatePlate.mockResolvedValue(apiOk({ id: 57, plate: "A 123 BCD" }));
-      await renderPage(["/vehiculos/57", "/vehiculos/57/patente/corregir"]);
+      await renderPage(["/vehicles/57", "/vehicles/57/edit"]);
       await typePlate("a-123-bcd");
       expect(mockedService.updatePlate).toHaveBeenCalledWith(57, "A 123 BCD");
       expect(
@@ -248,7 +248,7 @@ describe("EditPlatePage", () => {
   describe("back to the vehicle (FR-005, R9)", () => {
     it("should stay on the vehicle when saving after opening the window directly", async () => {
       mockedService.updatePlate.mockResolvedValue(apiOk({ id: 42, plate: "AC 456 DE" }));
-      await renderPage(["/vehiculos/42/patente/corregir"]);
+      await renderPage(["/vehicles/42/edit"]);
       await typePlate("AC 456 DE");
       await expectClosed();
       expect(
@@ -257,7 +257,7 @@ describe("EditPlatePage", () => {
     });
 
     it("should stay on the vehicle with Cancelar after opening the window directly", async () => {
-      await renderPage(["/vehiculos/42/patente/corregir"]);
+      await renderPage(["/vehicles/42/edit"]);
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await expectClosed();
@@ -280,7 +280,7 @@ describe("EditPlatePage", () => {
 
   it("should show the not found page for a vehicle that is not in the account", async () => {
     mockedService.searchRecords.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
-    renderApp(["/vehiculos/42/patente/corregir"]);
+    renderApp(["/vehicles/42/edit"]);
     expect(
       await screen.findByRole("heading", { level: 1, name: "No encontramos lo que buscás." })
     ).toBeInTheDocument();

@@ -27,7 +27,7 @@ const signedIn = (): void => {
 
 const renderPage = async (
   profile: Profile = PROFILE,
-  entries: string[] = ["/perfil"]
+  entries: string[] = ["/profile"]
 ): Promise<RenderResult> => {
   signedIn();
   mockedAccounts.getProfile.mockResolvedValue(apiOk(profile));
@@ -53,7 +53,7 @@ describe("ProfilePage", () => {
       signedIn();
       const pending = deferred<ApiResult<Profile>>();
       mockedAccounts.getProfile.mockReturnValue(pending.promise);
-      const { container } = renderApp(["/perfil"]);
+      const { container } = renderApp(["/profile"]);
 
       await screen.findByRole("heading", { level: 1, name: "Mi perfil" });
 
@@ -97,7 +97,7 @@ describe("ProfilePage", () => {
       expect(within(section).getByRole("status")).toBeEmptyDOMElement();
       const change = within(section).getByRole("link", { name: "Cambiar email" });
       expect(change).toHaveAttribute("id", "change-email");
-      expect(change).toHaveAttribute("href", "/perfil/email");
+      expect(change).toHaveAttribute("href", "/profile/email");
       expect(change).toHaveClass("action", "action--secondary");
     });
 
@@ -110,7 +110,7 @@ describe("ProfilePage", () => {
       ).toBeInTheDocument();
       const change = within(section).getByRole("link", { name: "Cambiar contraseña" });
       expect(change).toHaveAttribute("id", "change-password");
-      expect(change).toHaveAttribute("href", "/perfil/contrasena");
+      expect(change).toHaveAttribute("href", "/profile/password");
       expect(change).toHaveClass("action", "action--secondary");
     });
 
@@ -118,7 +118,7 @@ describe("ProfilePage", () => {
       await renderPage();
       const deleteLink = screen.getByRole("link", { name: "Eliminar cuenta" });
       expect(deleteLink).toHaveAttribute("id", "delete-account");
-      expect(deleteLink).toHaveAttribute("href", "/perfil/eliminar-cuenta");
+      expect(deleteLink).toHaveAttribute("href", "/profile/delete-account");
       expect(deleteLink).toHaveClass("action", "action--dangerText");
       expect(deleteLink.closest(".profile-page__footer")).not.toBeNull();
     });
@@ -197,7 +197,7 @@ describe("ProfilePage", () => {
     const renderOffline = async (): Promise<RenderResult> => {
       signedIn();
       mockedAccounts.getProfile.mockResolvedValueOnce(apiNetworkError());
-      const result = renderApp(["/perfil"]);
+      const result = renderApp(["/profile"]);
       await screen.findByText("No se pudo cargar.");
       return result;
     };
@@ -235,7 +235,7 @@ describe("ProfilePage", () => {
   it("should not focus the heading when it opens with a window on top", async () => {
     signedIn();
     mockedAccounts.getProfile.mockResolvedValue(apiOk(PROFILE));
-    renderApp(["/perfil/eliminar-cuenta"]);
+    renderApp(["/profile/delete-account"]);
     await screen.findByRole("dialog", { name: "Eliminar tu cuenta" });
     await screen.findByRole("heading", { level: 2, name: "Email" });
     expect(screen.getByRole("heading", { level: 1, name: "Mi perfil" })).not.toHaveFocus();
@@ -244,7 +244,7 @@ describe("ProfilePage", () => {
   it("should call enterProfile only once with StrictMode", async () => {
     signedIn();
     mockedAccounts.getProfile.mockResolvedValue(apiOk(PROFILE));
-    renderAppStrict(["/perfil"]);
+    renderAppStrict(["/profile"]);
 
     await screen.findByRole("heading", { level: 2, name: "Email" });
 

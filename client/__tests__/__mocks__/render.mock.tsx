@@ -14,7 +14,7 @@ import { AddressProbe } from "@tests/__mocks__/addressProbe.mock";
 
 export const renderWithProvider = (
   ui: ReactNode,
-  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/"],
+  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/vehicles"],
   initialIndex = initialEntries.length - 1
 ): RenderResult =>
   render(
@@ -26,7 +26,7 @@ export const renderWithProvider = (
   );
 
 export const renderApp = (
-  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/"],
+  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/vehicles"],
   initialIndex = initialEntries.length - 1
 ): RenderResult => renderWithProvider(<GuanteraRouter />, initialEntries, initialIndex);
 

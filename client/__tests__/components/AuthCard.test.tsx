@@ -58,7 +58,7 @@ describe("AuthCard", () => {
           icon={Link2Off}
           text="Venció o ya se usó. Pedí uno nuevo para crear tu contraseña."
         >
-          <a href="/recuperar-contrasena">Pedir un enlace nuevo</a>
+          <a href="/forgot-password">Pedir un enlace nuevo</a>
         </AuthCard>
       );
 

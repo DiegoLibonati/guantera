@@ -29,7 +29,7 @@ describe("VehicleCard", () => {
       })
     );
     const link = screen.getByRole("link");
-    expect(link).toHaveAttribute("href", "/vehiculos/7");
+    expect(link).toHaveAttribute("href", "/vehicles/7");
     expect(link).toHaveTextContent("AB 123 CD");
     expect(link).toHaveTextContent("5 services");
     expect(link).toHaveTextContent("Último: 15/03/2026 · 45.000 km");

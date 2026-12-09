@@ -58,7 +58,7 @@ const renderAt = (entries: NonNullable<MemoryRouterProps["initialEntries"]>): Re
 
 const renderPage = async (
   vehicles: VehicleSummary[] = createMockMe().vehicles,
-  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/", "/vehiculos/nuevo"]
+  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/vehicles", "/vehicles/new"]
 ): Promise<RenderResult> => {
   mockedService.getMe.mockResolvedValue(apiOk(createMockMe(vehicles)));
   const result = renderAt(initialEntries);
@@ -147,12 +147,12 @@ describe("AddVehiclePage", () => {
       expect(
         await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
       ).toBeInTheDocument();
-      expect(currentPath()).toBe("/vehiculos/7");
+      expect(currentPath()).toBe("/vehicles/7");
       expect(await screen.findByText("Vehículo agregado.")).toBeInTheDocument();
       await act(async () => {
         await probeNavigate?.(-1);
       });
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
     });
 
     it("should show saveError, keep the plate and reuse the requestId (CL18 de v3, R4)", async () => {
@@ -195,7 +195,7 @@ describe("AddVehiclePage", () => {
       await renderPage();
       await submit("AB 123 CD");
       await expectClosed();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
       expect(screen.getByRole("alert")).toHaveTextContent(limitReached);
     });
 
@@ -232,7 +232,7 @@ describe("AddVehiclePage", () => {
       await user.type(screen.getByLabelText("Patente"), "AB 123 CD");
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await expectClosed();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
       expect(mockedService.addVehicle).not.toHaveBeenCalled();
     });
   });
@@ -255,7 +255,7 @@ describe("AddVehiclePage", () => {
       const user = userEvent.setup();
       await user.click(getClose());
       await expectClosed();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
       expect(screen.getByRole("button", { name: "Agregar vehículo" })).toHaveFocus();
     });
 
@@ -270,13 +270,13 @@ describe("AddVehiclePage", () => {
       await tryToClose();
 
       expect(screen.getByRole("dialog", { name: "Agregar vehículo" })).toBeInTheDocument();
-      expect(currentPath()).toBe("/vehiculos/nuevo");
+      expect(currentPath()).toBe("/vehicles/new");
       await act(async () => {
         pending.resolve(apiOk({ id: 7, plate: "AB 123 CD" }, 201));
         await pending.promise;
       });
       expect(await screen.findByText("Vehículo agregado.")).toBeInTheDocument();
-      expect(currentPath()).toBe("/vehiculos/7");
+      expect(currentPath()).toBe("/vehicles/7");
     });
 
     it("should stay open with saveError after a failed save, and close again with the X", async () => {
@@ -297,26 +297,26 @@ describe("AddVehiclePage", () => {
       const user = userEvent.setup();
       await user.click(getClose());
       await expectClosed();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
     });
   });
 
   describe("with 20 vehicles", () => {
     it("should close and leave vehicleLimitReached in Mis vehículos when entering directly", async () => {
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockFullVehicleList())));
-      renderAt(["/vehiculos/nuevo"]);
+      renderAt(["/vehicles/new"]);
       expect(await screen.findByRole("alert")).toHaveTextContent(limitReached);
       expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Patente")).not.toBeInTheDocument();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
     });
 
     it("should take the window as full with vehicleCount 20 and only the 12 of page 1 (Assumptions)", async () => {
       const me = createMockMe(createMockFullVehicleList());
       expect(me.vehicles).toHaveLength(12);
       mockedService.getMe.mockResolvedValue(apiOk(me));
-      renderAt(["/", "/vehiculos/nuevo"]);
+      renderAt(["/vehicles", "/vehicles/new"]);
       expect(await screen.findByRole("alert")).toHaveTextContent(limitReached);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(mockedService.addVehicle).not.toHaveBeenCalled();

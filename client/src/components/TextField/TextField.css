@@ -70,7 +70,7 @@
   right: var(--space-3);
 }
 
-@container (max-width: 10em) {
+@container (max-width: 10rem) {
   .text-field__input {
     padding-inline: var(--space-2);
   }

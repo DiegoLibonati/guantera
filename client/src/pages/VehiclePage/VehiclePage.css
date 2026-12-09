@@ -56,7 +56,7 @@
   text-decoration: underline;
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .vehicle-page__actions {
     display: flex;
     flex-wrap: wrap;

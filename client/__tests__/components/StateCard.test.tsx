@@ -58,12 +58,15 @@ describe("StateCard", () => {
   it("should show the link it receives", () => {
     renderComponent({
       action: (
-        <Link to="/" className="action action--primary">
+        <Link to="/vehicles" className="action action--primary">
           Ir a Mis vehículos
         </Link>
       ),
     });
-    expect(screen.getByRole("link", { name: "Ir a Mis vehículos" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Ir a Mis vehículos" })).toHaveAttribute(
+      "href",
+      "/vehicles"
+    );
   });
 
   it("should not draw anything in place of the button without one", () => {

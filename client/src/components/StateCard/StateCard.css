@@ -28,13 +28,13 @@
   margin-top: var(--space-2);
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .state-card {
     padding: var(--space-4);
   }
 }
 
-@container (max-width: 10em) {
+@container (max-width: 10rem) {
   .state-card__action {
     --action-padding-inline: var(--full-width-action-padding-inline);
   }

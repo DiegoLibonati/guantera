@@ -22,7 +22,7 @@
 }
 
 .toast__message > .icon {
-  margin-block: calc((1lh - var(--icon-size-control)) / 2);
+  margin-block: calc((1.5 * var(--font-size-md) - var(--icon-size-control)) / 2);
 }
 
 @keyframes toast-in {
@@ -32,14 +32,14 @@
   }
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .toast {
     right: var(--space-4);
     justify-content: flex-end;
   }
 }
 
-@media (min-width: 64em) {
+@media (min-width: 64rem) {
   .toast {
     right: calc((100% - 60rem) / 2);
   }

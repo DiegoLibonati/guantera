@@ -29,7 +29,7 @@ const OpenAnotherLink = (): JSX.Element => {
     <button
       type="button"
       onClick={() => {
-        void navigate("/confirmar-email/tok2");
+        void navigate("/verify-email/confirm/tok2");
       }}
     >
       abrir otro enlace
@@ -40,12 +40,12 @@ const OpenAnotherLink = (): JSX.Element => {
 const renderPage = (): RenderResult =>
   render(
     <StrictMode>
-      <MemoryRouter initialEntries={["/confirmar-email/tok"]}>
+      <MemoryRouter initialEntries={["/verify-email/confirm/tok"]}>
         <GuanteraProvider>
           <Routes>
-            <Route path="/" element={<p>inicio</p>} />
-            <Route path="/iniciar-sesion" element={<p>inicio de sesión</p>} />
-            <Route path="/confirmar-email/:token" element={<EmailConfirmationLinkPage />} />
+            <Route path="/vehicles" element={<p>inicio</p>} />
+            <Route path="/login" element={<p>inicio de sesión</p>} />
+            <Route path="/verify-email/confirm/:token" element={<EmailConfirmationLinkPage />} />
           </Routes>
           <OpenAnotherLink />
         </GuanteraProvider>
@@ -95,7 +95,7 @@ describe("EmailConfirmationLinkPage", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("should load the account and go to / with 200", async () => {
+  it("should load the account and go to /vehicles with 200", async () => {
     mockedAccounts.confirmEmail.mockResolvedValue(apiOk({ email: "ana@mail.com" }));
     mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe([])));
     renderPage();
@@ -125,7 +125,7 @@ describe("EmailConfirmationLinkPage", () => {
         screen.getByText("Guantera"),
         screen.getByText("Tu libreta de services, siempre a mano.")
       );
-      expect(link).toHaveAttribute("href", "/iniciar-sesion");
+      expect(link).toHaveAttribute("href", "/login");
       expect(link).toHaveClass("action", "action--primary");
       expect(await axe(container)).toHaveNoViolations();
       const user = userEvent.setup();
