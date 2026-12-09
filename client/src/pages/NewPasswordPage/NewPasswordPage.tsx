@@ -76,7 +76,7 @@ const NewPasswordPage = (): JSX.Element => {
     if (response.ok) {
       endSession("passwordReset");
       const state: RouteState = { notice: "passwordReset" };
-      void navigate("/iniciar-sesion", { replace: true, state });
+      void navigate("/login", { replace: true, state });
       return;
     }
     if (response.kind === "http") {
@@ -105,7 +105,7 @@ const NewPasswordPage = (): JSX.Element => {
         headingRef={headingRef}
       >
         <div className="new-password-page__actions">
-          <Link to="/recuperar-contrasena" replace className="action action--primary">
+          <Link to="/forgot-password" replace className="action action--primary">
             {texts.requestNewLink}
           </Link>
         </div>

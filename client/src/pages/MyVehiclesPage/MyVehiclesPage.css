@@ -19,7 +19,7 @@
   gap: var(--card-gap);
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .my-vehicles-page__header {
     display: flex;
     flex-wrap: wrap;
@@ -36,7 +36,7 @@
   }
 }
 
-@media (min-width: 64em) {
+@media (min-width: 64rem) {
   .my-vehicles-page__list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

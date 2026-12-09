@@ -31,7 +31,7 @@ const mockedAccounts = jest.mocked(AccountService);
 const PENDING: Profile = { email: "ana@mail.com", pendingEmail: "ana.perez@mail.com" };
 
 const renderPage = async (
-  entries: string[] = ["/perfil", "/perfil/contrasena"],
+  entries: string[] = ["/profile", "/profile/password"],
   profile: Profile = PENDING
 ): Promise<RenderResult> => {
   mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe()));
@@ -73,7 +73,7 @@ const expectClosedOnProfile = async (): Promise<void> => {
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
-  expect(screen.getByTestId("address")).toHaveTextContent(/^\/perfil$/);
+  expect(screen.getByTestId("address")).toHaveTextContent(/^\/profile$/);
   expect(screen.getByRole("link", { name: "Cambiar contraseña" })).toHaveFocus();
 };
 
@@ -259,14 +259,14 @@ describe("ChangePasswordPage", () => {
     expect(close).toHaveAttribute("aria-disabled", "true");
     await user.click(close);
     expect(getWindow()).toBeInTheDocument();
-    expect(screen.getByTestId("address")).toHaveTextContent(/^\/perfil\/contrasena$/);
+    expect(screen.getByTestId("address")).toHaveTextContent(/^\/profile\/password$/);
     await act(async () => {
       pending.resolve(apiNetworkError());
       await pending.promise;
     });
   });
 
-  it("should close with the X, back to /perfil with the focus on Cambiar contraseña (CA13)", async () => {
+  it("should close with the X, back to /profile with the focus on Cambiar contraseña (CA13)", async () => {
     await renderPage();
     const user = userEvent.setup();
     await user.click(within(getWindow()).getByRole("button", { name: "Cerrar" }));
@@ -274,9 +274,9 @@ describe("ChangePasswordPage", () => {
   });
 
   it.each([
-    ["coming from Mi perfil", ["/perfil", "/perfil/contrasena"]],
-    ["opened directly", ["/perfil/contrasena"]],
-  ])("should close with Cancelar %s, back to /perfil", async (_case, entries) => {
+    ["coming from Mi perfil", ["/profile", "/profile/password"]],
+    ["opened directly", ["/profile/password"]],
+  ])("should close with Cancelar %s, back to /profile", async (_case, entries) => {
     await renderPage(entries);
     const user = userEvent.setup();
     await user.click(within(getWindow()).getByRole("button", { name: "Cancelar" }));
@@ -284,7 +284,7 @@ describe("ChangePasswordPage", () => {
     expect(mockedAccounts.changePassword).not.toHaveBeenCalled();
   });
 
-  it("should close with Escape, back to /perfil", async () => {
+  it("should close with Escape, back to /profile", async () => {
     await renderPage();
     fireEvent(getWindow(), new Event("cancel", { cancelable: true }));
     await expectClosedOnProfile();

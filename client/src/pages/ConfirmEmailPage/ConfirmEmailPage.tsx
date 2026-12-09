@@ -29,7 +29,7 @@ const ConfirmEmailPage = (): JSX.Element => {
     headingRef.current?.focus();
   }, []);
 
-  if (!email) return <Navigate to="/iniciar-sesion" replace />;
+  if (!email) return <Navigate to="/login" replace />;
 
   const handleResend = async (): Promise<void> => {
     if (pendingRef.current) return;
@@ -70,7 +70,7 @@ const ConfirmEmailPage = (): JSX.Element => {
         ) : null}
       </div>
       <div className="confirm-email-page__links">
-        <Link to="/iniciar-sesion">{texts.backToLogin}</Link>
+        <Link to="/login">{texts.backToLogin}</Link>
       </div>
     </AuthCard>
   );

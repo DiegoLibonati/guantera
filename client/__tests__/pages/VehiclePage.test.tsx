@@ -76,7 +76,7 @@ const renderAt = (entries: NonNullable<MemoryRouterProps["initialEntries"]>): Re
 
 const renderPage = async (
   vehicle: Vehicle = createMockVehicle(),
-  entries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/", "/vehiculos/42"]
+  entries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/vehicles", "/vehicles/42"]
 ): Promise<RenderResult> => {
   mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
   serveVehicles([vehicle]);
@@ -212,10 +212,10 @@ describe("VehiclePage", () => {
       ]);
     });
 
-    it("should have Mis vehículos as a link to / with arrow-left hidden from screen readers (CA16)", async () => {
+    it("should have Mis vehículos as a link to /vehicles with arrow-left hidden from screen readers (CA16)", async () => {
       await renderPage();
       const back = screen.getByRole("link", { name: "Mis vehículos" });
-      expect(back).toHaveAttribute("href", "/");
+      expect(back).toHaveAttribute("href", "/vehicles");
       expect(back).toHaveClass("action", "action--text");
       expect(back).toHaveTextContent(/^Mis vehículos$/);
       expect(back.querySelector("svg.lucide-arrow-left")).toHaveAttribute("aria-hidden", "true");
@@ -334,7 +334,7 @@ describe("VehiclePage", () => {
     it("should not focus the heading when it opens with a window on top", async () => {
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
       serveVehicles([createMockVehicle()]);
-      renderAt(["/vehiculos/42/patente/corregir"]);
+      renderAt(["/vehicles/42/edit"]);
       await screen.findByRole("dialog", { name: "Corregir patente" });
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).not.toHaveFocus();
     });
@@ -379,7 +379,7 @@ describe("VehiclePage", () => {
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Agregar service" }));
       expect(await screen.findByRole("dialog", { name: "Agregar service" })).toBeInTheDocument();
-      expect(currentPath()).toBe("/vehiculos/42/services/nuevo");
+      expect(currentPath()).toBe("/vehicles/42/services/new");
     });
 
     it("should have no accessibility violations", async () => {
@@ -390,8 +390,8 @@ describe("VehiclePage", () => {
 
   describe("windows (CA5)", () => {
     it.each([
-      ["Agregar service", "/vehiculos/42/services/nuevo", "Agregar service"],
-      ["Corregir patente", "/vehiculos/42/patente/corregir", "Corregir patente"],
+      ["Agregar service", "/vehicles/42/services/new", "Agregar service"],
+      ["Corregir patente", "/vehicles/42/edit", "Corregir patente"],
     ])("should open %s at %s over the screen", async (button, path, title) => {
       await renderPage();
       const user = userEvent.setup();
@@ -401,14 +401,14 @@ describe("VehiclePage", () => {
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
     });
 
-    it("should open Editar service at /vehiculos/42/services/1/editar", async () => {
+    it("should open Editar service at /vehicles/42/services/1/edit", async () => {
       await renderPage();
       const user = userEvent.setup();
       await user.click(
         within(getItemByKm("45.200 km")).getByRole("button", { name: /^Editar service del / })
       );
       expect(await screen.findByRole("dialog", { name: "Editar service" })).toBeInTheDocument();
-      expect(currentPath()).toBe("/vehiculos/42/services/1/editar");
+      expect(currentPath()).toBe("/vehicles/42/services/1/edit");
     });
   });
 
@@ -526,7 +526,7 @@ describe("VehiclePage", () => {
       expect(
         await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
       ).toBeInTheDocument();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
       expect(screen.getByRole("alert")).toHaveTextContent(vehicleDeletedElsewhere);
       expect(LogbookPdfService.renderLogbookPdf).not.toHaveBeenCalled();
       expect(DownloadService.downloadFile).not.toHaveBeenCalled();
@@ -539,7 +539,7 @@ describe("VehiclePage", () => {
       await user.click(screen.getByRole("button", { name: "Descargar libreta" }));
       await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
       await goBack();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
     });
   });
 
@@ -578,7 +578,7 @@ describe("VehiclePage", () => {
     });
 
     it("should build the logbook of A 123 BCD with only its services (escenario 2)", async () => {
-      await renderPage(motorcycle, ["/", "/vehiculos/57"]);
+      await renderPage(motorcycle, ["/vehicles", "/vehicles/57"]);
       await download();
       await waitFor(() => {
         expect(DownloadService.downloadFile).toHaveBeenCalledTimes(1);
@@ -594,7 +594,7 @@ describe("VehiclePage", () => {
     });
 
     it("should not offer the logbook of a vehicle without services (escenario 3, CL2)", async () => {
-      await renderPage({ id: 61, plate: "123 ABC", records: [] }, ["/", "/vehiculos/61"]);
+      await renderPage({ id: 61, plate: "123 ABC", records: [] }, ["/vehicles", "/vehicles/61"]);
       expect(screen.queryByRole("button", { name: "Descargar libreta" })).not.toBeInTheDocument();
       expect(LogbookPdfService.renderLogbookPdf).not.toHaveBeenCalled();
     });
@@ -656,7 +656,7 @@ describe("VehiclePage", () => {
       });
       expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(3);
       expect(opener).toHaveFocus();
-      expect(currentPath()).toBe("/vehiculos/42");
+      expect(currentPath()).toBe("/vehicles/42");
       expect(probeState).toBeNull();
       expect(mockedService.deleteRecord).not.toHaveBeenCalled();
     });
@@ -668,7 +668,7 @@ describe("VehiclePage", () => {
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
-      expect(currentPath()).toBe("/vehiculos/42");
+      expect(currentPath()).toBe("/vehicles/42");
       expect(mockedService.deleteRecord).not.toHaveBeenCalled();
     });
 
@@ -679,7 +679,7 @@ describe("VehiclePage", () => {
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
-      expect(currentPath()).toBe("/vehiculos/42");
+      expect(currentPath()).toBe("/vehicles/42");
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
       expect(mockedService.deleteRecord).not.toHaveBeenCalled();
     });
@@ -707,7 +707,7 @@ describe("VehiclePage", () => {
       expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
       expect(await screen.findByText("Service eliminado.")).toBeInTheDocument();
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toHaveFocus();
-      expect(currentPath()).toBe("/vehiculos/42");
+      expect(currentPath()).toBe("/vehicles/42");
       expect(probeState).toBeNull();
     });
 
@@ -783,7 +783,7 @@ describe("VehiclePage", () => {
       expect(
         await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
       ).toBeInTheDocument();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
       expect(await screen.findByText("Vehículo eliminado.")).toBeInTheDocument();
       expect(screen.queryByText(vehicleDeletedElsewhere)).not.toBeInTheDocument();
     });
@@ -794,7 +794,7 @@ describe("VehiclePage", () => {
       await confirmDeleteVehicle();
       await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
       await goBack();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(
         screen.queryByRole("heading", { level: 1, name: "AB 123 CD" })
@@ -808,7 +808,7 @@ describe("VehiclePage", () => {
       expect(
         await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
       ).toBeInTheDocument();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
       expect(screen.getByRole("alert")).toHaveTextContent(vehicleDeletedElsewhere);
     });
 
@@ -836,16 +836,16 @@ describe("VehiclePage", () => {
       await renderPage();
       await openDeleteVehicle();
       await goBack();
-      expect(currentPath()).toBe("/vehiculos/42");
+      expect(currentPath()).toBe("/vehicles/42");
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
       await goBack();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
     });
 
     it("should not open any confirmation when it mounts over an entry with { confirm: true }", async () => {
       await renderPage(createMockVehicle(), [
-        "/",
-        { pathname: "/vehiculos/42", state: { confirm: true } },
+        "/vehicles",
+        { pathname: "/vehicles/42", state: { confirm: true } },
       ]);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
@@ -1036,11 +1036,11 @@ describe("VehiclePage", () => {
     it("should start empty in another vehicle (CL27)", async () => {
       serveVehicles([searchVehicle(), { ...searchVehicle(), id: 57, plate: "A 123 BCD" }]);
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-      renderAt(["/", "/vehiculos/42"]);
+      renderAt(["/vehicles", "/vehicles/42"]);
       await screen.findByRole("heading", { level: 1, name: "AB 123 CD" });
       await typeSearch("aceite");
       await act(async () => {
-        await probeNavigate?.("/vehiculos/57");
+        await probeNavigate?.("/vehicles/57");
       });
       await screen.findByRole("heading", { level: 1, name: "A 123 BCD" });
       expect(screen.getByRole("searchbox")).toHaveValue("");
@@ -1403,7 +1403,7 @@ describe("VehiclePage", () => {
       mockedService.searchRecords.mockResolvedValueOnce(
         apiOk(createMockRecordsPage([records[4]!, records[20]!, records[1]!]))
       );
-      renderAt(["/", "/vehiculos/42"]);
+      renderAt(["/vehicles", "/vehicles/42"]);
       await screen.findByRole("heading", { level: 1, name: "AB 123 CD" });
       expect(visibleIds()).toEqual([5, 21, 2]);
     });
@@ -1518,10 +1518,10 @@ describe("VehiclePage", () => {
     it("should write the page in the address without adding history (RN4, CL8)", async () => {
       await renderPage(vehicle37());
       await goNext();
-      expect(currentPath()).toBe("/vehiculos/42");
-      expect(currentSearch()).toBe("?pagina=2");
+      expect(currentPath()).toBe("/vehicles/42");
+      expect(currentSearch()).toBe("?page=2");
       await goBack();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
     });
 
     it.each([
@@ -1996,7 +1996,7 @@ describe("VehiclePage", () => {
         await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
       ).toBeInTheDocument();
       expect(screen.getByRole("alert")).toHaveTextContent(vehicleDeletedElsewhere);
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
     };
 
     it("should show No se pudo cargar. in the list when Siguiente fails, and Reintentar asks again for that page (escenario 2, CL6)", async () => {
@@ -2124,7 +2124,7 @@ describe("VehiclePage", () => {
     it("should update the count, the last service, the years, the counter and the page together (escenario 3, CL16)", async () => {
       const vehicles = serveVehicles([vehicle37()]);
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-      renderAt(["/", "/vehiculos/42"]);
+      renderAt(["/vehicles", "/vehicles/42"]);
       await screen.findByRole("heading", { level: 1, name: "AB 123 CD" });
       await typeSearch("e");
       expect(screen.getByText("Mostrando 37 de 37 services")).toBeInTheDocument();
@@ -2185,7 +2185,7 @@ describe("VehiclePage", () => {
     });
 
     it("should open the page of the address with a single request (CA11)", async () => {
-      await renderPage(vehicleWith(37), ["/", "/vehiculos/42?pagina=3"]);
+      await renderPage(vehicleWith(37), ["/vehicles", "/vehicles/42?page=3"]);
       await waitForRecords();
       expect(screen.getByText("Página 3 de 4")).toBeInTheDocument();
       expect(visibleIds()[0]).toBe(17);
@@ -2195,11 +2195,11 @@ describe("VehiclePage", () => {
         query: "",
         year: null,
       });
-      expect(currentSearch()).toBe("?pagina=3");
+      expect(currentSearch()).toBe("?page=3");
     });
 
     it("should open the year of the address", async () => {
-      await renderPage(vehicleWith(37), ["/", "/vehiculos/42?anio=2019"]);
+      await renderPage(vehicleWith(37), ["/vehicles", "/vehicles/42?year=2019"]);
       await waitForRecords();
       expect(screen.getByRole("combobox", { name: "Año" })).toHaveValue("2019");
       expect(visibleIds()).toEqual([20, 19, 18, 17]);
@@ -2208,20 +2208,20 @@ describe("VehiclePage", () => {
         query: "",
         year: 2019,
       });
-      expect(currentSearch()).toBe("?anio=2019");
+      expect(currentSearch()).toBe("?year=2019");
     });
 
     it("should correct the address with the page the server shows (RN6)", async () => {
-      await renderPage(vehicleWith(37), ["/", "/vehiculos/42?pagina=9"]);
+      await renderPage(vehicleWith(37), ["/vehicles", "/vehicles/42?page=9"]);
       await waitFor(() => {
-        expect(currentSearch()).toBe("?pagina=4");
+        expect(currentSearch()).toBe("?page=4");
       });
       expect(screen.getByText("Página 4 de 4")).toBeInTheDocument();
       expect(mockedService.searchRecords).toHaveBeenCalledTimes(1);
     });
 
     it("should clean an address with a page or a year it does not understand", async () => {
-      await renderPage(vehicleWith(37), ["/", "/vehiculos/42?pagina=abc&anio=hoy"]);
+      await renderPage(vehicleWith(37), ["/vehicles", "/vehicles/42?page=abc&year=hoy"]);
       await waitFor(() => {
         expect(currentSearch()).toBe("");
       });
@@ -2237,7 +2237,7 @@ describe("VehiclePage", () => {
       await renderPage(vehicleWith(37));
       await goToPage(2);
       await chooseYear("2019");
-      expect(currentSearch()).toBe("?anio=2019");
+      expect(currentSearch()).toBe("?year=2019");
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Limpiar filtros" }));
       await waitForRecords();
@@ -2254,7 +2254,7 @@ describe("VehiclePage", () => {
       await goToPage(2);
       expect(currentSearch()).toBe("");
       await chooseYear("2019");
-      expect(currentSearch()).toBe("?anio=2019");
+      expect(currentSearch()).toBe("?year=2019");
       expect(`${currentPath() ?? ""}${currentSearch() ?? ""}`).not.toContain("aceite");
     });
 
@@ -2264,14 +2264,14 @@ describe("VehiclePage", () => {
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Agregar service" }));
       await screen.findByRole("dialog", { name: "Agregar service" });
-      expect(currentPath()).toBe("/vehiculos/42/services/nuevo");
-      expect(currentSearch()).toBe("?pagina=2");
+      expect(currentPath()).toBe("/vehicles/42/services/new");
+      expect(currentSearch()).toBe("?page=2");
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
-      expect(currentPath()).toBe("/vehiculos/42");
-      expect(currentSearch()).toBe("?pagina=2");
+      expect(currentPath()).toBe("/vehicles/42");
+      expect(currentSearch()).toBe("?page=2");
       expect(screen.getByText("Página 2 de 4")).toBeInTheDocument();
     });
 
@@ -2281,20 +2281,20 @@ describe("VehiclePage", () => {
       const user = userEvent.setup();
       await user.click(document.getElementById("service-record-27-edit")!);
       await screen.findByRole("dialog", { name: "Editar service" });
-      expect(currentPath()).toBe("/vehiculos/42/services/27/editar");
-      expect(currentSearch()).toBe("?pagina=2");
+      expect(currentPath()).toBe("/vehicles/42/services/27/edit");
+      expect(currentSearch()).toBe("?page=2");
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
       await user.click(screen.getByRole("button", { name: "Corregir patente" }));
       await screen.findByRole("dialog", { name: "Corregir patente" });
-      expect(currentPath()).toBe("/vehiculos/42/patente/corregir");
-      expect(currentSearch()).toBe("?pagina=2");
+      expect(currentPath()).toBe("/vehicles/42/edit");
+      expect(currentSearch()).toBe("?page=2");
     });
 
     it("should open the window of the address over its page without asking for the service (CL13)", async () => {
-      await renderPage(vehicleWith(37), ["/", "/vehiculos/42/services/17/editar?pagina=3"]);
+      await renderPage(vehicleWith(37), ["/vehicles", "/vehicles/42/services/17/edit?page=3"]);
       const window = await screen.findByRole("dialog", { name: "Editar service" });
       expect(within(window).getByLabelText("Qué se hizo")).toHaveValue("Service 17");
       expect(screen.getByText("Página 3 de 4")).toBeInTheDocument();
@@ -2305,7 +2305,7 @@ describe("VehiclePage", () => {
       await renderPage(vehicleWith(37));
       await typeSearch("aceite");
       await act(async () => {
-        await probeNavigate?.("/vehiculos/42?pagina=3");
+        await probeNavigate?.("/vehicles/42?page=3");
       });
       await waitForRecords();
       expect(screen.getByText("Página 3 de 4")).toBeInTheDocument();
@@ -2321,7 +2321,7 @@ describe("VehiclePage", () => {
     it("should correct the address after deleting the only service of the last page, without extra history (RN6)", async () => {
       await renderPage(vehicleWith(31));
       await goToPage(4);
-      expect(currentSearch()).toBe("?pagina=4");
+      expect(currentSearch()).toBe("?page=4");
       const user = userEvent.setup();
       await user.click(document.getElementById("service-record-1-delete")!);
       await user.click(
@@ -2329,33 +2329,33 @@ describe("VehiclePage", () => {
       );
       expect(await screen.findByText("Service eliminado.")).toBeInTheDocument();
       await waitFor(() => {
-        expect(currentSearch()).toBe("?pagina=3");
+        expect(currentSearch()).toBe("?page=3");
       });
       expect(screen.getByText("Página 3 de 3")).toBeInTheDocument();
       await goBack();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
     });
   });
 
   describe("back to Mis vehículos (FR-018, R9)", () => {
-    it("should go to / when it came from Mis vehículos", async () => {
-      await renderPage(createMockVehicle(), ["/", "/vehiculos/42"]);
+    it("should go to /vehicles when it came from Mis vehículos", async () => {
+      await renderPage(createMockVehicle(), ["/vehicles", "/vehicles/42"]);
       const user = userEvent.setup();
       await user.click(screen.getByRole("link", { name: "Mis vehículos" }));
       expect(await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })).toHaveFocus();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
     });
 
-    it("should go to / when it was opened directly, and back to the vehicle with Atrás", async () => {
-      await renderPage(createMockVehicle(), ["/vehiculos/42"]);
+    it("should go to /vehicles when it was opened directly, and back to the vehicle with Atrás", async () => {
+      await renderPage(createMockVehicle(), ["/vehicles/42"]);
       const user = userEvent.setup();
       await user.click(screen.getByRole("link", { name: "Mis vehículos" }));
       expect(
         await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
       ).toBeInTheDocument();
-      expect(currentPath()).toBe("/");
+      expect(currentPath()).toBe("/vehicles");
       await goBack();
-      expect(currentPath()).toBe("/vehiculos/42");
+      expect(currentPath()).toBe("/vehicles/42");
       expect(
         await screen.findByRole("heading", { level: 1, name: "AB 123 CD" })
       ).toBeInTheDocument();

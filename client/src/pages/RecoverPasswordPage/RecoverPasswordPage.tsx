@@ -105,7 +105,7 @@ const RecoverPasswordPage = (): JSX.Element => {
         </div>
       </form>
       <div className="recover-password-page__links">
-        <Link to="/iniciar-sesion">{texts.backToLogin}</Link>
+        <Link to="/login">{texts.backToLogin}</Link>
       </div>
     </AuthCard>
   );

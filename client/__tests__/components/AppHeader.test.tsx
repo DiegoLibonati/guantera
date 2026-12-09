@@ -40,10 +40,10 @@ const logout = async (user: ReturnType<typeof userEvent.setup>): Promise<void> =
 };
 
 describe("AppHeader", () => {
-  it("should be a banner with Guantera as a link to / (FR-002)", async () => {
+  it("should be a banner with Guantera as a link to /vehicles (FR-002)", async () => {
     await renderHeader();
     const brand = screen.getByRole("link", { name: "Guantera" });
-    expect(brand).toHaveAttribute("href", "/");
+    expect(brand).toHaveAttribute("href", "/vehicles");
     expect(screen.getByRole("banner")).toContainElement(brand);
   });
 

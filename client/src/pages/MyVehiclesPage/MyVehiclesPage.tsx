@@ -61,11 +61,11 @@ const MyVehiclesPage = (): JSX.Element => {
 
   const handleAdd = (): void => {
     if (vehicleCount >= MAX_VEHICLES) {
-      showAlert("vehicleLimitReached", "/");
+      showAlert("vehicleLimitReached", "/vehicles");
       return;
     }
     clearAlert();
-    void navigate(`/vehiculos/nuevo${search}`);
+    void navigate(`/vehicles/new${search}`);
   };
 
   const loadPage = (page: number): void => {
@@ -86,7 +86,7 @@ const MyVehiclesPage = (): JSX.Element => {
   );
 
   const { ask } = useListAddress({
-    path: "/",
+    path: "/vehicles",
     shown: shownView,
     onAddressChange: (view) => {
       clearAlert();

@@ -64,7 +64,7 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
   const { vehicle, addRecord, updateRecord, getRecord } = useGuanteraContext();
   const { showToast, showAlert, clearAlert } = useNoticeContext();
   const { id, vehicleId } = useParams();
-  const vehiclePath = `/vehiculos/${vehicleId ?? ""}`;
+  const vehiclePath = `/vehicles/${vehicleId ?? ""}`;
   const { goBack } = useRouter();
   const navigate = useNavigate();
   const recordId = mode === "edit" ? parseRouteId(id) : null;
@@ -103,8 +103,8 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
       } else if (result.reason === "serviceNotFound") {
         setLoad({ status: "notFound" });
       } else if (result.reason === "vehicleNotFound") {
-        showAlert("vehicleDeletedElsewhere", "/");
-        void navigate("/", { replace: true });
+        showAlert("vehicleDeletedElsewhere", "/vehicles");
+        void navigate("/vehicles", { replace: true });
       } else if (result.reason === "network") {
         setLoad({ status: "error", retrying: false });
       }
@@ -163,8 +163,8 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
       return;
     }
     if (outcome.reason === "vehicleNotFound") {
-      showAlert("vehicleDeletedElsewhere", "/");
-      void navigate("/", { replace: true });
+      showAlert("vehicleDeletedElsewhere", "/vehicles");
+      void navigate("/vehicles", { replace: true });
     } else if (outcome.reason === "serviceNotFound") {
       showAlert("serviceDeletedElsewhere", vehiclePath);
       close();
@@ -223,7 +223,7 @@ const ServiceRecordFormPage = ({ mode }: ServiceRecordFormPageProps): JSX.Elemen
           title={texts.notFound}
           text={texts.notFoundText}
           action={
-            <Link ref={notFoundRef} to="/" className="action action--primary">
+            <Link ref={notFoundRef} to="/vehicles" className="action action--primary">
               {texts.goToMyVehicles}
             </Link>
           }

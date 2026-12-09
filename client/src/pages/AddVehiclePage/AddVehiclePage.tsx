@@ -39,14 +39,14 @@ const AddVehiclePage = (): JSX.Element | null => {
 
   const close = (): void => {
     if (pendingRef.current) return;
-    goBack("/");
+    goBack("/vehicles");
   };
 
   const closeWithLimit = (): void => {
     if (closedRef.current) return;
     closedRef.current = true;
-    showAlert("vehicleLimitReached", "/");
-    goBack("/");
+    showAlert("vehicleLimitReached", "/vehicles");
+    goBack("/vehicles");
   };
 
   useEffect(() => {
@@ -75,7 +75,7 @@ const AddVehiclePage = (): JSX.Element | null => {
     pendingRef.current = false;
     setPending(false);
     if (outcome.ok) {
-      void navigate(`/vehiculos/${outcome.vehicleId}`, { replace: true });
+      void navigate(`/vehicles/${outcome.vehicleId}`, { replace: true });
       showToast("vehicleAdded");
       return;
     }

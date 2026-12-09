@@ -59,10 +59,10 @@ const OtherChild = (): JSX.Element => {
 const renderRoute = (path: string): RenderResult =>
   renderWithProvider(
     <Routes>
-      <Route path="/iniciar-sesion" element={<ShowState />} />
+      <Route path="/login" element={<ShowState />} />
       <Route element={<AccountRoute />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/vehiculos/:vehicleId" element={<VehicleRoute />}>
+        <Route path="/vehicles" element={<Home />} />
+        <Route path="/vehicles/:vehicleId" element={<VehicleRoute />}>
           <Route path="hija" element={<OtherChild />} />
         </Route>
       </Route>
@@ -75,7 +75,7 @@ const renderWithNavigation = (path: string): RenderResult =>
     <>
       <Routes>
         <Route element={<AccountRoute />}>
-          <Route path="/vehiculos/:vehicleId" element={<VehicleRoute />}>
+          <Route path="/vehicles/:vehicleId" element={<VehicleRoute />}>
             <Route path="hija" element={<OtherChild />} />
           </Route>
         </Route>
@@ -95,7 +95,10 @@ const expectNotFound = async (): Promise<void> => {
     await screen.findByRole("heading", { level: 1, name: "No encontramos lo que buscás." })
   ).toBeInTheDocument();
   expect(screen.getByText("Puede que se haya eliminado.")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Ir a Mis vehículos" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: "Ir a Mis vehículos" })).toHaveAttribute(
+    "href",
+    "/vehicles"
+  );
   expect(screen.queryByText(/AB 123 CD/)).not.toBeInTheDocument();
 };
 
@@ -108,7 +111,7 @@ beforeEach(() => {
 describe("VehicleRoute", () => {
   it("should ask for page 1 without search nor year and show the skeleton with the known plate while it waits (CL23)", async () => {
     mockedService.searchRecords.mockReturnValue(deferred<ApiResult<VehicleRecordsPage>>().promise);
-    const { container } = renderRoute("/vehiculos/42");
+    const { container } = renderRoute("/vehicles/42");
     await waitFor(() => {
       expect(mockedService.searchRecords).toHaveBeenCalledWith(42, FIRST_VIEW);
     });
@@ -123,7 +126,7 @@ describe("VehicleRoute", () => {
 
   it("should show a gray plate for a vehicle that is not in the list (CL23)", async () => {
     mockedService.searchRecords.mockReturnValue(deferred<ApiResult<VehicleRecordsPage>>().promise);
-    const { container } = renderRoute("/vehiculos/99");
+    const { container } = renderRoute("/vehicles/99");
     await waitFor(() => {
       expect(mockedService.searchRecords).toHaveBeenCalledWith(99, FIRST_VIEW);
     });
@@ -144,7 +147,7 @@ describe("VehicleRoute", () => {
       mockedService.searchRecords.mockReturnValue(
         deferred<ApiResult<VehicleRecordsPage>>().promise
       );
-      const { container } = renderRoute(`/vehiculos/${vehicleId}`);
+      const { container } = renderRoute(`/vehicles/${vehicleId}`);
       await waitFor(() => {
         expect(mockedService.searchRecords).toHaveBeenCalledWith(vehicleId, FIRST_VIEW);
       });
@@ -163,7 +166,7 @@ describe("VehicleRoute", () => {
   it("should show Cargando… while page 1 has not arrived and then the screen with that page", async () => {
     const pending = deferred<ApiResult<VehicleRecordsPage>>();
     mockedService.searchRecords.mockReturnValue(pending.promise);
-    const { container } = renderRoute("/vehiculos/42");
+    const { container } = renderRoute("/vehicles/42");
     await waitFor(() => {
       expect(mockedService.searchRecords).toHaveBeenCalledWith(42, FIRST_VIEW);
     });
@@ -180,11 +183,11 @@ describe("VehicleRoute", () => {
 
   it("should show the not found page without any data on 404 (CL8, CL13)", async () => {
     mockedService.searchRecords.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
-    renderRoute("/vehiculos/42");
+    renderRoute("/vehicles/42");
     await expectNotFound();
   });
 
-  it.each(["/vehiculos/abc", "/vehiculos/0"])(
+  it.each(["/vehicles/abc", "/vehicles/0"])(
     "should show the not found page for %s without asking for the services",
     async (path) => {
       renderRoute(path);
@@ -196,7 +199,7 @@ describe("VehicleRoute", () => {
   it("should show the state No se pudo cargar. with Reintentar without connection, and retry", async () => {
     mockedService.searchRecords.mockResolvedValueOnce(apiNetworkError());
     mockedService.searchRecords.mockResolvedValueOnce(apiOk(createMockRecordsPage()));
-    const { container } = renderRoute("/vehiculos/42");
+    const { container } = renderRoute("/vehicles/42");
     expect(
       await screen.findByRole("heading", { level: 2, name: "No se pudo cargar." })
     ).toBeInTheDocument();
@@ -212,13 +215,13 @@ describe("VehicleRoute", () => {
 
   it("should not request anything when the vehicle is already open after addVehicle", async () => {
     mockedService.addVehicle.mockResolvedValue(apiOk({ id: 7, plate: "AC 456 DE" }, 201));
-    renderRoute("/");
+    renderRoute("/vehicles");
     await screen.findByText("inicio");
     await act(async () => {
       await context?.addVehicle("req-1", "AC 456 DE");
     });
     await act(async () => {
-      await navigateTo?.("/vehiculos/7");
+      await navigateTo?.("/vehicles/7");
     });
     expect(await findVehicle("AC 456 DE")).toBeInTheDocument();
     expect(mockedService.searchRecords).not.toHaveBeenCalled();
@@ -226,15 +229,15 @@ describe("VehicleRoute", () => {
 
   it("should draw VehiclePage with the windows of the vehicle over it, without asking again", async () => {
     mockedService.searchRecords.mockResolvedValue(apiOk(createMockRecordsPage()));
-    renderWithNavigation("/vehiculos/42");
+    renderWithNavigation("/vehicles/42");
     const heading = await findVehicle();
     await act(async () => {
-      await navigateTo?.("/vehiculos/42/hija");
+      await navigateTo?.("/vehicles/42/hija");
     });
     expect(await screen.findByText("hija")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBe(heading);
     await act(async () => {
-      await navigateTo?.("/vehiculos/42");
+      await navigateTo?.("/vehicles/42");
     });
     expect(screen.queryByText("hija")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBe(heading);
@@ -251,10 +254,10 @@ describe("VehicleRoute", () => {
         )
       )
     );
-    renderWithNavigation("/vehiculos/42");
+    renderWithNavigation("/vehicles/42");
     const first = await findVehicle();
     await act(async () => {
-      await navigateTo?.("/vehiculos/57");
+      await navigateTo?.("/vehicles/57");
     });
     const second = await findVehicle("A 123 BCD");
     expect(second).not.toBe(first);
@@ -262,7 +265,7 @@ describe("VehicleRoute", () => {
 
   it("should go to Iniciá sesión with the notice on sessionClosed", async () => {
     mockedService.searchRecords.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
-    renderRoute("/vehiculos/42");
+    renderRoute("/vehicles/42");
     expect(await screen.findByText('pública {"notice":"sessionClosed"}')).toBeInTheDocument();
   });
 });

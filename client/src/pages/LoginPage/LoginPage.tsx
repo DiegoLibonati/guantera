@@ -71,7 +71,7 @@ const LoginPage = (): JSX.Element => {
     setPending(false);
     if (result.ok) {
       await reload();
-      void navigate("/", { replace: true });
+      void navigate("/vehicles", { replace: true });
       return;
     }
     if (result.kind === "http") {
@@ -85,7 +85,7 @@ const LoginPage = (): JSX.Element => {
           email: result.body.email ?? emailResult.value,
           confirm: "pending",
         };
-        void navigate("/confirma-tu-email", { state });
+        void navigate("/verify-email", { state });
         return;
       }
       if (code === "invalidFields" && fields) {
@@ -161,8 +161,8 @@ const LoginPage = (): JSX.Element => {
         </div>
       </form>
       <div className="login-page__links">
-        <Link to="/crear-cuenta">{texts.createAccountLink}</Link>
-        <Link to="/recuperar-contrasena">{texts.forgotPasswordLink}</Link>
+        <Link to="/signup">{texts.createAccountLink}</Link>
+        <Link to="/forgot-password">{texts.forgotPasswordLink}</Link>
       </div>
     </AuthCard>
   );

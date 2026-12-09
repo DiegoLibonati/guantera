@@ -24,9 +24,9 @@ const BackButton = (): JSX.Element => {
 
 const renderPage = (): RenderResult =>
   render(
-    <MemoryRouter initialEntries={["/", "/x"]} initialIndex={1}>
+    <MemoryRouter initialEntries={["/vehicles", "/x"]} initialIndex={1}>
       <Routes>
-        <Route path="/" element={<p>inicio</p>} />
+        <Route path="/vehicles" element={<p>inicio</p>} />
         <Route path="/x" element={<NotFoundPage />} />
       </Routes>
     </MemoryRouter>
@@ -51,18 +51,18 @@ describe("NotFoundPage", () => {
     ).toBeNull();
   });
 
-  it("should have Ir a Mis vehículos as a primary link to /", () => {
+  it("should have Ir a Mis vehículos as a primary link to /vehicles", () => {
     renderPage();
     const link = screen.getByRole("link", { name: "Ir a Mis vehículos" });
-    expect(link).toHaveAttribute("href", "/");
+    expect(link).toHaveAttribute("href", "/vehicles");
     expect(link).toHaveClass("action", "action--primary");
   });
 
-  it("should replace the address with / using Ir a Mis vehículos (CL8 de v3)", async () => {
+  it("should replace the address with /vehicles using Ir a Mis vehículos (CL8 de v3)", async () => {
     render(
       <MemoryRouter initialEntries={["/anterior", "/x"]} initialIndex={1}>
         <Routes>
-          <Route path="/" element={<BackButton />} />
+          <Route path="/vehicles" element={<BackButton />} />
           <Route path="/anterior" element={<p>anterior</p>} />
           <Route path="/x" element={<NotFoundPage />} />
         </Routes>

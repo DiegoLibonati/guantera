@@ -13,7 +13,7 @@ export const GuestRoute = (): JSX.Element => {
 
   if (status === "loading") return <AuthCard title={texts.appName} loading />;
 
-  if (status === "signedIn") return <Navigate to="/" replace />;
+  if (status === "signedIn") return <Navigate to="/vehicles" replace />;
 
   return <Outlet />;
 };

@@ -133,8 +133,8 @@ const VehiclePage = (): JSX.Element | null => {
   }, [recordToDelete, vehicleDialogOpen]);
 
   const goToMyVehiclesDeletedElsewhere = (): void => {
-    showAlert("vehicleDeletedElsewhere", "/");
-    void navigate("/", { replace: true });
+    showAlert("vehicleDeletedElsewhere", "/vehicles");
+    void navigate("/vehicles", { replace: true });
   };
 
   const followRecords = (request: Promise<OpenResult>): void => {
@@ -166,7 +166,7 @@ const VehiclePage = (): JSX.Element | null => {
   };
 
   const { ask } = useListAddress({
-    path: `/vehiculos/${String(vehicle?.id ?? "")}`,
+    path: `/vehicles/${String(vehicle?.id ?? "")}`,
     shown: shownView,
     onAddressChange: handleAddressChange,
   });
@@ -260,7 +260,7 @@ const VehiclePage = (): JSX.Element | null => {
     await release();
     stopDeleting();
     if (outcome.ok) {
-      void navigate("/", { replace: true });
+      void navigate("/vehicles", { replace: true });
       showToast("vehicleDeleted");
       return;
     }
@@ -277,7 +277,7 @@ const VehiclePage = (): JSX.Element | null => {
 
   if (!vehicle) return null;
 
-  const vehiclePath = `/vehiculos/${vehicle.id}`;
+  const vehiclePath = `/vehicles/${vehicle.id}`;
   const hasRecords = vehicle.recordCount > 0;
   const filtering = searchTerms.toSearchTerms(recordsQuery).length > 0 || vehicle.year !== null;
 
@@ -325,7 +325,7 @@ const VehiclePage = (): JSX.Element | null => {
 
   const openAddRecord = (): void => {
     clearAlert();
-    void navigate(`${vehiclePath}/services/nuevo${search}`);
+    void navigate(`${vehiclePath}/services/new${search}`);
   };
 
   return (
@@ -439,7 +439,7 @@ const VehiclePage = (): JSX.Element | null => {
                 record={record}
                 onEdit={() => {
                   clearAlert();
-                  void navigate(`${vehiclePath}/services/${record.id}/editar${search}`);
+                  void navigate(`${vehiclePath}/services/${record.id}/edit${search}`);
                 }}
                 onDelete={(opener) => {
                   openerRef.current = opener;
@@ -457,7 +457,7 @@ const VehiclePage = (): JSX.Element | null => {
           icon={Pencil}
           onClick={() => {
             clearAlert();
-            void navigate(`${vehiclePath}/patente/corregir${search}`);
+            void navigate(`${vehiclePath}/edit${search}`);
           }}
         >
           {texts.editPlate}

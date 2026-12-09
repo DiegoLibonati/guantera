@@ -17,5 +17,5 @@
 }
 
 .field-hint--error > .icon {
-  margin-block: calc((1lh - var(--icon-size-error)) / 2);
+  margin-block: calc((1.25rem - var(--icon-size-error)) / 2);
 }

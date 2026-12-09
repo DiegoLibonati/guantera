@@ -63,7 +63,7 @@
   }
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .window {
     width: calc(100% - 2 * var(--space-4));
     max-width: 30rem;

@@ -48,7 +48,7 @@ const Harness = (props: HarnessProps): JSX.Element => {
 
 const renderComponent = (props: HarnessProps = {}): RenderResult =>
   render(
-    <MemoryRouter initialEntries={["/", "/vehiculos/42"]} initialIndex={1}>
+    <MemoryRouter initialEntries={["/vehicles", "/vehicles/42"]} initialIndex={1}>
       <Harness {...props} />
     </MemoryRouter>
   );
@@ -133,7 +133,7 @@ describe("ConfirmDialog", () => {
     });
     expect(mockOnConfirm).not.toHaveBeenCalled();
     expect(router.location?.state).toBeNull();
-    expect(router.location?.pathname).toBe("/vehiculos/42");
+    expect(router.location?.pathname).toBe("/vehicles/42");
   });
 
   it("should call onCancel and not onConfirm with Escape", async () => {
@@ -146,7 +146,7 @@ describe("ConfirmDialog", () => {
       expect(mockOnCancel).toHaveBeenCalledTimes(1);
     });
     expect(mockOnConfirm).not.toHaveBeenCalled();
-    expect(router.location?.pathname).toBe("/vehiculos/42");
+    expect(router.location?.pathname).toBe("/vehicles/42");
   });
 
   it("should call onCancel and not onConfirm with Atrás, staying on the screen (CL28)", async () => {
@@ -157,7 +157,7 @@ describe("ConfirmDialog", () => {
     });
     expect(mockOnCancel).toHaveBeenCalledTimes(1);
     expect(mockOnConfirm).not.toHaveBeenCalled();
-    expect(router.location?.pathname).toBe("/vehiculos/42");
+    expect(router.location?.pathname).toBe("/vehicles/42");
   });
 
   it("should call onConfirm with the release of its history entry", async () => {
@@ -176,7 +176,7 @@ describe("ConfirmDialog", () => {
       await done;
     });
     expect(router.location?.state).toBeNull();
-    expect(router.location?.pathname).toBe("/vehiculos/42");
+    expect(router.location?.pathname).toBe("/vehicles/42");
     expect(mockOnCancel).not.toHaveBeenCalled();
   });
 

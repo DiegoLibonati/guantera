@@ -14,7 +14,7 @@ import "@/components/VehicleCard/VehicleCard.css";
 
 const VehicleCard = ({ vehicle }: VehicleCardProps): JSX.Element => (
   <li className="vehicle-card">
-    <Link to={`/vehiculos/${vehicle.id}`} className="vehicle-card__link">
+    <Link to={`/vehicles/${vehicle.id}`} className="vehicle-card__link">
       <span className="vehicle-card__data">
         <Plate plate={vehicle.plate} size="md" />
         <span className="vehicle-card__count">{formatRecordCount(vehicle.recordCount)}</span>

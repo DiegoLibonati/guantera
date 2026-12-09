@@ -73,16 +73,16 @@ const HomeProbe = (): JSX.Element => {
 };
 
 const renderProbe = (
-  entries: Entry[] = ["/", "/vehiculos/42"],
+  entries: Entry[] = ["/vehicles", "/vehicles/42"],
   initiallyOpen = false,
   whenOpened?: WhenOpened
 ): void => {
   render(
     <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
       <Routes>
-        <Route path="/" element={<HomeProbe />} />
+        <Route path="/vehicles" element={<HomeProbe />} />
         <Route
-          path="/vehiculos/42"
+          path="/vehicles/42"
           element={<Probe initiallyOpen={initiallyOpen} whenOpened={whenOpened} />}
         />
       </Routes>
@@ -130,12 +130,12 @@ describe("useConfirmHistory", () => {
 
     await openConfirm();
 
-    expect(current().location.pathname).toBe("/vehiculos/42");
+    expect(current().location.pathname).toBe("/vehicles/42");
     expect(current().location.key).not.toBe(below);
   });
 
   it("should add the entry and stay open when it mounts already open", async () => {
-    renderProbe(["/", "/vehiculos/42"], true);
+    renderProbe(["/vehicles", "/vehicles/42"], true);
 
     await waitFor(() => {
       expect(current().location.state).toEqual({ confirm: true });
@@ -152,7 +152,7 @@ describe("useConfirmHistory", () => {
     await goBack();
 
     expect(mockOnBack).toHaveBeenCalledTimes(1);
-    expect(current().location.pathname).toBe("/vehiculos/42");
+    expect(current().location.pathname).toBe("/vehicles/42");
     expect(current().location.state).toBeNull();
     expect(screen.getByText("cerrada")).toBeInTheDocument();
   });
@@ -165,7 +165,7 @@ describe("useConfirmHistory", () => {
     const keyWhenResolved = await release();
 
     expect(keyWhenResolved).toBe(below);
-    expect(current().location.pathname).toBe("/vehiculos/42");
+    expect(current().location.pathname).toBe("/vehicles/42");
     expect(mockOnBack).not.toHaveBeenCalled();
   });
 
@@ -177,7 +177,7 @@ describe("useConfirmHistory", () => {
     await goBack();
 
     expect(screen.getByText("Mis vehículos")).toBeInTheDocument();
-    expect(current().location.pathname).toBe("/");
+    expect(current().location.pathname).toBe("/vehicles");
   });
 
   it("should resolve release right away when Atrás already took the entry out", async () => {
@@ -190,21 +190,21 @@ describe("useConfirmHistory", () => {
 
     expect(keyWhenResolved).toBe(key);
     expect(current().location.key).toBe(key);
-    expect(current().location.pathname).toBe("/vehiculos/42");
+    expect(current().location.pathname).toBe("/vehicles/42");
   });
 
   it("should not open anything when it mounts closed over an entry with { confirm: true }", async () => {
-    renderProbe(["/", { pathname: "/vehiculos/42", state: { confirm: true } }]);
+    renderProbe(["/vehicles", { pathname: "/vehicles/42", state: { confirm: true } }]);
 
     expect(screen.getByText("cerrada")).toBeInTheDocument();
     await goBack();
 
-    expect(current().location.pathname).toBe("/");
+    expect(current().location.pathname).toBe("/vehicles");
     expect(mockOnBack).not.toHaveBeenCalled();
   });
 
   it("should take the entry out when it arrives after closing, without telling onBack (R11)", async () => {
-    renderProbe(["/", "/vehiculos/42"], false, "close");
+    renderProbe(["/vehicles", "/vehicles/42"], false, "close");
     const below = current().location.key;
 
     act(() => {
@@ -218,11 +218,11 @@ describe("useConfirmHistory", () => {
     expect(screen.getByText("cerrada")).toBeInTheDocument();
     expect(mockOnBack).not.toHaveBeenCalled();
     await goBack();
-    expect(current().location.pathname).toBe("/");
+    expect(current().location.pathname).toBe("/vehicles");
   });
 
   it("should wait for an entry on its way when release is called, take it out and then resolve (R11)", async () => {
-    renderProbe(["/", "/vehiculos/42"], false, "closeAndRelease");
+    renderProbe(["/vehicles", "/vehicles/42"], false, "closeAndRelease");
     const below = current().location.key;
 
     act(() => {
@@ -236,6 +236,6 @@ describe("useConfirmHistory", () => {
     expect(current().location.state).toBeNull();
     expect(mockOnBack).not.toHaveBeenCalled();
     await goBack();
-    expect(current().location.pathname).toBe("/");
+    expect(current().location.pathname).toBe("/vehicles");
   });
 });

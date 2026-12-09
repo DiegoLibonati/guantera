@@ -35,7 +35,7 @@ const EmailConfirmationLinkPage = (): JSX.Element => {
     const result = await AccountService.confirmEmail(token);
     if (result.ok) {
       await reload();
-      void navigate("/", { replace: true });
+      void navigate("/vehicles", { replace: true });
       return;
     }
     const expired =
@@ -61,7 +61,7 @@ const EmailConfirmationLinkPage = (): JSX.Element => {
         headingRef={headingRef}
       >
         <div className="email-confirmation-link-page__actions">
-          <Link to="/iniciar-sesion" replace className="action action--primary">
+          <Link to="/login" replace className="action action--primary">
             {texts.signIn}
           </Link>
         </div>

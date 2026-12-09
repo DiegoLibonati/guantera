@@ -26,7 +26,7 @@ const EditPlatePage = (): JSX.Element => {
   const { goBack } = useRouter();
   const navigate = useNavigate();
   const { vehicleId } = useParams();
-  const vehiclePath = `/vehiculos/${vehicleId ?? ""}`;
+  const vehiclePath = `/vehicles/${vehicleId ?? ""}`;
   const [plate, setPlate] = useState(() => vehicle?.plate ?? "");
   const [error, setError] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState(false);
@@ -63,8 +63,8 @@ const EditPlatePage = (): JSX.Element => {
       setError(texts.plateTaken);
       inputRef.current?.focus();
     } else if (outcome.reason === "vehicleNotFound") {
-      showAlert("vehicleDeletedElsewhere", "/");
-      void navigate("/", { replace: true });
+      showAlert("vehicleDeletedElsewhere", "/vehicles");
+      void navigate("/vehicles", { replace: true });
     } else if (outcome.reason === "network") setSaveError(true);
   };
 

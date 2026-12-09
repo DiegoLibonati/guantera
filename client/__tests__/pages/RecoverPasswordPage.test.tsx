@@ -27,9 +27,9 @@ const resetRequested =
 const renderPage = async (): Promise<RenderResult> => {
   const result = renderWithProvider(
     <Routes>
-      <Route path="/recuperar-contrasena" element={<RecoverPasswordPage />} />
+      <Route path="/forgot-password" element={<RecoverPasswordPage />} />
     </Routes>,
-    ["/recuperar-contrasena"]
+    ["/forgot-password"]
   );
   await act(async () => {
     await Promise.resolve();
@@ -84,7 +84,7 @@ describe("RecoverPasswordPage", () => {
     expect(email).toHaveAttribute("spellcheck", "false");
     expect(screen.getByRole("link", { name: "Volver a iniciar sesión" })).toHaveAttribute(
       "href",
-      "/iniciar-sesion"
+      "/login"
     );
   });
 

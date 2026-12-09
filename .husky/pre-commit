@@ -1,2 +1,7 @@
-cd client && npx lint-staged
+if grep -rnE --include='*.css' '[0-9.](px|pt|pc|cm|mm|in|em|ex|ch|lh|cap|ic)\b' client/src; then exit 1; fi
+if grep -rnE --exclude=legacyAddresses.ts '/(vehiculos|perfil|iniciar-sesion|crear-cuenta|confirma-tu-email|recuperar-contrasena|confirmar-email|contrasena-nueva|confirmar-nuevo-email|nuevo|editar|corregir)\b|"(contrasena|eliminar-cuenta)"|\b(pagina|anio)\b' client/src; then exit 1; fi
+if grep -rn '#/' server/src | grep -vE '#/(verify-email/confirm|reset-password|verify-email-change)/'; then exit 1; fi
+cd client || exit 1
+npx jest __tests__/router/GuanteraRouter.addresses.test.tsx || exit 1
+npx lint-staged
 cd ../server && npx lint-staged

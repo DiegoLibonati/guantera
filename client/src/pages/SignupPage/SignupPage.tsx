@@ -66,7 +66,7 @@ const SignupPage = (): JSX.Element => {
     setPending(false);
     if (result.ok) {
       const state: RouteState = { email: result.data.email, confirm: "sent" };
-      void navigate("/confirma-tu-email", { state });
+      void navigate("/verify-email", { state });
       return;
     }
     if (result.kind === "http") {
@@ -142,7 +142,7 @@ const SignupPage = (): JSX.Element => {
         </div>
       </form>
       <div className="signup-page__links">
-        <Link to="/iniciar-sesion">{texts.haveAccountLink}</Link>
+        <Link to="/login">{texts.haveAccountLink}</Link>
       </div>
     </AuthCard>
   );

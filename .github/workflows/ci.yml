@@ -57,10 +57,21 @@ jobs:
           if grep -nE '^[[:space:]]*#' client/nginx.conf client/Dockerfile.development client/Dockerfile.production client/.dockerignore client/.npmrc server/Dockerfile.development server/Dockerfile.production server/.dockerignore server/.npmrc server/test.docker-compose.yml dev.docker-compose.yml prod.docker-compose.yml .github/workflows/ci.yml .gitignore .editorconfig .husky/pre-commit .env.example server/scripts/backup.sh server/scripts/restore.sh; then exit 1; fi
           if grep -rnE -e '--' -e '/\*' server/migrations; then exit 1; fi
 
+  conventions:
+    name: Convenciones
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - name: Medidas en rem, direcciones de RN3 y enlaces de los emails
+        run: |
+          if grep -rnE --include='*.css' '[0-9.](px|pt|pc|cm|mm|in|em|ex|ch|lh|cap|ic)\b' client/src; then exit 1; fi
+          if grep -rnE --exclude=legacyAddresses.ts '/(vehiculos|perfil|iniciar-sesion|crear-cuenta|confirma-tu-email|recuperar-contrasena|confirmar-email|contrasena-nueva|confirmar-nuevo-email|nuevo|editar|corregir)\b|"(contrasena|eliminar-cuenta)"|\b(pagina|anio)\b' client/src; then exit 1; fi
+          if grep -rn '#/' server/src | grep -vE '#/(verify-email/confirm|reset-password|verify-email-change)/'; then exit 1; fi
+
   build-docker:
     name: Docker Build
     runs-on: ubuntu-latest
-    needs: [client, server, no-comments]
+    needs: [client, server, no-comments, conventions]
     steps:
       - uses: actions/checkout@v4.2.2
       - name: Build client development image

@@ -17,7 +17,7 @@ describe("BackLink", () => {
   it("should be a link to Mis vehículos with the look of a text button (FR-018)", () => {
     renderComponent();
     const link = screen.getByRole("link", { name: "Mis vehículos" });
-    expect(link).toHaveAttribute("href", "/");
+    expect(link).toHaveAttribute("href", "/vehicles");
     expect(link).toHaveClass("action", "action--text");
   });
 

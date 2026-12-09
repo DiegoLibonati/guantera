@@ -60,7 +60,7 @@ const AccountMenu = ({ email, onLogout }: AccountMenuProps): JSX.Element => {
         >
           <li role="none">
             <Link
-              to="/perfil"
+              to="/profile"
               replace
               role="menuitem"
               tabIndex={-1}

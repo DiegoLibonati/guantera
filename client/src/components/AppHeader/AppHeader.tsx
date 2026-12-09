@@ -32,7 +32,7 @@ const AppHeader = (): JSX.Element => {
   return (
     <header className="app-header">
       <div className="app-header__bar">
-        <Link to="/" className="app-header__brand">
+        <Link to="/vehicles" className="app-header__brand">
           {texts.appName}
         </Link>
         {status === "signedIn" ? (

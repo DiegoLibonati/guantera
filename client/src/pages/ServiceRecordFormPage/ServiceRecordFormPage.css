@@ -3,7 +3,7 @@
   gap: var(--space-3);
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .window:has(.service-record-form-page__form) {
     max-width: 35rem;
   }

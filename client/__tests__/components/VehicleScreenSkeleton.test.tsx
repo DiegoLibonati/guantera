@@ -14,10 +14,10 @@ const renderComponent = (plate: string | null): RenderResult =>
   );
 
 describe("VehicleScreenSkeleton", () => {
-  it("should have Mis vehículos as a link to / with arrow-left hidden", () => {
+  it("should have Mis vehículos as a link to /vehicles with arrow-left hidden", () => {
     renderComponent("AB 123 CD");
     const back = screen.getByRole("link", { name: "Mis vehículos" });
-    expect(back).toHaveAttribute("href", "/");
+    expect(back).toHaveAttribute("href", "/vehicles");
     expect(back.querySelector("svg.lucide-arrow-left")).toHaveAttribute("aria-hidden", "true");
   });
 

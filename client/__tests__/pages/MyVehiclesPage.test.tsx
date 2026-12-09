@@ -33,7 +33,7 @@ const deletedElsewhere = "Este vehículo fue eliminado desde otro dispositivo.";
 
 const renderPage = async (
   vehicles: VehicleSummary[] = createMockMe().vehicles,
-  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/"]
+  initialEntries: NonNullable<MemoryRouterProps["initialEntries"]> = ["/vehicles"]
 ): Promise<RenderResult> => {
   mockedService.getMe.mockResolvedValueOnce(apiOk(createMockMe(vehicles)));
   serveVehicles([createMockVehicle()]);
@@ -142,9 +142,9 @@ describe("MyVehiclesPage", () => {
         expect(within(item).getAllByRole("link")).toHaveLength(1);
         expect(within(item).queryByRole("button")).not.toBeInTheDocument();
       }
-      expect(within(items[0]!).getByRole("link")).toHaveAttribute("href", "/vehiculos/42");
-      expect(within(items[1]!).getByRole("link")).toHaveAttribute("href", "/vehiculos/57");
-      expect(within(items[2]!).getByRole("link")).toHaveAttribute("href", "/vehiculos/61");
+      expect(within(items[0]!).getByRole("link")).toHaveAttribute("href", "/vehicles/42");
+      expect(within(items[1]!).getByRole("link")).toHaveAttribute("href", "/vehicles/57");
+      expect(within(items[2]!).getByRole("link")).toHaveAttribute("href", "/vehicles/61");
       expect(items[0]).toHaveTextContent("3 services");
       expect(items[1]).toHaveTextContent("Sin services");
       expect(items[2]).toHaveTextContent("1 service");
@@ -168,7 +168,7 @@ describe("MyVehiclesPage", () => {
     });
 
     it("should not focus the heading when it opens with a window on top", async () => {
-      await renderPage(createMockMe().vehicles, ["/vehiculos/nuevo"]);
+      await renderPage(createMockMe().vehicles, ["/vehicles/new"]);
       await screen.findByRole("dialog", { name: "Agregar vehículo" });
       expect(screen.getByRole("heading", { level: 1, name: "Mis vehículos" })).not.toHaveFocus();
       expect(screen.getByLabelText("Patente")).toHaveFocus();
@@ -312,7 +312,7 @@ describe("MyVehiclesPage", () => {
     const renderPaged = async (count: number): Promise<RenderResult> => {
       serveVehicleList(createMockVehicleSummaryList(count));
       serveVehicles([createMockVehicle()]);
-      const result = renderApp(["/"]);
+      const result = renderApp(["/vehicles"]);
       await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
       await waitForList();
       return result;
@@ -499,7 +499,7 @@ describe("MyVehiclesPage", () => {
     it("should show the 11 without paginator when page 2 arrives as page 1 of 1 (escenario 4, RN6)", async () => {
       const list = serveVehicleList(createMockVehicleSummaryList(13));
       serveVehicles([createMockVehicle()]);
-      renderApp(["/"]);
+      renderApp(["/vehicles"]);
       await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
       await waitForList();
       expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
@@ -562,7 +562,7 @@ describe("MyVehiclesPage", () => {
     it("should show vehicleDeletedElsewhere above the list after leaving the vehicle", async () => {
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
       serveVehicles([createMockVehicle()]);
-      renderApp(["/", "/vehiculos/42"]);
+      renderApp(["/vehicles", "/vehicles/42"]);
       await screen.findByRole("heading", { level: 1, name: "AB 123 CD" });
       mockedService.deleteVehicle.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockMe().vehicles.slice(1))));

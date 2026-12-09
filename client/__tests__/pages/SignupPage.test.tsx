@@ -30,10 +30,10 @@ const ShowState = (): JSX.Element => {
 const renderPage = async (): Promise<RenderResult> => {
   const result = renderWithProvider(
     <Routes>
-      <Route path="/crear-cuenta" element={<SignupPage />} />
-      <Route path="/confirma-tu-email" element={<ShowState />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/verify-email" element={<ShowState />} />
     </Routes>,
-    ["/crear-cuenta"]
+    ["/signup"]
   );
   await act(async () => {
     await Promise.resolve();
@@ -118,10 +118,7 @@ describe("SignupPage", () => {
       "Usamos tu email solo para tu cuenta y para mandarte los enlaces de Guantera. Podés eliminar tu cuenta cuando quieras."
     );
     expect(button.compareDocumentPosition(privacy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute(
-      "href",
-      "/iniciar-sesion"
-    );
+    expect(screen.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute("href", "/login");
   });
 
   it.each([

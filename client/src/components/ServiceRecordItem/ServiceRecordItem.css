@@ -61,7 +61,7 @@
   gap: var(--space-2);
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .service-record-item {
     padding: var(--space-4);
   }

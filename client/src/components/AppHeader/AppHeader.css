@@ -42,7 +42,7 @@
   border-bottom: 0.0625rem solid var(--color-line);
 }
 
-@media (min-width: 40em) {
+@media (min-width: 40rem) {
   .app-header__bar {
     flex-wrap: nowrap;
     padding: 0 var(--space-4);
@@ -53,7 +53,7 @@
   }
 }
 
-@media (min-width: 64em) {
+@media (min-width: 64rem) {
   .app-header__bar,
   .app-header__alert {
     max-width: calc(60rem + 2 * var(--space-4));

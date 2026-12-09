@@ -376,6 +376,27 @@ describe("Tooltip", () => {
       expect(getTooltip().style.left).toBe("1152px");
       expect(getTooltip()).toHaveClass("tooltip--above");
     });
+
+    it("should stay 8 px from the right edge with the root letter at 16 px (R4)", async () => {
+      anchorRect = { top: 300, right: 1280, bottom: 344, left: 1236 };
+      renderComponent();
+      const user = setupUser();
+
+      await user.tab();
+
+      expect(getTooltip().style.left).toBe("1152px");
+    });
+
+    it("should stay 10 px from the right edge with the root letter at 20 px (FR-003, R4)", async () => {
+      document.documentElement.style.fontSize = "20px";
+      anchorRect = { top: 300, right: 1280, bottom: 344, left: 1236 };
+      renderComponent();
+      const user = setupUser();
+
+      await user.tab();
+
+      expect(getTooltip().style.left).toBe("1150px");
+    });
   });
 
   it("should leave no listeners on document and window when it unmounts open", async () => {

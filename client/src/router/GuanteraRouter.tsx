@@ -20,35 +20,38 @@ import SignupPage from "@/pages/SignupPage/SignupPage";
 
 import { AccountRoute } from "@/router/AccountRoute";
 import { GuestRoute } from "@/router/GuestRoute";
+import { LegacyRoute } from "@/router/LegacyRoute";
 import { VehicleRoute } from "@/router/VehicleRoute";
 
 export const GuanteraRouter = (): JSX.Element => {
   return (
     <Routes>
-      <Route element={<GuestRoute />}>
-        <Route path="/iniciar-sesion" element={<LoginPage />} />
-        <Route path="/crear-cuenta" element={<SignupPage />} />
-        <Route path="/confirma-tu-email" element={<ConfirmEmailPage />} />
-        <Route path="/recuperar-contrasena" element={<RecoverPasswordPage />} />
-      </Route>
-      <Route path="/confirmar-email/:token" element={<EmailConfirmationLinkPage />} />
-      <Route path="/confirmar-nuevo-email/:token" element={<EmailChangeLinkPage />} />
-      <Route path="/contrasena-nueva/:token" element={<NewPasswordPage />} />
-      <Route element={<AccountRoute />}>
-        <Route path="/" element={<MyVehiclesPage />}>
-          <Route path="vehiculos/nuevo" element={<AddVehiclePage />} />
+      <Route element={<LegacyRoute />}>
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/verify-email" element={<ConfirmEmailPage />} />
+          <Route path="/forgot-password" element={<RecoverPasswordPage />} />
         </Route>
-        <Route path="/perfil" element={<ProfilePage />}>
-          <Route path="email" element={<ChangeEmailPage />} />
-          <Route path="contrasena" element={<ChangePasswordPage />} />
-          <Route path="eliminar-cuenta" element={<DeleteAccountPage />} />
+        <Route path="/verify-email/confirm/:token" element={<EmailConfirmationLinkPage />} />
+        <Route path="/verify-email-change/:token" element={<EmailChangeLinkPage />} />
+        <Route path="/reset-password/:token" element={<NewPasswordPage />} />
+        <Route element={<AccountRoute />}>
+          <Route path="/vehicles" element={<MyVehiclesPage />}>
+            <Route path="new" element={<AddVehiclePage />} />
+          </Route>
+          <Route path="/profile" element={<ProfilePage />}>
+            <Route path="email" element={<ChangeEmailPage />} />
+            <Route path="password" element={<ChangePasswordPage />} />
+            <Route path="delete-account" element={<DeleteAccountPage />} />
+          </Route>
+          <Route path="/vehicles/:vehicleId" element={<VehicleRoute />}>
+            <Route path="services/new" element={<ServiceRecordFormPage mode="new" />} />
+            <Route path="services/:id/edit" element={<ServiceRecordFormPage mode="edit" />} />
+            <Route path="edit" element={<EditPlatePage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/vehicles" replace />} />
         </Route>
-        <Route path="/vehiculos/:vehicleId" element={<VehicleRoute />}>
-          <Route path="services/nuevo" element={<ServiceRecordFormPage mode="new" />} />
-          <Route path="services/:id/editar" element={<ServiceRecordFormPage mode="edit" />} />
-          <Route path="patente/corregir" element={<EditPlatePage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );

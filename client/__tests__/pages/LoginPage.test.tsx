@@ -37,11 +37,11 @@ const ShowState = (): JSX.Element => {
 const renderPage = async (notice?: NoticeKey): Promise<RenderResult> => {
   const result = renderWithProvider(
     <Routes>
-      <Route path="/" element={<p>inicio</p>} />
-      <Route path="/iniciar-sesion" element={<LoginPage />} />
-      <Route path="/confirma-tu-email" element={<ShowState />} />
+      <Route path="/vehicles" element={<p>inicio</p>} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/verify-email" element={<ShowState />} />
     </Routes>,
-    [{ pathname: "/iniciar-sesion", state: notice ? { notice } : null }]
+    [{ pathname: "/login", state: notice ? { notice } : null }]
   );
   await act(async () => {
     await Promise.resolve();
@@ -114,11 +114,11 @@ describe("LoginPage", () => {
     await renderPage();
     expect(screen.getByRole("link", { name: "Crear una cuenta" })).toHaveAttribute(
       "href",
-      "/crear-cuenta"
+      "/signup"
     );
     expect(screen.getByRole("link", { name: "Me olvidé la contraseña" })).toHaveAttribute(
       "href",
-      "/recuperar-contrasena"
+      "/forgot-password"
     );
   });
 
@@ -182,7 +182,7 @@ describe("LoginPage", () => {
     expect(mockedAccounts.login).toHaveBeenCalledWith("ana@mail.com", "auto123");
   });
 
-  it("should load the account and go to / on 200", async () => {
+  it("should load the account and go to /vehicles on 200", async () => {
     mockedAccounts.login.mockResolvedValue(apiOk({ email: "ana@mail.com" }));
     await renderPage();
     mockedVehicles.getMe.mockResolvedValue(apiOk(createMockMe()));
