@@ -84,6 +84,17 @@ describe("VehicleService", () => {
     expect(mockRequest).toHaveBeenCalledWith("PATCH", "/vehicles/42", { plate: "AC 456 DE" });
   });
 
+  it("updateMileage should call PUT /vehicles/:id/mileage and return the result unchanged", async () => {
+    const result = apiOk({ km: 52300, date: "2026-12-08" });
+    mockRequest.mockResolvedValue(result);
+
+    expect(await VehicleService.updateMileage(42, 52300, "2026-12-08")).toBe(result);
+    expect(mockRequest).toHaveBeenCalledWith("PUT", "/vehicles/42/mileage", {
+      km: 52300,
+      date: "2026-12-08",
+    });
+  });
+
   it("deleteVehicle should call DELETE /vehicles/:id", async () => {
     await VehicleService.deleteVehicle(42);
     expect(mockRequest).toHaveBeenCalledWith("DELETE", "/vehicles/42");

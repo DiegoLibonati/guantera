@@ -9,7 +9,12 @@ import ServiceRecordDAO from "@/daos/service_record.dao";
 
 import { countQueries, resetDatabase, runSql } from "@tests/__mocks__/db.mock";
 import { send } from "@tests/__mocks__/inject.mock";
-import { seedAccountWithSession, seedServices, seedVehicle } from "@tests/__mocks__/session.mock";
+import {
+  seedAccountWithSession,
+  seedMileage,
+  seedServices,
+  seedVehicle,
+} from "@tests/__mocks__/session.mock";
 
 interface Row {
   date: string;
@@ -157,6 +162,7 @@ describe("POST /api/vehicles/:vehicleId/services/search", () => {
       plate: PLATE,
       recordCount: 0,
       lastRecord: null,
+      currentMileage: null,
       years: [],
       year: null,
       matchCount: 0,
@@ -164,6 +170,31 @@ describe("POST /api/vehicles/:vehicleId/services/search", () => {
       pageCount: 1,
       records: [],
     });
+  });
+
+  it("trae currentMileage en null sin kilometraje (RN4 de v9)", async () => {
+    const { cookie, vehicleId } = await seedThirtySeven();
+
+    const body = (await search(cookie, vehicleId, view(2, "aceite", 2021))).json();
+
+    expect(body.currentMileage).toBeNull();
+  });
+
+  it.each([
+    ["en la página 1", view(1)],
+    ["en la página 4", view(4)],
+    ["con búsqueda", view(1, "aceite")],
+    ["con año", view(1, "", 2019)],
+    ["con búsqueda, año y página", view(2, "rotación", 2021)],
+    ["sin resultados", view(1, "nada que ver")],
+  ])("trae el kilometraje guardado %s (RN4 de v9)", async (_label, body) => {
+    const { cookie, vehicleId } = await seedThirtySeven();
+    await seedMileage(vehicleId, 52300, "2026-12-08");
+
+    const response = await search(cookie, vehicleId, body);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().currentMileage).toEqual({ km: 52300, date: "2026-12-08" });
   });
 
   it("con 37 services las páginas 1 a 4 traen 10, 10, 10 y 7, del más reciente al más antiguo (RN2, RN3)", async () => {
@@ -582,10 +613,12 @@ describe("POST /api/vehicles/:vehicleId/services/search", () => {
 
   it("responde exactamente las claves de VehicleRecordsPage y de cada service", async () => {
     const { cookie, vehicleId } = await seedThirtySeven();
+    await seedMileage(vehicleId, 52300, "2026-12-08");
 
     const body = (await search(cookie, vehicleId, view(1))).json();
 
     expect(Object.keys(body).toSorted()).toEqual([
+      "currentMileage",
       "id",
       "lastRecord",
       "matchCount",
@@ -598,6 +631,7 @@ describe("POST /api/vehicles/:vehicleId/services/search", () => {
       "years",
     ]);
     expect(Object.keys(body.lastRecord).toSorted()).toEqual(["date", "km"]);
+    expect(Object.keys(body.currentMileage).toSorted()).toEqual(["date", "km"]);
     expect(Object.keys(body.records[0]).toSorted()).toEqual([
       "costCents",
       "date",
@@ -621,11 +655,13 @@ describe("POST /api/vehicles/:vehicleId/services/search", () => {
     )("hace 2 con %i services, %s", async (count, _label, body) => {
       const { cookie, vehicleId } = await seedOwner();
       await seedServices(vehicleId, count);
+      await seedMileage(vehicleId, 52300, "2026-12-08");
       const queries = countQueries();
 
       const response = await search(cookie, vehicleId, body);
 
       expect(response.statusCode).toBe(200);
+      expect(response.json().currentMileage).toEqual({ km: 52300, date: "2026-12-08" });
       expect(queries.count()).toBe(2);
     });
   });

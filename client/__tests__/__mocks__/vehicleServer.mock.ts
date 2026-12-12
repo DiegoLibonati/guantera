@@ -1,5 +1,5 @@
 import type { ApiResult } from "@/types/api";
-import type { Vehicle, VehicleSummary } from "@/types/app";
+import type { ServiceRecord, Vehicle, VehicleSummary } from "@/types/app";
 
 import VehicleService from "@/services/vehicleService";
 
@@ -7,6 +7,12 @@ import { apiHttpError, apiOk, createMockMe, pageFrom } from "@tests/__mocks__/ve
 
 const notFound = <T>(code: "vehicleNotFound" | "serviceNotFound"): Promise<ApiResult<T>> =>
   Promise.resolve(apiHttpError<T>(404, { code }));
+
+const raiseMileage = (vehicle: Vehicle, { km, date }: ServiceRecord): void => {
+  if (vehicle.currentMileage === null || vehicle.currentMileage.km < km) {
+    vehicle.currentMileage = { km, date };
+  }
+};
 
 export const serveVehicleList = (initial: readonly VehicleSummary[]): VehicleSummary[] => {
   const list = [...initial];
@@ -49,15 +55,18 @@ export const serveVehicles = (initial: readonly Vehicle[]): Map<number, Vehicle>
     const saved = { id: nextId, ...data };
     nextId += 1;
     vehicle.records = [...vehicle.records, saved];
+    raiseMileage(vehicle, saved);
     return Promise.resolve(apiOk(saved, 201));
   });
 
   mocked.updateRecord.mockImplementation((vehicleId, id, data) => {
     const vehicle = vehicles.get(vehicleId);
     if (!vehicle) return notFound("vehicleNotFound");
-    if (!vehicle.records.some((item) => item.id === id)) return notFound("serviceNotFound");
+    const previous = vehicle.records.find((item) => item.id === id);
+    if (!previous) return notFound("serviceNotFound");
     const saved = { id, ...data };
     vehicle.records = vehicle.records.map((item) => (item.id === id ? saved : item));
+    if (saved.km !== previous.km) raiseMileage(vehicle, saved);
     return Promise.resolve(apiOk(saved));
   });
 
@@ -75,6 +84,13 @@ export const serveVehicles = (initial: readonly Vehicle[]): Map<number, Vehicle>
     return Promise.resolve(apiOk({ id: vehicleId, plate }));
   });
 
+  mocked.updateMileage.mockImplementation((vehicleId, km, date) => {
+    const vehicle = vehicles.get(vehicleId);
+    if (!vehicle) return notFound("vehicleNotFound");
+    vehicle.currentMileage = { km, date };
+    return Promise.resolve(apiOk({ km, date }));
+  });
+
   mocked.deleteVehicle.mockImplementation((vehicleId) => {
     if (!vehicles.delete(vehicleId)) return notFound("vehicleNotFound");
     return Promise.resolve(apiOk(null, 204));
@@ -86,14 +102,16 @@ export const serveVehicles = (initial: readonly Vehicle[]): Map<number, Vehicle>
 export const serveAccount = (initial: readonly VehicleSummary[]): VehicleSummary[] => {
   const mocked = jest.mocked(VehicleService);
   const list = serveVehicleList(initial);
-  const vehicles = serveVehicles(initial.map(({ id, plate }) => ({ id, plate, records: [] })));
+  const vehicles = serveVehicles(
+    initial.map(({ id, plate, currentMileage }) => ({ id, plate, currentMileage, records: [] }))
+  );
   let nextVehicleId = Math.max(0, ...initial.map((summary) => summary.id)) + 1;
 
   mocked.addVehicle.mockImplementation((_requestId, plate) => {
     const id = nextVehicleId;
     nextVehicleId += 1;
-    list.push({ id, plate, recordCount: 0, lastRecord: null });
-    vehicles.set(id, { id, plate, records: [] });
+    list.push({ id, plate, recordCount: 0, lastRecord: null, currentMileage: null });
+    vehicles.set(id, { id, plate, currentMileage: null, records: [] });
     return Promise.resolve(apiOk({ id, plate }, 201));
   });
 

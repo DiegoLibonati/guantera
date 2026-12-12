@@ -16,9 +16,11 @@ import {
   LOGBOOK_ACCENT_RGB,
   LOGBOOK_CONTENT_TOP,
   LOGBOOK_CONTENT_WIDTH,
+  LOGBOOK_COVER_LINE_GAP,
   LOGBOOK_COVER_PLATE_SIZE,
   LOGBOOK_COVER_SUBTITLE_SIZE,
   LOGBOOK_COVER_TEXT_SIZE,
+  LOGBOOK_COVER_TEXT_Y,
   LOGBOOK_COVER_TITLE_SIZE,
   LOGBOOK_FOOTER_SIZE,
   LOGBOOK_FOOTER_Y,
@@ -132,8 +134,17 @@ const drawCover = (page: PDFPage, cover: CoverPage, fonts: Fonts): void => {
   drawCentered(page, cover.title, fonts.plate, LOGBOOK_COVER_TITLE_SIZE, 400, ACCENT);
   drawCentered(page, cover.subtitle, fonts.semiBold, LOGBOOK_COVER_SUBTITLE_SIZE, 368, ACCENT);
   drawPlate(page, cover.plate, fonts.plate, 320);
-  drawCentered(page, cover.downloadedOn, fonts.regular, LOGBOOK_COVER_TEXT_SIZE, 280);
-  drawCentered(page, cover.recordCount, fonts.regular, LOGBOOK_COVER_TEXT_SIZE, 260);
+  [cover.mileage, cover.downloadedOn, cover.recordCount]
+    .filter((line) => line !== null)
+    .forEach((line, index) => {
+      drawCentered(
+        page,
+        line,
+        fonts.regular,
+        LOGBOOK_COVER_TEXT_SIZE,
+        LOGBOOK_COVER_TEXT_Y - index * LOGBOOK_COVER_LINE_GAP
+      );
+    });
   drawFooter(page, cover.footer, fonts);
 };
 

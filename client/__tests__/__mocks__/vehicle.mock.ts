@@ -41,16 +41,20 @@ const createMockRecords = (): ServiceRecord[] => [
   },
 ];
 
-export const createMockVehicle = (): Vehicle => ({
+export const createMockVehicle = (overrides: Partial<Vehicle> = {}): Vehicle => ({
   id: 42,
   plate: "AB 123 CD",
+  currentMileage: null,
   records: createMockRecords(),
+  ...overrides,
 });
 
-export const createMockEmptyVehicle = (): Vehicle => ({
+export const createMockEmptyVehicle = (overrides: Partial<Vehicle> = {}): Vehicle => ({
   id: 42,
   plate: "AB 123 CD",
+  currentMileage: null,
   records: [],
+  ...overrides,
 });
 
 const MOCK_LAST_RECORD: LastRecord = { date: "2026-03-15", km: 45000 };
@@ -64,6 +68,7 @@ export const createMockVehicleSummary = (
     plate: "AB 123 CD",
     recordCount,
     lastRecord: recordCount === 0 ? null : MOCK_LAST_RECORD,
+    currentMileage: null,
     ...overrides,
   };
 };
@@ -133,6 +138,7 @@ export const createMockRecordsPage = (
     plate: "AB 123 CD",
     recordCount: records.length,
     lastRecord: latest ? { date: latest.date, km: latest.km } : null,
+    currentMileage: null,
     years: [...new Set(records.map((record) => Number(record.date.slice(0, 4))))].sort(
       (a, b) => b - a
     ),
@@ -166,6 +172,7 @@ export const pageFrom = (vehicle: Vehicle, view: RecordsView): VehicleRecordsPag
     plate: vehicle.plate,
     recordCount: sorted.length,
     lastRecord: latest ? { date: latest.date, km: latest.km } : null,
+    currentMileage: vehicle.currentMileage,
     years,
     year,
     matchCount: matches.length,

@@ -160,6 +160,12 @@ export const texts = {
   close: "Cerrar",
   previousPageLabel: "Página anterior",
   nextPageLabel: "Página siguiente",
+  currentMileageLabel: "Kilometraje actual",
+  mileageNotSet: "Sin cargar",
+  updateMileage: "Actualizar kilometraje",
+  mileageHint: "Lo que marca hoy el tablero.",
+  mileageUpdated: "Kilometraje actualizado.",
+  mileageSpokenPrefix: "Kilometraje actual:",
 
   recordHeading: (n: number): string => `Service N.º ${n}`,
   recordCount: (n: number): string =>
@@ -184,4 +190,6 @@ export const texts = {
   deleteRecordLabel: (date: string, km: string): string => `Eliminar service del ${date} a ${km}`,
   deleteVehicleRecords: (n: string): string =>
     `También se borran sus ${n} services. No se puede deshacer. Si querés una copia, descargá la libreta antes.`,
+  mileageUpdatedOn: (date: string): string => `Actualizado el ${date}`,
+  coverMileage: (km: string, date: string): string => `Kilometraje actual: ${km}, al ${date}`,
 } as const;

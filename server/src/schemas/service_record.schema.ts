@@ -1,6 +1,6 @@
 import { Type } from "typebox";
 
-import { LastRecordSchema } from "@/schemas/me.schema";
+import { CurrentMileageSchema, LastRecordSchema } from "@/schemas/me.schema";
 
 import {
   MAX_PAGE,
@@ -21,9 +21,11 @@ export const ServiceRecordSchema = Type.Object({
   costCents: Type.Union([Type.Integer(), Type.Null()]),
 });
 
+export const KmInteger = Type.Integer({ minimum: 0, maximum: 2000000 });
+
 const recordFields = {
   date: Type.String({ maxLength: 10 }),
-  km: Type.Integer({ minimum: 0, maximum: 2000000 }),
+  km: KmInteger,
   workDone: Type.String({ minLength: 1, maxLength: 500 }),
   costCents: Type.Union([Type.Integer({ minimum: 0, maximum: 99999999999 }), Type.Null()]),
 };
@@ -57,6 +59,7 @@ export const VehicleRecordsPageSchema = Type.Object({
   plate: Type.String(),
   recordCount: Type.Integer(),
   lastRecord: LastRecordSchema,
+  currentMileage: CurrentMileageSchema,
   years: Type.Array(Type.Integer()),
   year: Type.Union([Type.Integer(), Type.Null()]),
   matchCount: Type.Integer(),

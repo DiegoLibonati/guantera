@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { IconSize, ServiceRecord, VehicleSummary } from "@/types/app";
+import type { CurrentMileage, IconSize, ServiceRecord, VehicleSummary } from "@/types/app";
 
 interface DefaultProps {
   className?: string;
@@ -176,6 +176,11 @@ export interface SkeletonListProps {
 
 export interface VehicleCardProps {
   vehicle: VehicleSummary;
+}
+
+export interface MileageCardProps {
+  mileage: CurrentMileage | null;
+  onUpdate: () => void;
 }
 
 export interface ServiceRecordFiltersProps {

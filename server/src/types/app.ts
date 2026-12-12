@@ -10,9 +10,15 @@ export interface ServiceRecord {
 
 export type ServiceRecordData = Omit<ServiceRecord, "id">;
 
+export interface CurrentMileage {
+  km: number;
+  date: string;
+}
+
 export interface Vehicle {
   id: number;
   plate: string;
+  currentMileage: CurrentMileage | null;
   records: ServiceRecord[];
 }
 
@@ -26,6 +32,7 @@ export interface VehicleSummary {
   plate: string;
   recordCount: number;
   lastRecord: LastRecord | null;
+  currentMileage: CurrentMileage | null;
 }
 
 export interface Me {
@@ -41,6 +48,7 @@ export interface VehicleRecordsPage {
   plate: string;
   recordCount: number;
   lastRecord: LastRecord | null;
+  currentMileage: CurrentMileage | null;
   years: number[];
   year: number | null;
   matchCount: number;

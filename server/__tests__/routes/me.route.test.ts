@@ -7,6 +7,7 @@ import { countQueries, resetDatabase, runSql } from "@tests/__mocks__/db.mock";
 import { send } from "@tests/__mocks__/inject.mock";
 import {
   seedAccountWithSession,
+  seedMileage,
   seedServices,
   seedServicesInAccount,
   seedVehicle,
@@ -96,13 +97,21 @@ describe("GET /api/me", () => {
           plate: "AB 123 CD",
           recordCount: 5,
           lastRecord: { date: "2020-01-06", km: 5000 },
+          currentMileage: null,
         },
-        { id: second, plate: "A 123 BCD", recordCount: 0, lastRecord: null },
+        {
+          id: second,
+          plate: "A 123 BCD",
+          recordCount: 0,
+          lastRecord: null,
+          currentMileage: null,
+        },
         {
           id: third,
           plate: "123 ABC",
           recordCount: 1,
           lastRecord: { date: "2020-01-02", km: 1000 },
+          currentMileage: null,
         },
       ],
     });
@@ -110,7 +119,9 @@ describe("GET /api/me", () => {
 
   it("no trae services ni campos de más (FR-016 de v2)", async () => {
     const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
-    await seedServices(await seedVehicle(accountId, "AB 123 CD"), 2);
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    await seedServices(vehicleId, 2);
+    await seedMileage(vehicleId, 52300, "2026-12-08");
 
     const body = (await getMe(cookie)).json();
 
@@ -122,12 +133,54 @@ describe("GET /api/me", () => {
       "vehicles",
     ]);
     expect(Object.keys(body.vehicles[0]).toSorted()).toEqual([
+      "currentMileage",
       "id",
       "lastRecord",
       "plate",
       "recordCount",
     ]);
     expect(Object.keys(body.vehicles[0].lastRecord).toSorted()).toEqual(["date", "km"]);
+    expect(Object.keys(body.vehicles[0].currentMileage).toSorted()).toEqual(["date", "km"]);
+  });
+
+  it("trae currentMileage en null sin kilometraje y con el valor guardado (RN5 de v9)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const withMileage = await seedVehicle(accountId, "AB 123 CD");
+    const withoutMileage = await seedVehicle(accountId, "A 123 BCD");
+    await seedMileage(withMileage, 52300, "2026-12-08");
+
+    const { vehicles } = (await getMe(cookie)).json();
+
+    expect(vehicles).toEqual([
+      {
+        id: withMileage,
+        plate: "AB 123 CD",
+        recordCount: 0,
+        lastRecord: null,
+        currentMileage: { km: 52300, date: "2026-12-08" },
+      },
+      {
+        id: withoutMileage,
+        plate: "A 123 BCD",
+        recordCount: 0,
+        lastRecord: null,
+        currentMileage: null,
+      },
+    ]);
+  });
+
+  it("lastRecord no depende de currentMileage (RN1 de v9)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    await insertServices(vehicleId, [["2026-11-20", 55000]]);
+    await seedMileage(vehicleId, 40000, "2026-12-01");
+
+    const { vehicles } = (await getMe(cookie)).json();
+
+    expect(vehicles[0]).toMatchObject({
+      lastRecord: { date: "2026-11-20", km: 55000 },
+      currentMileage: { km: 40000, date: "2026-12-01" },
+    });
   });
 
   it("un vehículo sin services trae lastRecord en null y recordCount 0 (RN12)", async () => {
@@ -137,7 +190,7 @@ describe("GET /api/me", () => {
     const { vehicles } = (await getMe(cookie)).json();
 
     expect(vehicles).toEqual([
-      { id: vehicleId, plate: "AB 123 CD", recordCount: 0, lastRecord: null },
+      { id: vehicleId, plate: "AB 123 CD", recordCount: 0, lastRecord: null, currentMileage: null },
     ]);
   });
 
@@ -208,10 +261,14 @@ describe("GET /api/me", () => {
     expect(queries.count()).toBe(2);
   });
 
-  it("hace 2 sentencias con 20 vehículos de 100 services (RN4)", async () => {
+  it("hace 2 sentencias con 20 vehículos de 100 services, con kilometraje (RN4, CA18 de v9)", async () => {
     const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
     await seedVehicles(accountId, 20);
     await seedServicesInAccount(accountId, 100);
+    await runSql(
+      "UPDATE vehicles SET current_km = 100000, current_km_date = '2020-04-10' WHERE account_id = $1",
+      [accountId]
+    );
     const queries = countQueries();
 
     const { vehicles } = (await getMe(cookie)).json();
@@ -223,6 +280,9 @@ describe("GET /api/me", () => {
     );
     expect(vehicles.map((item: { lastRecord: unknown }) => item.lastRecord)).toEqual(
       Array.from({ length: 12 }, () => ({ date: "2020-04-10", km: 100000 }))
+    );
+    expect(vehicles.map((item: { currentMileage: unknown }) => item.currentMileage)).toEqual(
+      Array.from({ length: 12 }, () => ({ km: 100000, date: "2020-04-10" }))
     );
   });
 
@@ -243,6 +303,8 @@ describe("GET /api/me", () => {
     const juanVehicle = await seedVehicle(juan.accountId, "AB 123 CD");
     await seedServices(anaVehicle, 3);
     await seedServices(juanVehicle, 1);
+    await seedMileage(anaVehicle, 52300, "2026-12-08");
+    await seedMileage(juanVehicle, 81000, "2026-11-30");
 
     const anaBody = (await getMe(ana.cookie)).json();
     const juanBody = (await getMe(juan.cookie)).json();
@@ -258,6 +320,7 @@ describe("GET /api/me", () => {
           plate: "AB 123 CD",
           recordCount: 3,
           lastRecord: { date: "2020-01-04", km: 3000 },
+          currentMileage: { km: 52300, date: "2026-12-08" },
         },
       ],
     });
@@ -272,6 +335,7 @@ describe("GET /api/me", () => {
           plate: "AB 123 CD",
           recordCount: 1,
           lastRecord: { date: "2020-01-02", km: 1000 },
+          currentMileage: { km: 81000, date: "2026-11-30" },
         },
       ],
     });
@@ -375,10 +439,12 @@ describe("GET /api/me?page=N (v5)", () => {
 
   it("la página 2 trae solo las claves de la cuenta y de cada vehículo", async () => {
     const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
-    await seedVehicles(accountId, 13);
+    const ids = await seedVehicles(accountId, 13);
+    await seedMileage(ids[12]!, 52300, "2026-12-08");
 
     const body = (await getMe(cookie, "?page=2")).json();
 
+    expect(body.vehicles[0].currentMileage).toEqual({ km: 52300, date: "2026-12-08" });
     expect(Object.keys(body).toSorted()).toEqual([
       "email",
       "page",
@@ -387,6 +453,7 @@ describe("GET /api/me?page=N (v5)", () => {
       "vehicles",
     ]);
     expect(Object.keys(body.vehicles[0]).toSorted()).toEqual([
+      "currentMileage",
       "id",
       "lastRecord",
       "plate",

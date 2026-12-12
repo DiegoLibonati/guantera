@@ -34,6 +34,7 @@
   --font-size-brand: 1.25rem;
   --font-size-card-plate: var(--font-size-lg);
   --font-size-card-data: var(--font-size-md);
+  --font-size-mileage: var(--font-size-lg);
   --measure: 32rem;
 
   --screen-top: var(--space-4);

@@ -680,6 +680,7 @@ describe("ServiceRecordFormPage", () => {
     const vehicle37 = (): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: createMockRecords37(),
     });
 

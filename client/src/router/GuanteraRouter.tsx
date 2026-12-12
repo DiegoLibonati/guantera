@@ -17,6 +17,7 @@ import ProfilePage from "@/pages/ProfilePage/ProfilePage";
 import RecoverPasswordPage from "@/pages/RecoverPasswordPage/RecoverPasswordPage";
 import ServiceRecordFormPage from "@/pages/ServiceRecordFormPage/ServiceRecordFormPage";
 import SignupPage from "@/pages/SignupPage/SignupPage";
+import UpdateMileagePage from "@/pages/UpdateMileagePage/UpdateMileagePage";
 
 import { AccountRoute } from "@/router/AccountRoute";
 import { GuestRoute } from "@/router/GuestRoute";
@@ -49,6 +50,7 @@ export const GuanteraRouter = (): JSX.Element => {
             <Route path="services/new" element={<ServiceRecordFormPage mode="new" />} />
             <Route path="services/:id/edit" element={<ServiceRecordFormPage mode="edit" />} />
             <Route path="edit" element={<EditPlatePage />} />
+            <Route path="mileage" element={<UpdateMileagePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/vehicles" replace />} />
         </Route>

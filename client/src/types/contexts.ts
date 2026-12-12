@@ -62,6 +62,7 @@ export interface GuanteraContext {
   getRecord: (id: number) => Promise<RecordResult>;
   addVehicle: (requestId: string, plate: string) => Promise<AddVehicleResult>;
   updatePlate: (plate: string) => Promise<ActionResult>;
+  updateMileage: (km: number, date: string) => Promise<ActionResult>;
   deleteVehicle: () => Promise<ActionResult>;
   addRecord: (requestId: string, record: ServiceRecordData) => Promise<ActionResult>;
   updateRecord: (id: number, record: ServiceRecordData) => Promise<ActionResult>;

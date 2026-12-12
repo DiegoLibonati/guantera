@@ -22,6 +22,7 @@ export const options = {
     "http_req_duration{action:delete}": ["p(95)<1000"],
     "http_req_duration{action:addVehicle}": ["p(95)<1000"],
     "http_req_duration{action:deleteVehicle}": ["p(95)<1000"],
+    "http_req_duration{action:mileage}": ["p(95)<1000"],
     "http_req_duration{action:logbook}": ["p(95)<3000"],
     "http_req_duration{action:profile}": ["p(95)<1000"],
     "http_req_duration{action:emailChange}": ["p(95)<1000"],
@@ -291,6 +292,18 @@ export default function ownerCycle() {
 
   const opened = searchRecords(vehicleId, FIRST_PAGE, "vehicle");
   check(opened, { "la página del vehículo es del dueño": isOwnRecordsPage(vehicle, 1) });
+  sleep(PAUSE_SECONDS);
+
+  const mileageKm = 100000 + (__ITER % 1000) * 100;
+  const mileage = http.put(
+    `${BASE_URL}/api/vehicles/${vehicleId}/mileage`,
+    JSON.stringify({ km: mileageKm, date: new Date().toISOString().slice(0, 10) }),
+    withJson("mileage")
+  );
+  check(mileage, {
+    "actualizar el kilometraje responde 200 con el número mandado": (response) =>
+      response.status === 200 && response.json().km === mileageKm,
+  });
   sleep(PAUSE_SECONDS);
 
   if (!hasOneVehicle()) browseBigVehicle(listed[FULL_ACCOUNT_VEHICLES - 1]);

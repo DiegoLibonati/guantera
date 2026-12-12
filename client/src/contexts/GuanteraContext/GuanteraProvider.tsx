@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import type { ApiResult } from "@/types/api";
 import type {
+  CurrentMileage,
   ListView,
   Me,
   NoticeKey,
@@ -69,11 +70,16 @@ const INITIAL_STATE: SessionState = {
   signOutNotice: null,
 };
 
-const emptyRecordsPage = (id: number, plate: string): VehicleRecordsPage => ({
+const emptyRecordsPage = (
+  id: number,
+  plate: string,
+  currentMileage: CurrentMileage | null
+): VehicleRecordsPage => ({
   id,
   plate,
   recordCount: 0,
   lastRecord: null,
+  currentMileage,
   years: [],
   year: null,
   matchCount: 0,
@@ -346,7 +352,7 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
     lastViewRef.current = FIRST_VIEW;
     update((current) => ({
       ...current,
-      vehicle: emptyRecordsPage(id, saved),
+      vehicle: emptyRecordsPage(id, saved, null),
       recordsQuery: "",
       recordsStatus: "ready",
     }));
@@ -359,6 +365,16 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
     const result = await VehicleService.updatePlate(vehicle.id, plate);
     if (!result.ok) return { ok: false, reason: fail(result) };
     update(changeVehicle(vehicle.id, (current) => ({ ...current, plate: result.data.plate })));
+    return OK;
+  };
+
+  const updateMileage = async (km: number, date: string): Promise<ActionResult> => {
+    const { vehicle } = stateRef.current;
+    if (!vehicle) return VEHICLE_NOT_FOUND;
+    const result = await VehicleService.updateMileage(vehicle.id, km, date);
+    if (!result.ok) return { ok: false, reason: fail(result) };
+    const saved = result.data;
+    update(changeVehicle(vehicle.id, (current) => ({ ...current, currentMileage: saved })));
     return OK;
   };
 
@@ -405,7 +421,11 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
     if (!result.ok) return { ok: false, reason: toReadFailure(fail(result)) };
     const latest = result.data;
     if (latest.records.length === 0) {
-      update(changeVehicle(vehicle.id, () => emptyRecordsPage(latest.id, latest.plate)));
+      update(
+        changeVehicle(vehicle.id, () =>
+          emptyRecordsPage(latest.id, latest.plate, latest.currentMileage)
+        )
+      );
     }
     return { ok: true, vehicle: latest };
   };
@@ -436,6 +456,7 @@ export const GuanteraProvider = ({ children }: GuanteraProviderProps): JSX.Eleme
         getRecord,
         addVehicle,
         updatePlate,
+        updateMileage,
         deleteVehicle,
         addRecord,
         updateRecord,

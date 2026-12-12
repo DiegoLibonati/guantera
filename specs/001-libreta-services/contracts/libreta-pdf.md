@@ -4,9 +4,11 @@
 
 **Modificado por 004** (RN16, FR-017 y SC-009 de [004](../../004-diseno-busqueda/spec.md); [research R3 de 004](../../004-diseno-busqueda/research.md#r3-libreta-con-inter-y-barlow-semi-condensed-incluidas-rn16-fr-017-sc-009)): Inter y Barlow Semi Condensed incluidas en el PDF, títulos en azul patente, la patente de la portada como chapa con su franja azul, y sin services no hay botón. El contenido, el tamaño, el nombre del archivo y los metadatos no cambian. Los valores de abajo ya son los de 004.
 
+**Modificado por 009** (RN6 y FR-006 de [009](../../009-kilometraje-actual/spec.md); [research R12 de 009](../../009-kilometraje-actual/research.md#r12-portada-de-la-libreta-rn6-fr-006-ca14-ca15)): si el vehículo tiene kilometraje actual, la portada suma "Kilometraje actual: 52.300 km, al 08/12/2026" debajo de la patente, y "Descargada el" y la cantidad de services bajan un renglón. Sin kilometraje, la portada es igual a la de v8. Las hojas de los services, la cantidad de hojas, el tamaño, el nombre del archivo y los metadatos no cambian. Los valores de abajo ya son los de 009.
+
 ## Cómo se arma
 
-1. Al tocar Descargar libreta, el botón pasa a "Preparando libreta…" y se pide el vehículo con `GET /api/vehicles/:vehicleId` (desde v3). Sin services, el botón no aparece (RN9 de 004). Si la respuesta viene sin services porque se borraron desde otro dispositivo, la pantalla pasa al estado "Sin services" y no se arma nada.
+1. Al tocar Descargar libreta, el botón pasa a "Preparando libreta…" y se pide el vehículo con `GET /api/vehicles/:vehicleId` (desde v3), que trae los services y, desde 009, el kilometraje actual guardado en la cuenta (RN6 de 009). Sin services, el botón no aparece (RN9 de 004). Si la respuesta viene sin services porque se borraron desde otro dispositivo, la pantalla pasa al estado "Sin services" y no se arma nada.
 2. `buildLogbookContent(data, today)` arma el contenido en texto: es puro y se prueba con textos exactos.
 3. `LogbookPdfService.renderLogbookPdf(content)` lo dibuja con pdf-lib y devuelve `Uint8Array`.
 4. `DownloadService.downloadFile(bytes, content.fileName, "application/pdf")` lo descarga (research R14).
@@ -45,11 +47,14 @@ Todo va centrado en horizontal, en este orden:
 | `Guantera`                   | Barlow Semi Condensed Bold 28, azul patente       | Guantera                                      |
 | `Libreta de services`        | Inter SemiBold 16, azul patente                   | Libreta de services                           |
 | Patente en el formato de RN1 | Barlow Semi Condensed Bold 24, dentro de la chapa | AB 123 CD                                     |
+| `coverMileage(km, fecha)`, solo si hay kilometraje actual (desde 009) | Inter Regular 12 | Kilometraje actual: 52.300 km, al 08/12/2026 |
 | `downloadedOn(hoy)`          | Inter Regular 12                                  | Descargada el 28/11/2026                      |
 | `recordCount(n)`             | Inter Regular 12                                  | 3 services registrados / 1 service registrado |
 | Pie                          | Inter Regular 9                                   | Página 1 de 4                                 |
 
 "Hoy" es la fecha local del dispositivo al tocar Descargar libreta.
+
+**Renglones de texto debajo de la chapa** (desde 009): la patente tiene la línea base en y = 320. Las líneas de Inter Regular 12 arrancan en y = 280 y bajan de a 20 pt, en el orden de la tabla. Con kilometraje: 280, 260 y 240. Sin kilometraje: "Descargada el" en 280 y la cantidad en 260, como hasta v8. El texto más largo, "Kilometraje actual: 2.000.000 km, al 31/12/2026", entra en el ancho útil, y lo comprueba un test con `widthOfTextAtSize`. El kilometraje y su fecha son los que trajo `GET /api/vehicles/:vehicleId`, con los formatos `45.000 km` y `DD/MM/AAAA`.
 
 **Chapa** (RN16 de 004): rectángulo sin relleno alrededor de la patente, con borde de tinta de 1,5 pt (2 px a 96 ppp) y esquinas de 3 pt, a 6 pt del texto arriba y abajo y a 10 pt a los costados. La altura del texto es la de las mayúsculas de Barlow Semi Condensed (700 de 1.000 unidades). Arriba, por dentro, lleva una franja azul patente de 3 pt, como la patente Mercosur: la chapa crece esos 3 pt hacia arriba y la patente no se mueve. Va centrado como la patente, y no cambia la posición de las otras líneas.
 

@@ -33,6 +33,14 @@
   margin-bottom: var(--space-1);
 }
 
+.vehicle-card__mileage {
+  font-size: var(--font-size-card-data);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  overflow-wrap: normal;
+}
+
 .vehicle-card__count,
 .vehicle-card__last {
   font-size: var(--font-size-sm);

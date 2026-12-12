@@ -10,11 +10,17 @@ export const LastRecordSchema = Type.Union([
   Type.Null(),
 ]);
 
+export const CurrentMileageSchema = Type.Union([
+  Type.Object({ km: Type.Integer(), date: Type.String() }),
+  Type.Null(),
+]);
+
 export const VehicleSummarySchema = Type.Object({
   id: Type.Integer(),
   plate: Type.String(),
   recordCount: Type.Integer(),
   lastRecord: LastRecordSchema,
+  currentMileage: CurrentMileageSchema,
 });
 
 export const MeSchema = Type.Object({

@@ -1,4 +1,4 @@
-import type { Me, Vehicle } from "@/types/app";
+import type { CurrentMileage, Me, Vehicle } from "@/types/app";
 import type { Queryable } from "@/types/db";
 
 import Db from "@/configs/db.config";
@@ -32,10 +32,12 @@ const VehicleDAO = {
               FROM services s WHERE s.vehicle_id = v.id
               ORDER BY s.date DESC, s.km DESC, s.id DESC
               LIMIT 1
-            )
+            ),
+            'currentMileage', CASE WHEN v.current_km IS NULL THEN NULL
+              ELSE json_build_object('km', v.current_km, 'date', v.current_km_date) END
           ) ORDER BY v.id)
           FROM (
-            SELECT id, plate FROM vehicles
+            SELECT id, plate, current_km, current_km_date FROM vehicles
             WHERE account_id = a.id
             ORDER BY id
             LIMIT $3::int OFFSET (SELECT (page - 1) * $3::int FROM p)
@@ -54,6 +56,8 @@ const VehicleDAO = {
   ): Promise<Vehicle | null> => {
     const result = await executor.query<Vehicle>(
       `SELECT v.id, v.plate,
+        CASE WHEN v.current_km IS NULL THEN NULL
+          ELSE json_build_object('km', v.current_km, 'date', v.current_km_date) END AS "currentMileage",
         COALESCE((
           SELECT json_agg(json_build_object('id', s.id, 'date', s.date, 'km', s.km, 'workDone', s.work_done, 'costCents', s.cost_cents) ORDER BY s.id)
           FROM services s WHERE s.vehicle_id = v.id
@@ -107,6 +111,22 @@ const VehicleDAO = {
     const result = await executor.query<VehicleRow>(
       "UPDATE vehicles SET plate = $3 WHERE id = $1 AND account_id = $2 RETURNING id, plate",
       [vehicleId, accountId, plate]
+    );
+    return result.rows[0] ?? null;
+  },
+
+  updateMileage: async (
+    vehicleId: number,
+    accountId: string,
+    km: number,
+    date: string,
+    executor: Queryable = Db
+  ): Promise<CurrentMileage | null> => {
+    const result = await executor.query<CurrentMileage>(
+      `UPDATE vehicles SET current_km = $3, current_km_date = $4
+      WHERE id = $1 AND account_id = $2
+      RETURNING current_km AS km, current_km_date AS date`,
+      [vehicleId, accountId, km, date]
     );
     return result.rows[0] ?? null;
   },

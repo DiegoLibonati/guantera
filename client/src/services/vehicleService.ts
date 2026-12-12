@@ -1,5 +1,6 @@
 import type { ApiResult } from "@/types/api";
 import type {
+  CurrentMileage,
   Me,
   RecordsView,
   ServiceRecord,
@@ -33,6 +34,13 @@ const VehicleService = {
 
   updatePlate: (vehicleId: number, plate: string): Promise<ApiResult<SavedVehicle>> =>
     ApiService.request<SavedVehicle>("PATCH", `/vehicles/${vehicleId}`, { plate }),
+
+  updateMileage: (
+    vehicleId: number,
+    km: number,
+    date: string
+  ): Promise<ApiResult<CurrentMileage>> =>
+    ApiService.request<CurrentMileage>("PUT", `/vehicles/${vehicleId}/mileage`, { km, date }),
 
   deleteVehicle: (vehicleId: number): Promise<ApiResult<null>> =>
     ApiService.request<null>("DELETE", `/vehicles/${vehicleId}`),

@@ -1,0 +1,39 @@
+.mileage-card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background-color: var(--color-surface);
+  border: 0.0625rem solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+.mileage-card__data {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.mileage-card__label,
+.mileage-card__date,
+.mileage-card__empty {
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-muted);
+}
+
+.mileage-card__value {
+  font-size: var(--font-size-mileage);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.mileage-card__value,
+.mileage-card__date {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+}
+
+@media (min-width: 40rem) {
+  .mileage-card {
+    padding: var(--space-4);
+  }
+}
