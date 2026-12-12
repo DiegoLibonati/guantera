@@ -22,7 +22,7 @@ import {
   createMockVehicleSummaryList,
   deferred,
 } from "@tests/__mocks__/vehicle.mock";
-import { serveVehicleList, serveVehicles } from "@tests/__mocks__/vehicleServer.mock";
+import { serveAccount, serveVehicleList, serveVehicles } from "@tests/__mocks__/vehicleServer.mock";
 
 jest.mock("@/services/vehicleService");
 
@@ -517,6 +517,41 @@ describe("MyVehiclesPage", () => {
       const { container } = await renderPaged(20);
       if (second) await goNext();
       expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe("current mileage (US3 of v9)", () => {
+    it("should show the current mileage of each card that has it, and nothing in the others", async () => {
+      await renderPage([
+        createMockVehicleSummary({ id: 42, currentMileage: { km: 52300, date: "2026-12-08" } }),
+        createMockVehicleSummary({ id: 57, plate: "A 123 BCD", currentMileage: null }),
+      ]);
+      const items = within(screen.getByRole("list")).getAllByRole("listitem");
+      expect(items[0]).toHaveTextContent("Kilometraje actual: 52.300 km");
+      expect(items[0]?.querySelector(".vehicle-card__mileage")).not.toBeNull();
+      expect(items[1]).not.toHaveTextContent("Kilometraje actual");
+      expect(items[1]?.querySelector(".vehicle-card__mileage")).toBeNull();
+    });
+
+    it("should show the value changed on another device when entering again (CA16)", async () => {
+      const list = serveAccount([
+        createMockVehicleSummary({ currentMileage: { km: 52300, date: "2026-12-08" } }),
+      ]);
+      renderApp(["/vehicles"]);
+      await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
+      expect(await screen.findByText("52.300 km", { exact: false })).toBeInTheDocument();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("link", { name: /^AB 123 CD/ }));
+      await screen.findByRole("heading", { level: 1, name: "AB 123 CD" });
+      list[0] = { ...list[0]!, currentMileage: { km: 60000, date: "2026-12-09" } };
+      await user.click(screen.getByRole("link", { name: "Mis vehículos" }));
+      await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
+      await waitFor(() => {
+        expect(screen.getByRole("link", { name: /^AB 123 CD/ })).toHaveTextContent(
+          "Kilometraje actual: 60.000 km"
+        );
+      });
+      expect(screen.queryByText("52.300 km", { exact: false })).not.toBeInTheDocument();
     });
   });
 

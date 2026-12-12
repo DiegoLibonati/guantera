@@ -3,8 +3,10 @@ import type { GuanteraApp } from "@/types/server";
 
 import VehicleController from "@/controllers/vehicle.controller";
 
+import { CurrentMileageSchema } from "@/schemas/me.schema";
 import {
   AddVehicleBody,
+  MileageBody,
   PlateBody,
   VehicleParams,
   VehicleResponse,
@@ -47,6 +49,18 @@ export default function vehicleRoutes(app: GuanteraApp, _options: unknown, done:
       },
     },
     VehicleController.updatePlate
+  );
+  app.put<{ Params: Static<typeof VehicleParams>; Body: Static<typeof MileageBody> }>(
+    "/vehicles/:vehicleId/mileage",
+    {
+      onRequest: [app.requireSession],
+      schema: {
+        params: VehicleParams,
+        body: MileageBody,
+        response: { [SUCCESS_STATUS.ok]: CurrentMileageSchema },
+      },
+    },
+    VehicleController.updateMileage
   );
   app.delete<{ Params: Static<typeof VehicleParams> }>(
     "/vehicles/:vehicleId",

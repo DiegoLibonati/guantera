@@ -12,9 +12,42 @@ describe("buildLogbookContent", () => {
       title: "Guantera",
       subtitle: "Libreta de services",
       plate: "AB 123 CD",
+      mileage: null,
       downloadedOn: "Descargada el 28/11/2026",
       recordCount: "3 services registrados",
       footer: "Página 1 de 4",
+    });
+  });
+
+  describe("current mileage on the cover (RN6 of v9)", () => {
+    const withMileage = createMockVehicle({ currentMileage: { km: 52300, date: "2026-12-08" } });
+
+    it("should add Kilometraje actual: 52.300 km, al 08/12/2026", () => {
+      const content = buildLogbookContent(withMileage, today);
+      expect(content.cover.mileage).toBe("Kilometraje actual: 52.300 km, al 08/12/2026");
+    });
+
+    it("should leave mileage in null without current mileage, with the rest of the cover of v8", () => {
+      const content = buildLogbookContent(createMockVehicle({ currentMileage: null }), today);
+      expect(content.cover.mileage).toBeNull();
+      expect(content.cover).toEqual({
+        title: "Guantera",
+        subtitle: "Libreta de services",
+        plate: "AB 123 CD",
+        mileage: null,
+        downloadedOn: "Descargada el 28/11/2026",
+        recordCount: "3 services registrados",
+        footer: "Página 1 de 4",
+      });
+    });
+
+    it("should not change the pages, the file name nor totalPages", () => {
+      const without = buildLogbookContent(createMockVehicle(), today);
+      const content = buildLogbookContent(withMileage, today);
+      expect(content.pages).toEqual(without.pages);
+      expect(content.fileName).toBe(without.fileName);
+      expect(content.totalPages).toBe(without.totalPages);
+      expect({ ...content.cover, mileage: null }).toEqual(without.cover);
     });
   });
 

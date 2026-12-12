@@ -51,7 +51,10 @@ const typePlate = async (plate: string): Promise<void> => {
 describe("EditPlatePage", () => {
   beforeEach(() => {
     mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-    serveVehicles([createMockVehicle(), { id: 57, plate: "A 123 BCD", records: [] }]);
+    serveVehicles([
+      createMockVehicle(),
+      { id: 57, plate: "A 123 BCD", currentMileage: null, records: [] },
+    ]);
   });
 
   describe("with the open vehicle", () => {

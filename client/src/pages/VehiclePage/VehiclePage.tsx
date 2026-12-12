@@ -13,6 +13,7 @@ import Action from "@/components/Action/Action";
 import AlertMessage from "@/components/AlertMessage/AlertMessage";
 import BackLink from "@/components/BackLink/BackLink";
 import ConfirmDialog from "@/components/ConfirmDialog/ConfirmDialog";
+import MileageCard from "@/components/MileageCard/MileageCard";
 import PagedList from "@/components/PagedList/PagedList";
 import Plate from "@/components/Plate/Plate";
 import ScreenAlert from "@/components/ScreenAlert/ScreenAlert";
@@ -342,6 +343,13 @@ const VehiclePage = (): JSX.Element | null => {
           ) : null}
         </div>
       </div>
+      <MileageCard
+        mileage={vehicle.currentMileage}
+        onUpdate={() => {
+          clearAlert();
+          void navigate(`${vehiclePath}/mileage${search}`);
+        }}
+      />
       {hasRecords ? (
         <div className="vehicle-page__actions">
           <Action id="add-record" variant="primary" icon={Plus} onClick={openAddRecord}>

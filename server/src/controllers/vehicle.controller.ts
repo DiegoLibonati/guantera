@@ -1,6 +1,11 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Static } from "typebox";
-import type { AddVehicleBody, PlateBody, VehicleParams } from "@/schemas/vehicle.schema";
+import type {
+  AddVehicleBody,
+  MileageBody,
+  PlateBody,
+  VehicleParams,
+} from "@/schemas/vehicle.schema";
 
 import VehicleService from "@/services/vehicle.service";
 
@@ -16,6 +21,11 @@ type VehicleRequest = FastifyRequest<{ Params: Static<typeof VehicleParams> }>;
 type PlateRequest = FastifyRequest<{
   Params: Static<typeof VehicleParams>;
   Body: Static<typeof PlateBody>;
+}>;
+
+type MileageRequest = FastifyRequest<{
+  Params: Static<typeof VehicleParams>;
+  Body: Static<typeof MileageBody>;
 }>;
 
 const VehicleController = {
@@ -59,6 +69,20 @@ const VehicleController = {
       vehicleId,
       request.body.plate
     );
+    if (!result.ok) {
+      await replyHelper.sendFailure(reply, result);
+      return;
+    }
+    await reply.code(SUCCESS_STATUS.ok).send(result.value);
+  },
+
+  updateMileage: async (request: MileageRequest, reply: FastifyReply): Promise<void> => {
+    const vehicleId = idHelper.parseId(request.params.vehicleId);
+    if (vehicleId === null) {
+      await replyHelper.sendInvalidPayload(reply);
+      return;
+    }
+    const result = await VehicleService.updateMileage(request.account!, vehicleId, request.body);
     if (!result.ok) {
       await replyHelper.sendFailure(reply, result);
       return;

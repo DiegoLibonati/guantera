@@ -80,6 +80,7 @@ describe("la misma cuenta en dos dispositivos", () => {
         plate: "AB 123 CD",
         recordCount: 3,
         lastRecord: { date: "2020-01-04", km: 3000 },
+        currentMileage: null,
       },
     ]);
     expect(vehicle.plate).toBe("AB 123 CD");

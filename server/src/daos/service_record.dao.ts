@@ -77,6 +77,11 @@ const ServiceRecordDAO = {
         SELECT v.id, $3::uuid, $4::date, $5::integer, $6::text, $7::bigint FROM v
         ON CONFLICT (vehicle_id, request_id) DO NOTHING
         RETURNING id, date, km, work_done, cost_cents
+      ), raised AS (
+        UPDATE vehicles SET current_km = ins.km, current_km_date = ins.date
+        FROM ins
+        WHERE vehicles.id = $1
+          AND (vehicles.current_km IS NULL OR vehicles.current_km < ins.km)
       ), found AS (
         SELECT id, date, km, work_done, cost_cents, true AS created FROM ins
         UNION ALL
@@ -104,7 +109,7 @@ const ServiceRecordDAO = {
   ): Promise<VehicleRecordsPage | null> => {
     const result = await executor.query<VehicleRecordsPage>(
       `WITH v AS (
-        SELECT id, plate FROM vehicles WHERE id = $1 AND account_id = $2
+        SELECT id, plate, current_km, current_km_date FROM vehicles WHERE id = $1 AND account_id = $2
       ), y AS (
         SELECT $4::int AS year
         WHERE EXISTS (
@@ -142,6 +147,8 @@ const ServiceRecordDAO = {
           ORDER BY s.date DESC, s.km DESC, s.id DESC
           LIMIT 1
         ) AS "lastRecord",
+        CASE WHEN v.current_km IS NULL THEN NULL
+          ELSE json_build_object('km', v.current_km, 'date', v.current_km_date) END AS "currentMileage",
         COALESCE((
           SELECT json_agg(ys.year ORDER BY ys.year DESC)
           FROM (
@@ -209,10 +216,22 @@ const ServiceRecordDAO = {
     const result = await executor.query<FoundRow>(
       `WITH v AS (
         SELECT id FROM vehicles WHERE id = $1 AND account_id = $2
+        FOR NO KEY UPDATE
       ), u AS (
-        UPDATE services SET date = $4, km = $5, work_done = $6, cost_cents = $7
-        WHERE id = $3 AND vehicle_id IN (SELECT id FROM v)
-        RETURNING id, date, km, work_done, cost_cents
+        UPDATE services s SET date = $4, km = $5, work_done = $6, cost_cents = $7
+        FROM (
+          SELECT id, km FROM services
+          WHERE id = $3 AND vehicle_id IN (SELECT id FROM v)
+          FOR UPDATE
+        ) old
+        WHERE s.id = old.id
+        RETURNING s.id, s.date, s.km, s.work_done, s.cost_cents, old.km AS previous_km
+      ), raised AS (
+        UPDATE vehicles SET current_km = u.km, current_km_date = u.date
+        FROM u
+        WHERE vehicles.id = $1
+          AND u.km <> u.previous_km
+          AND (vehicles.current_km IS NULL OR vehicles.current_km < u.km)
       )
       SELECT EXISTS (SELECT 1 FROM v) AS vehicle_found, u.id, u.date, u.km, u.work_done, u.cost_cents
       FROM (VALUES (1)) AS one (x) LEFT JOIN u ON true`,

@@ -41,6 +41,7 @@ describe("Migrator.migrate", () => {
         "0003_varios_vehiculos.sql",
         "0004_listas_paginadas.sql",
         "0005_mi_perfil.sql",
+        "0006_kilometraje_actual.sql",
       ])
     );
   });
@@ -420,6 +421,139 @@ describe("Migrator.migrate", () => {
 
     const leftover = await runSql(
       "SELECT 1 FROM information_schema.schemata WHERE schema_name = 'migracion_v5'"
+    );
+    expect(leftover.rows).toEqual([]);
+  });
+
+  it("registra 0006 una sola vez aunque el runner vuelva a correr", async () => {
+    await Migrator.migrate();
+
+    const result = await runSql<{ count: number }>(
+      "SELECT count(*)::int AS count FROM schema_migrations WHERE name = '0006_kilometraje_actual.sql'"
+    );
+    expect(result.rows).toEqual([{ count: 1 }]);
+  });
+
+  it("pasa una base de v8 a 0006 con el kilometraje del service de más kilómetros, sin tocar lo de antes (CA12, CL10, FR-008)", async () => {
+    const migrations = await Promise.all(
+      [
+        "0001_init.sql",
+        "0002_email_sends_kind.sql",
+        "0003_varios_vehiculos.sql",
+        "0004_listas_paginadas.sql",
+        "0005_mi_perfil.sql",
+        "0006_kilometraje_actual.sql",
+      ].map(readMigration)
+    );
+
+    await Db.transaction(async (tx) => {
+      await tx.query("CREATE SCHEMA migracion_v8");
+      await tx.query("SET LOCAL search_path TO migracion_v8");
+      await tx.query(migrations.slice(0, 5).join("\n"));
+      const account = await tx.query<{ id: string }>(
+        "INSERT INTO accounts (email, password_hash, confirmed_at) VALUES ('ana@mail.com', 'x', now()) RETURNING id"
+      );
+      const ana = account.rows[0]!.id;
+      const addVehicle = async (plate: string): Promise<number> => {
+        const vehicle = await tx.query<{ id: number }>(
+          "WITH a AS (UPDATE accounts SET vehicle_count = vehicle_count + 1 WHERE id = $1 RETURNING id) INSERT INTO vehicles (account_id, plate, request_id) SELECT id, $2, gen_random_uuid() FROM a RETURNING id",
+          [ana, plate]
+        );
+        return vehicle.rows[0]!.id;
+      };
+      const tied = await addVehicle("AD 789 GH");
+      const highest = await addVehicle("AB 123 CD");
+      const empty = await addVehicle("A 123 BCD");
+      await tx.query(
+        `INSERT INTO services (vehicle_id, request_id, date, km, work_done) VALUES
+          ($1, gen_random_uuid(), '2026-01-10', 30000, 'Cambio de aceite'),
+          ($1, gen_random_uuid(), '2026-03-15', 45000, 'Cambio de pastillas'),
+          ($1, gen_random_uuid(), '2026-04-20', 45000, 'Rotación de cubiertas'),
+          ($2, gen_random_uuid(), '2025-05-01', 60000, 'Cambio de correa'),
+          ($2, gen_random_uuid(), '2026-02-01', 50000, 'Cambio de aceite')`,
+        [tied, highest]
+      );
+      const snapshot = async (): Promise<unknown> => {
+        const accounts = await tx.query("SELECT id, vehicle_count FROM accounts ORDER BY id");
+        const vehicles = await tx.query(
+          "SELECT id, account_id, plate, request_id FROM vehicles ORDER BY id"
+        );
+        const services = await tx.query(
+          "SELECT id, vehicle_id, request_id, date, km, work_done, cost_cents FROM services ORDER BY id"
+        );
+        return { accounts: accounts.rows, vehicles: vehicles.rows, services: services.rows };
+      };
+      const before = await snapshot();
+
+      await tx.query(migrations[5]!);
+
+      expect(await snapshot()).toEqual(before);
+      const mileage = await tx.query(
+        "SELECT plate, current_km, current_km_date FROM vehicles ORDER BY id"
+      );
+      expect(mileage.rows).toEqual([
+        { plate: "AD 789 GH", current_km: 45000, current_km_date: "2026-04-20" },
+        { plate: "AB 123 CD", current_km: 60000, current_km_date: "2025-05-01" },
+        { plate: "A 123 BCD", current_km: null, current_km_date: null },
+      ]);
+      const counter = await tx.query("SELECT vehicle_count FROM accounts WHERE id = $1", [ana]);
+      expect(counter.rows).toEqual([{ vehicle_count: 3 }]);
+
+      await expectSqlError(
+        tx,
+        "UPDATE vehicles SET current_km = 1000 WHERE id = $1",
+        [empty],
+        "23514"
+      );
+      await expectSqlError(
+        tx,
+        "UPDATE vehicles SET current_km_date = '2026-12-08' WHERE id = $1",
+        [empty],
+        "23514"
+      );
+      await expectSqlError(
+        tx,
+        "UPDATE vehicles SET current_km = NULL WHERE id = $1",
+        [tied],
+        "23514"
+      );
+      await expectSqlError(
+        tx,
+        "UPDATE vehicles SET current_km = -1, current_km_date = '2026-12-08' WHERE id = $1",
+        [empty],
+        "23514"
+      );
+      await expectSqlError(
+        tx,
+        "UPDATE vehicles SET current_km = 2000001, current_km_date = '2026-12-08' WHERE id = $1",
+        [empty],
+        "23514"
+      );
+      await expectSqlError(
+        tx,
+        "UPDATE vehicles SET current_km = 1000, current_km_date = '1899-12-31' WHERE id = $1",
+        [empty],
+        "23514"
+      );
+      const pair = await tx.query<{ definition: string }>(
+        "SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid = 'migracion_v8.vehicles'::regclass AND conname = 'vehicles_current_km_pair_check'"
+      );
+      expect(pair.rows).toEqual([
+        { definition: "CHECK (((current_km IS NULL) = (current_km_date IS NULL)))" },
+      ]);
+      await tx.query(
+        "UPDATE vehicles SET current_km = 0, current_km_date = '1900-01-01' WHERE id = $1",
+        [empty]
+      );
+      await tx.query(
+        "UPDATE vehicles SET current_km = 2000000, current_km_date = '2026-12-08' WHERE id = $1",
+        [empty]
+      );
+      return { commit: false, value: undefined };
+    });
+
+    const leftover = await runSql(
+      "SELECT 1 FROM information_schema.schemata WHERE schema_name = 'migracion_v8'"
     );
     expect(leftover.rows).toEqual([]);
   });

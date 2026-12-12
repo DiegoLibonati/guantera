@@ -230,6 +230,29 @@ describe("texts", () => {
     });
   });
 
+  describe("v9 texts", () => {
+    it.each([
+      ["currentMileageLabel", "Kilometraje actual"],
+      ["mileageNotSet", "Sin cargar"],
+      ["updateMileage", "Actualizar kilometraje"],
+      ["mileageHint", "Lo que marca hoy el tablero."],
+      ["mileageUpdated", "Kilometraje actualizado."],
+      ["mileageSpokenPrefix", "Kilometraje actual:"],
+    ] as const)("should have the exact text for %s", (key, expected) => {
+      expect(texts[key]).toBe(expected);
+    });
+
+    it("should build mileageUpdatedOn with the date", () => {
+      expect(texts.mileageUpdatedOn("08/12/2026")).toBe("Actualizado el 08/12/2026");
+    });
+
+    it("should build coverMileage with the km and the date", () => {
+      expect(texts.coverMileage("52.300 km", "08/12/2026")).toBe(
+        "Kilometraje actual: 52.300 km, al 08/12/2026"
+      );
+    });
+  });
+
   describe("waits", () => {
     it.each([
       ["saving", "Guardando…"],

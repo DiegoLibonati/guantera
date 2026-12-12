@@ -80,6 +80,14 @@ export const seedServices = async (vehicleId: number, count: number): Promise<vo
   );
 };
 
+export const seedMileage = async (vehicleId: number, km: number, date: string): Promise<void> => {
+  await runSql("UPDATE vehicles SET current_km = $2, current_km_date = $3 WHERE id = $1", [
+    vehicleId,
+    km,
+    date,
+  ]);
+};
+
 export const seedEmailChange = async (
   accountId: string,
   email: string,

@@ -109,7 +109,10 @@ const vehicleLink = (plate: string, count: string): RegExp =>
 
 const signedIn = (): void => {
   mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
-  serveVehicles([createMockVehicle(), { id: 57, plate: "A 123 BCD", records: [] }]);
+  serveVehicles([
+    createMockVehicle(),
+    { id: 57, plate: "A 123 BCD", currentMileage: null, records: [] },
+  ]);
 };
 
 const logoutFromMenu = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
@@ -126,7 +129,9 @@ const notFoundTitle = "No encontramos lo que buscás.";
 const signedInWith37 = (): void => {
   mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
   mockedAccounts.getProfile.mockResolvedValue(apiOk({ email: "ana@mail.com", pendingEmail: null }));
-  serveVehicles([{ id: 42, plate: "AB 123 CD", records: createMockRecords37() }]);
+  serveVehicles([
+    { id: 42, plate: "AB 123 CD", currentMileage: null, records: createMockRecords37() },
+  ]);
 };
 
 const signedOut = (): void => {
@@ -424,7 +429,11 @@ describe("GuanteraRouter", () => {
       expect(screen.getByText("Todavía no cargaste ningún service.")).toBeInTheDocument();
       expect(mockedService.searchRecords).not.toHaveBeenCalled();
       mockedService.getMe.mockResolvedValue(
-        apiOk(createMockMe([{ id: 42, plate: "AB 123 CD", recordCount: 0, lastRecord: null }]))
+        apiOk(
+          createMockMe([
+            { id: 42, plate: "AB 123 CD", recordCount: 0, lastRecord: null, currentMileage: null },
+          ])
+        )
       );
       await user.click(screen.getByRole("button", { name: "volver" }));
       expect(await findHeading(myVehicles)).toBeInTheDocument();
@@ -681,7 +690,7 @@ describe("GuanteraRouter", () => {
       costCents: null,
     };
 
-    const otherVehicle: Vehicle = { id: 57, plate: "A 123 BCD", records: [] };
+    const otherVehicle: Vehicle = { id: 57, plate: "A 123 BCD", currentMileage: null, records: [] };
 
     beforeEach(() => {
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
@@ -747,6 +756,7 @@ describe("GuanteraRouter", () => {
               plate: "AB 123 CD",
               recordCount: 4,
               lastRecord: { date: "2026-03-15", km: 45000 },
+              currentMileage: null,
             },
             ...createMockMe().vehicles.slice(1),
           ])
@@ -782,6 +792,7 @@ describe("GuanteraRouter", () => {
     const motorcycle: Vehicle = {
       id: 57,
       plate: "A 123 BCD",
+      currentMileage: null,
       records: [{ id: 7, date: "2026-03-15", km: 12000, workDone: "Cadena", costCents: null }],
     };
 
@@ -896,7 +907,7 @@ describe("GuanteraRouter", () => {
   });
 
   describe("correcting, deleting and adding again (US5)", () => {
-    const motorcycle: Vehicle = { id: 57, plate: "A 123 BCD", records: [] };
+    const motorcycle: Vehicle = { id: 57, plate: "A 123 BCD", currentMileage: null, records: [] };
 
     const deleteOpenVehicle = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
       await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
@@ -935,6 +946,7 @@ describe("GuanteraRouter", () => {
               plate: "AB 123 CD",
               recordCount: 3,
               lastRecord: { date: "2026-03-15", km: 45000 },
+              currentMileage: null,
             },
           ])
         )
@@ -963,7 +975,7 @@ describe("GuanteraRouter", () => {
         apiOk(
           createMockMe([
             ...others,
-            { id: 80, plate: "A 123 BCD", recordCount: 0, lastRecord: null },
+            { id: 80, plate: "A 123 BCD", recordCount: 0, lastRecord: null, currentMileage: null },
           ])
         )
       );
@@ -979,7 +991,7 @@ describe("GuanteraRouter", () => {
     it("should open Agregar vehículo after deleting one of 20 vehicles (escenario 8)", async () => {
       const full = createMockFullVehicleList();
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe(full)));
-      serveVehicles([{ id: 1, plate: full[0]!.plate, records: [] }]);
+      serveVehicles([{ id: 1, plate: full[0]!.plate, currentMileage: null, records: [] }]);
       renderApp(["/vehicles", "/vehicles/1"]);
       await findHeading(full[0]!.plate);
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe(full.slice(1))));
@@ -1010,6 +1022,7 @@ describe("GuanteraRouter", () => {
               plate: "AC 456 DE",
               recordCount: 3,
               lastRecord: { date: "2026-03-15", km: 45000 },
+              currentMileage: null,
             },
             ...createMockMe().vehicles.slice(1),
           ])
@@ -1026,7 +1039,12 @@ describe("GuanteraRouter", () => {
   });
 
   describe("pages of a vehicle (US1)", () => {
-    const vehicle37: Vehicle = { id: 42, plate: "AB 123 CD", records: createMockRecords37() };
+    const vehicle37: Vehicle = {
+      id: 42,
+      plate: "AB 123 CD",
+      currentMileage: null,
+      records: createMockRecords37(),
+    };
 
     beforeEach(() => {
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe()));
@@ -1316,7 +1334,9 @@ describe("GuanteraRouter", () => {
 
     it("should draw the same paginator in both screens (CA14)", async () => {
       serveAccount(createMockVehicleSummaryList(13));
-      serveVehicles([{ id: 42, plate: "AB 123 CD", records: createMockRecords37() }]);
+      serveVehicles([
+        { id: 42, plate: "AB 123 CD", currentMileage: null, records: createMockRecords37() },
+      ]);
       renderWithNavigator(["/vehicles"], ["/vehicles/42"]);
       await waitForList("Página 1 de 2");
       const listPaginator = document.querySelector(".paginator")?.outerHTML;
@@ -2156,6 +2176,7 @@ describe("GuanteraRouter", () => {
     const vehicle37 = (): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: createMockRecords37(),
     });
 
@@ -2296,6 +2317,7 @@ describe("GuanteraRouter", () => {
         ["/vehicles/new", myVehicles, "Agregar vehículo"],
         ["/vehicles/42", "AB 123 CD", null],
         ["/vehicles/42/edit", "AB 123 CD", "Corregir patente"],
+        ["/vehicles/42/mileage", "AB 123 CD", "Actualizar kilometraje"],
         ["/vehicles/42/services/new", "AB 123 CD", "Agregar service"],
         ["/vehicles/42/services/7/edit", "AB 123 CD", "Editar service"],
         ["/profile", "Mi perfil", null],
@@ -2317,6 +2339,7 @@ describe("GuanteraRouter", () => {
           {
             id: 42,
             plate: "AB 123 CD",
+            currentMileage: null,
             records: recordsByYear([
               [2024, 15],
               [2019, 5],
@@ -2497,6 +2520,7 @@ describe("GuanteraRouter", () => {
           {
             id: 42,
             plate: "AB 123 CD",
+            currentMileage: null,
             records: recordsByYear([
               [2024, 5],
               [2019, 25],

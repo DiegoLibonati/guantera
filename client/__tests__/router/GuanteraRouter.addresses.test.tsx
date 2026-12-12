@@ -10,6 +10,7 @@ const RN3_ADDRESSES = [
   "/vehicles/new",
   "/vehicles/:vehicleId",
   "/vehicles/:vehicleId/edit",
+  "/vehicles/:vehicleId/mileage",
   "/vehicles/:vehicleId/services/new",
   "/vehicles/:vehicleId/services/:id/edit",
   "/profile",
@@ -39,7 +40,7 @@ const collectAddresses = (routes: RouteObject[], parent = ""): string[] =>
   });
 
 describe("GuanteraRouter addresses (RN3 of 008, FR-011)", () => {
-  it("should have exactly the 17 addresses of RN3 and *", () => {
+  it("should have exactly the 18 addresses of RN3 of 008 and 009 and *", () => {
     const { props } = GuanteraRouter() as ReactElement<{ children: ReactNode }>;
     const addresses = collectAddresses(createRoutesFromChildren(props.children));
     expect([...addresses].sort()).toEqual([...RN3_ADDRESSES].sort());

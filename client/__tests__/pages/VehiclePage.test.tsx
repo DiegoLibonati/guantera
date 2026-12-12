@@ -412,6 +412,154 @@ describe("VehiclePage", () => {
     });
   });
 
+  describe("current mileage card (RN4 of v9)", () => {
+    const mileage = { km: 52300, date: "2026-12-08" };
+
+    const getCard = (): HTMLElement => {
+      const card = getMain().querySelector<HTMLElement>(".mileage-card");
+      if (!card) throw new Error("sin tarjeta");
+      return card;
+    };
+
+    const records2024 = (): Vehicle["records"] =>
+      Array.from({ length: 37 }, (_, index) => {
+        const n = index + 1;
+        return {
+          id: n,
+          date: `${n <= 12 ? 2024 : 2015 + (n % 9)}-${String((n % 12) + 1).padStart(2, "0")}-10`,
+          km: n * 5000,
+          workDone: `Service ${n}`,
+          costCents: null,
+        };
+      });
+
+    it("should go after the plate, the count and the last service, and before the buttons", async () => {
+      await renderPage(createMockVehicle({ currentMileage: mileage }));
+      expectInOrder([
+        screen.getByRole("heading", { level: 1, name: "AB 123 CD" }),
+        screen.getByText("3 services"),
+        screen.getByText(/^Último:/),
+        getCard(),
+        screen.getByRole("button", { name: "Agregar service" }),
+        screen.getByRole("button", { name: "Descargar libreta" }),
+        screen.getByRole("list"),
+      ]);
+      expect(getCard().previousElementSibling).toHaveClass("vehicle-page__top");
+    });
+
+    it("should go before the empty state without services", async () => {
+      await renderPage(createMockEmptyVehicle());
+      expectInOrder([
+        screen.getByText("Sin services"),
+        getCard(),
+        screen.getByRole("heading", { level: 2, name: "Todavía no cargaste ningún service." }),
+      ]);
+    });
+
+    it("should show the current mileage of the view", async () => {
+      await renderPage(createMockVehicle({ currentMileage: mileage }));
+      expect(within(getCard()).getByText("52.300 km")).toBeInTheDocument();
+      expect(within(getCard()).getByText("Actualizado el 08/12/2026")).toBeInTheDocument();
+      expect(within(getCard()).queryByText("Sin cargar")).not.toBeInTheDocument();
+    });
+
+    it("should show Sin cargar without current mileage", async () => {
+      await renderPage();
+      expect(within(getCard()).getByText("Sin cargar")).toBeInTheDocument();
+      expect(within(getCard()).queryByText(/km$/)).not.toBeInTheDocument();
+    });
+
+    it("should open Actualizar kilometraje at /vehicles/42/mileage over the screen", async () => {
+      await renderPage();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Actualizar kilometraje" }));
+      expect(
+        await screen.findByRole("dialog", { name: "Actualizar kilometraje" })
+      ).toBeInTheDocument();
+      expect(currentPath()).toBe("/vehicles/42/mileage");
+      expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+    });
+
+    it("should keep ?page=2&year=2024 when opening the window", async () => {
+      await renderPage(createMockVehicle({ records: records2024() }), [
+        "/vehicles",
+        "/vehicles/42?page=2&year=2024",
+      ]);
+      await waitForRecords();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Actualizar kilometraje" }));
+      await screen.findByRole("dialog", { name: "Actualizar kilometraje" });
+      expect(currentPath()).toBe("/vehicles/42/mileage");
+      expect(currentSearch()).toBe("?page=2&year=2024");
+    });
+
+    it("should take the fixed message away when opening the window", async () => {
+      await renderPage();
+      await showServiceDeletedElsewhere();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Actualizar kilometraje" }));
+      await screen.findByRole("dialog", { name: "Actualizar kilometraje" });
+      expect(screen.queryByText(serviceDeletedElsewhere)).not.toBeInTheDocument();
+    });
+
+    const addService = async (km: string, date: string): Promise<void> => {
+      const user = userEvent.setup();
+      await user.click(screen.getAllByRole("button", { name: "Agregar service" })[0]!);
+      await screen.findByRole("dialog", { name: "Agregar service" });
+      const dateField = screen.getByLabelText("Fecha");
+      await user.clear(dateField);
+      await user.type(dateField, date);
+      await user.type(screen.getByLabelText("Kilometraje"), km);
+      await user.type(screen.getByLabelText("Qué se hizo"), "Cambio de pastillas");
+      await user.click(screen.getByRole("button", { name: "Guardar" }));
+    };
+
+    it("should show the raised mileage after adding a service with more km, with the usual toast only (escenario 1 of US2)", async () => {
+      await renderPage(createMockVehicle({ currentMileage: { km: 52300, date: "2026-12-01" } }));
+      await addService("55000", "20/11/2026");
+      expect(await screen.findByText("Service guardado.")).toBeInTheDocument();
+      await waitFor(() => {
+        expect(within(getCard()).getByText("55.000 km")).toBeInTheDocument();
+      });
+      expect(within(getCard()).getByText("Actualizado el 20/11/2026")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByText("Kilometraje actualizado.")).not.toBeInTheDocument();
+    });
+
+    it("should keep the card after adding a service with fewer km (CA9)", async () => {
+      await renderPage(createMockVehicle({ currentMileage: { km: 52300, date: "2026-12-01" } }));
+      await addService("45000", "20/11/2026");
+      expect(await screen.findByText("Service guardado.")).toBeInTheDocument();
+      await waitForRecords();
+      expect(within(getCard()).getByText("52.300 km")).toBeInTheDocument();
+      expect(within(getCard()).getByText("Actualizado el 01/12/2026")).toBeInTheDocument();
+    });
+
+    it("should show the raised mileage after editing the km of a service above it, with Service actualizado. only (CL3)", async () => {
+      await renderPage(createMockVehicle({ currentMileage: { km: 52300, date: "2026-12-01" } }));
+      const user = userEvent.setup();
+      await user.click(
+        within(getItemByKm("45.200 km")).getByRole("button", { name: /^Editar service del / })
+      );
+      await screen.findByRole("dialog", { name: "Editar service" });
+      const km = screen.getByLabelText("Kilometraje");
+      await user.clear(km);
+      await user.type(km, "60000");
+      await user.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(await screen.findByText("Service actualizado.")).toBeInTheDocument();
+      await waitFor(() => {
+        expect(within(getCard()).getByText("60.000 km")).toBeInTheDocument();
+      });
+      expect(within(getCard()).getByText("Actualizado el 15/03/2026")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("should have no accessibility violations with the card", async () => {
+      const { container } = await renderPage(createMockVehicle({ currentMileage: mileage }));
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
   describe("download", () => {
     it("should ask for the vehicle and build the logbook with that response", async () => {
       await renderPage();
@@ -445,6 +593,23 @@ describe("VehiclePage", () => {
       const content = jest.mocked(LogbookPdfService.renderLogbookPdf).mock.calls[0]?.[0];
       expect(content?.pages).toHaveLength(4);
       expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(3);
+    });
+
+    it("should build the cover with the saved mileage of the response, not the one on the screen (escenario 3 of US4, RN6)", async () => {
+      const saved = createMockVehicle({ currentMileage: { km: 52300, date: "2026-12-08" } });
+      await renderPage(saved);
+      expect(screen.getByText("52.300 km")).toBeInTheDocument();
+      mockedService.getVehicle.mockResolvedValue(
+        apiOk(createMockVehicle({ currentMileage: { km: 55000, date: "2026-12-09" } }))
+      );
+      jest.mocked(LogbookPdfService.renderLogbookPdf).mockResolvedValue(new Uint8Array([1]));
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Descargar libreta" }));
+      await waitFor(() => {
+        expect(DownloadService.downloadFile).toHaveBeenCalledTimes(1);
+      });
+      const content = jest.mocked(LogbookPdfService.renderLogbookPdf).mock.calls[0]?.[0];
+      expect(content?.cover.mileage).toBe("Kilometraje actual: 55.000 km, al 09/12/2026");
     });
 
     it("should say Preparando libreta… in the button and build a single logbook with two taps (RN5, FR-017)", async () => {
@@ -547,6 +712,7 @@ describe("VehiclePage", () => {
     const motorcycle: Vehicle = {
       id: 57,
       plate: "A 123 BCD",
+      currentMileage: null,
       records: createMockVehicle().records.slice(0, 2),
     };
 
@@ -594,7 +760,10 @@ describe("VehiclePage", () => {
     });
 
     it("should not offer the logbook of a vehicle without services (escenario 3, CL2)", async () => {
-      await renderPage({ id: 61, plate: "123 ABC", records: [] }, ["/vehicles", "/vehicles/61"]);
+      await renderPage({ id: 61, plate: "123 ABC", currentMileage: null, records: [] }, [
+        "/vehicles",
+        "/vehicles/61",
+      ]);
       expect(screen.queryByRole("button", { name: "Descargar libreta" })).not.toBeInTheDocument();
       expect(LogbookPdfService.renderLogbookPdf).not.toHaveBeenCalled();
     });
@@ -897,6 +1066,7 @@ describe("VehiclePage", () => {
     const searchVehicle = (): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: [
         {
           id: 1,
@@ -1060,6 +1230,7 @@ describe("VehiclePage", () => {
       await renderPage({
         id: 42,
         plate: "AB 123 CD",
+        currentMileage: null,
         records: [{ id: 1, date: "2026-03-15", km: 45000, workDone: long, costCents: null }],
       });
       expect(visibleWorkDone()).toEqual([long]);
@@ -1090,6 +1261,7 @@ describe("VehiclePage", () => {
     const yearsVehicle = (): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: [
         service(1, "2024-05-10", "Cambio de aceite"),
         service(2, "2026-01-10", "Rotación de cubiertas"),
@@ -1100,6 +1272,7 @@ describe("VehiclePage", () => {
     const twelveServices = (): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: [
         service(1, "2026-02-01", "Cambio de aceite"),
         service(2, "2026-05-01", "Aceite y filtro"),
@@ -1164,6 +1337,7 @@ describe("VehiclePage", () => {
       await renderPage({
         id: 42,
         plate: "AB 123 CD",
+        currentMileage: null,
         records: [service(1, "2026-03-15", "Cambio de aceite")],
       });
       await chooseYear("2026");
@@ -1296,6 +1470,7 @@ describe("VehiclePage", () => {
       await renderPage({
         id: 42,
         plate: "AB 123 CD",
+        currentMileage: null,
         records: [
           { id: 1, date: "2026-03-15", km: 45000, workDone: "Cambio de aceite", costCents: null },
         ],
@@ -1317,12 +1492,14 @@ describe("VehiclePage", () => {
     const vehicle37 = (): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: createMockRecords37(),
     });
 
     const busyYearVehicle = (): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: [
         ...Array.from({ length: 22 }, (_, index) => ({
           id: index + 1,
@@ -1338,6 +1515,7 @@ describe("VehiclePage", () => {
     const withServices = (count: number): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: createMockRecords37().slice(0, count),
     });
 
@@ -1549,6 +1727,7 @@ describe("VehiclePage", () => {
     const vehicle37 = (): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: createMockRecords37(),
     });
 
@@ -1808,6 +1987,7 @@ describe("VehiclePage", () => {
     const vehicleWith = (count: number): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: createMockRecords37().slice(0, count),
     });
 
@@ -1975,6 +2155,7 @@ describe("VehiclePage", () => {
     const vehicle37 = (): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: createMockRecords37(),
     });
 
@@ -2155,6 +2336,7 @@ describe("VehiclePage", () => {
     const vehicleWith = (count: number): Vehicle => ({
       id: 42,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: createMockRecords37().slice(0, count),
     });
 

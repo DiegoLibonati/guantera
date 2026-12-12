@@ -9,7 +9,7 @@ import { sortServiceRecords } from "@/helpers/sortServiceRecords";
 import { texts } from "@/constants/texts";
 
 export const buildLogbookContent = (
-  data: Pick<Vehicle, "plate" | "records">,
+  data: Pick<Vehicle, "plate" | "records" | "currentMileage">,
   todayIso: string
 ): LogbookContent => {
   const count = data.records.length;
@@ -20,6 +20,9 @@ export const buildLogbookContent = (
       title: texts.appName,
       subtitle: texts.logbookSubtitle,
       plate: data.plate,
+      mileage: data.currentMileage
+        ? texts.coverMileage(formatKm(data.currentMileage.km), formatDate(data.currentMileage.date))
+        : null,
       downloadedOn: texts.downloadedOn(formatDate(todayIso)),
       recordCount: texts.recordCount(count),
       footer: texts.pageFooter(1, totalPages),

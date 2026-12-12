@@ -14,6 +14,7 @@ import {
   seedEmailChange,
   readVehicleCount,
   seedAccount,
+  seedMileage,
   seedServices,
   seedSession,
   seedVehicle,
@@ -55,6 +56,17 @@ const record = (km: number, workDone: string): Record<string, unknown> => ({
   workDone,
   costCents: null,
 });
+
+const waitForLockWaits = async (count: number, tries = 100): Promise<void> => {
+  const result = await runSql<{ waiting: number }>(
+    "SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+  );
+  if (result.rows[0]!.waiting >= count || tries === 0) return;
+  await new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
+  await waitForLockWaits(count, tries - 1);
+};
 
 const firstServiceId = async (vehicleId: number): Promise<number> => {
   const result = await runSql<{ id: number }>(
@@ -491,17 +503,6 @@ describe("la cuenta desde dos dispositivos (v6)", () => {
     return result.rows[0]!.email;
   };
 
-  const waitForLockWait = async (tries = 100): Promise<void> => {
-    const result = await runSql<{ waiting: number }>(
-      "SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event = 'transactionid'"
-    );
-    if (result.rows[0]!.waiting > 0 || tries === 0) return;
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-    await waitForLockWait(tries - 1);
-  };
-
   const countEvents = async (event: string): Promise<number> => {
     const result = await runSql<{ count: number }>(
       "SELECT count(*)::int AS count FROM activity_log WHERE event = $1",
@@ -580,7 +581,7 @@ describe("la cuenta desde dos dispositivos (v6)", () => {
     await other.query("UPDATE accounts SET email = 'nuevo@mail.com' WHERE id = $1", [dario]);
 
     const waiting = confirmEmailChange(carlaToken);
-    await waitForLockWait();
+    await waitForLockWaits(1);
     await other.query("COMMIT");
     await other.end();
     const response = await waiting;
@@ -592,5 +593,159 @@ describe("la cuenta desde dos dispositivos (v6)", () => {
     const pending = await runSql("SELECT 1 FROM email_changes");
     expect(pending.rows).toEqual([]);
     expect(await countEvents("email_changed")).toBe(0);
+  });
+});
+
+describe("el kilometraje desde dos dispositivos (v9)", () => {
+  interface StoredMileage {
+    km: number | null;
+    date: string | null;
+  }
+
+  const storedMileage = async (vehicleId: number): Promise<StoredMileage> => {
+    const result = await runSql<StoredMileage>(
+      "SELECT current_km AS km, to_char(current_km_date, 'YYYY-MM-DD') AS date FROM vehicles WHERE id = $1",
+      [vehicleId]
+    );
+    return result.rows[0]!;
+  };
+
+  const putMileage = (
+    cookie: string,
+    vehicleId: number,
+    km: number,
+    date: string
+  ): Promise<LightMyRequestResponse> =>
+    send(app, "PUT", `/api/vehicles/${vehicleId}/mileage`, cookie, { km, date });
+
+  const addService = (
+    cookie: string,
+    vehicleId: number,
+    km: number,
+    date: string
+  ): Promise<LightMyRequestResponse> =>
+    send(app, "POST", `/api/vehicles/${vehicleId}/services`, cookie, {
+      requestId: randomUUID(),
+      date,
+      km,
+      workDone: "Cambio de aceite",
+      costCents: null,
+    });
+
+  const seedService = async (vehicleId: number, km: number, date: string): Promise<number> => {
+    const result = await runSql<{ id: number }>(
+      "INSERT INTO services (vehicle_id, request_id, date, km, work_done, cost_cents) VALUES ($1, gen_random_uuid(), $2, $3, 'Service de prueba', NULL) RETURNING id",
+      [vehicleId, date, km]
+    );
+    return result.rows[0]!.id;
+  };
+
+  it("dos cargas a mano a la vez dejan una de las dos completa, sin mezclar número y fecha (CL6)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+
+    const responses = await Promise.all([
+      putMileage(phone, vehicleId, 52300, "2026-12-08"),
+      putMileage(computer, vehicleId, 52400, "2026-12-09"),
+    ]);
+
+    expect(responses.map((response) => response.statusCode)).toEqual([200, 200]);
+    expect([
+      { km: 52300, date: "2026-12-08" },
+      { km: 52400, date: "2026-12-09" },
+    ]).toContainEqual(await storedMileage(vehicleId));
+  });
+
+  it("con la carga a mano primero, el alta de un service de 55.000 espera y lo compara con lo guardado (CL13)", async () => {
+    const { accountId, phone } = await seedDevices();
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    const other = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await other.connect();
+    await other.query("BEGIN");
+    await other.query(
+      "UPDATE vehicles SET current_km = 40000, current_km_date = '2026-12-01' WHERE id = $1",
+      [vehicleId]
+    );
+
+    const adding = addService(phone, vehicleId, 55000, "2026-11-20");
+    await waitForLockWaits(1);
+    await other.query("COMMIT");
+    await other.end();
+    const response = await adding;
+
+    expect(response.statusCode).toBe(201);
+    expect(await storedMileage(vehicleId)).toEqual({ km: 55000, date: "2026-11-20" });
+  });
+
+  it("con el service de 55.000 primero, la carga a mano de 40.000 deja 40.000 con su fecha (CL13)", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    const added = await addService(phone, vehicleId, 55000, "2026-11-20");
+    expect(added.statusCode).toBe(201);
+
+    const response = await putMileage(computer, vehicleId, 40000, "2026-12-05");
+
+    expect(response.statusCode).toBe(200);
+    expect(await storedMileage(vehicleId)).toEqual({ km: 40000, date: "2026-12-05" });
+  });
+
+  it("la edición compara contra lo guardado: si otro ya dejó el service en 56.000, no sube el kilometraje (R6)", async () => {
+    const { accountId, computer } = await seedDevices();
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    const serviceId = await seedService(vehicleId, 55000, "2026-11-20");
+    await seedMileage(vehicleId, 40000, "2026-12-05");
+    const other = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await other.connect();
+    await other.query("BEGIN");
+    await other.query("UPDATE services SET km = 56000 WHERE id = $1", [serviceId]);
+
+    const editing = send(app, "PUT", `/api/vehicles/${vehicleId}/services/${serviceId}`, computer, {
+      date: "2026-11-20",
+      km: 56000,
+      workDone: "Service de prueba",
+      costCents: null,
+    });
+    await waitForLockWaits(1);
+    await other.query("COMMIT");
+    await other.end();
+    const response = await editing;
+
+    expect(response.statusCode).toBe(200);
+    expect(await storedMileage(vehicleId)).toEqual({ km: 40000, date: "2026-12-05" });
+  });
+
+  it("si se elimina el vehículo mientras se edita un service, la edición espera y responde 404, sin 500", async () => {
+    const { accountId, phone, computer } = await seedDevices();
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    await seedServices(vehicleId, 1);
+    const serviceId = await firstServiceId(vehicleId);
+    await runSql("UPDATE services SET km = 55000, date = '2026-11-20' WHERE id = $1", [serviceId]);
+    await seedMileage(vehicleId, 40000, "2026-12-05");
+    const other = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await other.connect();
+    await other.query("BEGIN");
+    await other.query("SELECT id FROM vehicles WHERE id = $1 FOR NO KEY UPDATE", [vehicleId]);
+
+    const deleting = send(app, "DELETE", `/api/vehicles/${vehicleId}`, phone);
+    await waitForLockWaits(1);
+    const editing = send(
+      app,
+      "PUT",
+      `/api/vehicles/${vehicleId}/services/${serviceId}`,
+      computer,
+      record(60000, "Cambio de aceite")
+    );
+    await waitForLockWaits(2);
+    await other.query("COMMIT");
+    await other.end();
+    const [deleted, edited] = await Promise.all([deleting, editing]);
+
+    expect(deleted.statusCode).toBe(204);
+    expect(edited.statusCode).toBe(404);
+    expect(edited.json()).toEqual({ code: "vehicleNotFound" });
+    const vehicles = await runSql("SELECT 1 FROM vehicles WHERE id = $1", [vehicleId]);
+    expect(vehicles.rows).toEqual([]);
+    const services = await runSql("SELECT 1 FROM services WHERE vehicle_id = $1", [vehicleId]);
+    expect(services.rows).toEqual([]);
   });
 });

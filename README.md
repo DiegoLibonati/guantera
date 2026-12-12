@@ -134,7 +134,7 @@ El server de la prueba tiene que mandar los emails a un SMTP de prueba, como Mai
 
    Los umbrales:
 
-   - p95 menor a 1 segundo para iniciar sesión, ver "Mis vehículos" y su página 2 (`listPage`), abrir un vehículo, ver la página 1 del vehículo de 1.000 services (`vehiclePage`), pasar a la página siguiente (`nextPage`), buscar (`search`), filtrar por año (`year`), y agregar y eliminar un vehículo;
+   - p95 menor a 1 segundo para iniciar sesión, ver "Mis vehículos" y su página 2 (`listPage`), abrir un vehículo, ver la página 1 del vehículo de 1.000 services (`vehiclePage`), pasar a la página siguiente (`nextPage`), buscar (`search`), filtrar por año (`year`), actualizar el kilometraje (`mileage`), y agregar y eliminar un vehículo;
    - p95 menor a 1 segundo para cargar, editar y eliminar un service, tanto el pedido solo como el pedido más la página al día que se pide después (`write_with_page`);
    - p95 menor a 1 segundo para ver "Mi perfil" (`profile`), pedir el cambio de email (`emailChange`) y cambiar la contraseña (`passwordChange`);
    - p95 menor a 3 segundos para la libreta;

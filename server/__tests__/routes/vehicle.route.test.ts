@@ -10,6 +10,7 @@ import { send } from "@tests/__mocks__/inject.mock";
 import {
   readVehicleCount,
   seedAccountWithSession,
+  seedMileage,
   seedServices,
   seedServicesInAccount,
   seedVehicle,
@@ -95,6 +96,7 @@ describe("GET /api/vehicles/:vehicleId", () => {
     expect(response.json()).toEqual({
       id: vehicleId,
       plate: "AB 123 CD",
+      currentMileage: null,
       records: [
         {
           id: first,
@@ -113,7 +115,7 @@ describe("GET /api/vehicles/:vehicleId", () => {
       ],
     });
     const body = response.json();
-    expect(Object.keys(body).toSorted()).toEqual(["id", "plate", "records"]);
+    expect(Object.keys(body).toSorted()).toEqual(["currentMileage", "id", "plate", "records"]);
     expect(Object.keys(body.records[0]).toSorted()).toEqual([
       "costCents",
       "date",
@@ -123,15 +125,30 @@ describe("GET /api/vehicles/:vehicleId", () => {
     ]);
   });
 
+  it("trae el kilometraje guardado, con solo km y date (RN6 de v9)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    await seedServices(vehicleId, 2);
+    await seedMileage(vehicleId, 52300, "2026-12-08");
+
+    const body = (await send(app, "GET", `/api/vehicles/${vehicleId}`, cookie)).json();
+
+    expect(body.currentMileage).toEqual({ km: 52300, date: "2026-12-08" });
+    expect(Object.keys(body).toSorted()).toEqual(["currentMileage", "id", "plate", "records"]);
+    expect(Object.keys(body.currentMileage).toSorted()).toEqual(["date", "km"]);
+  });
+
   it.each([1, 100])("hace 2 sentencias con %i services", async (count) => {
     const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
     const vehicleId = await seedVehicle(accountId, "AB 123 CD");
     await seedServices(vehicleId, count);
+    await seedMileage(vehicleId, 52300, "2026-12-08");
     const queries = countQueries();
 
     const response = await send(app, "GET", `/api/vehicles/${vehicleId}`, cookie);
 
     expect(response.json().records).toHaveLength(count);
+    expect(response.json().currentMileage).toEqual({ km: 52300, date: "2026-12-08" });
     expect(queries.count()).toBe(2);
   });
 
@@ -159,6 +176,7 @@ describe("GET /api/vehicles/:vehicleId", () => {
     const juan = await seedAccountWithSession("juan@mail.com");
     const juanVehicle = await seedVehicle(juan.accountId, "AB 123 CD");
     await seedServices(juanVehicle, 2);
+    await seedMileage(juanVehicle, 52300, "2026-12-08");
 
     const response = await send(app, "GET", `/api/vehicles/${juanVehicle}`, ana.cookie);
 
@@ -230,6 +248,7 @@ describe("POST /api/vehicles", () => {
       plate: "A 123 BCD",
       recordCount: 0,
       lastRecord: null,
+      currentMileage: null,
     });
     await expectCounterMatches(accountId);
   });
@@ -327,6 +346,7 @@ describe("POST /api/vehicles", () => {
       plate: "AB 123 CD",
       recordCount: 0,
       lastRecord: null,
+      currentMileage: null,
     });
     await expectCounterMatches(accountId);
   });
@@ -404,6 +424,27 @@ describe("PATCH /api/vehicles/:vehicleId", () => {
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({ code: "plateTaken" });
     expect(await plates(cookie)).toEqual(["AB 123 CD", "A 123 BCD"]);
+  });
+
+  it("corregir la patente mantiene el kilometraje y su fecha (CL8 de v9)", async () => {
+    const { accountId, cookie } = await seedAccountWithSession("ana@mail.com");
+    const vehicleId = await seedVehicle(accountId, "AB 123 CD");
+    await seedMileage(vehicleId, 52300, "2026-12-08");
+
+    const response = await send(app, "PATCH", `/api/vehicles/${vehicleId}`, cookie, {
+      plate: "AC 456 DE",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const stored = await runSql(
+      "SELECT plate, current_km, current_km_date FROM vehicles WHERE id = $1",
+      [vehicleId]
+    );
+    expect(stored.rows).toEqual([
+      { plate: "AC 456 DE", current_km: 52300, current_km_date: "2026-12-08" },
+    ]);
+    const body = (await send(app, "GET", `/api/vehicles/${vehicleId}`, cookie)).json();
+    expect(body.currentMileage).toEqual({ km: 52300, date: "2026-12-08" });
   });
 
   it("a la misma patente responde 200 (CL9)", async () => {

@@ -741,6 +741,7 @@ describe("GuanteraProvider", () => {
           plate: "AC 456 DE",
           recordCount: 0,
           lastRecord: null,
+          currentMileage: null,
           years: [],
           year: null,
           matchCount: 0,
@@ -765,6 +766,13 @@ describe("GuanteraProvider", () => {
         expect(getContext().vehicle).toBeNull();
       }
     );
+
+    it("should leave the new vehicle without current mileage (R13 of v9)", async () => {
+      await renderSignedIn();
+      mockedService.addVehicle.mockResolvedValue(apiOk({ id: 7, plate: "AC 456 DE" }, 201));
+      await run((ctx) => ctx.addVehicle("req-1", "AC 456 DE"));
+      expect(getContext().vehicle?.currentMileage).toBeNull();
+    });
 
     it("should return network without connection", async () => {
       await renderSignedIn();
@@ -802,6 +810,70 @@ describe("GuanteraProvider", () => {
       expect(await run((ctx) => ctx.deleteVehicle())).toEqual({ ok: true });
       expect(mockedService.deleteVehicle).toHaveBeenCalledWith(42);
       expect(getContext().vehicle).toEqual(PAGE);
+    });
+  });
+
+  describe("updateMileage (R13 of v9)", () => {
+    it("should change only the current mileage with the response, without asking for the view nor the list", async () => {
+      await renderOpened();
+      const saved = { km: 52300, date: "2026-12-08" };
+      mockedService.updateMileage.mockResolvedValue(apiOk(saved));
+      expect(await run((ctx) => ctx.updateMileage(52300, "2026-12-08"))).toEqual({ ok: true });
+      expect(mockedService.updateMileage).toHaveBeenCalledWith(42, 52300, "2026-12-08");
+      expect(getContext().vehicle).toEqual({ ...PAGE, currentMileage: saved });
+      expect(mockedService.searchRecords).not.toHaveBeenCalled();
+      expect(mockedService.getMe).toHaveBeenCalledTimes(1);
+      expect(mockedService.getVehicle).not.toHaveBeenCalled();
+    });
+
+    it("should keep what the server saved, even if it is lower than before (CL1)", async () => {
+      await renderOpened(pageOf({ currentMileage: { km: 52300, date: "2026-12-08" } }));
+      mockedService.updateMileage.mockResolvedValue(apiOk({ km: 40000, date: "2026-12-09" }));
+      await run((ctx) => ctx.updateMileage(40000, "2026-12-09"));
+      expect(getContext().vehicle?.currentMileage).toEqual({ km: 40000, date: "2026-12-09" });
+    });
+
+    it("should return vehicleNotFound on 404 and keep the open vehicle", async () => {
+      await renderOpened();
+      mockedService.updateMileage.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
+      expect(await run((ctx) => ctx.updateMileage(52300, "2026-12-08"))).toEqual({
+        ok: false,
+        reason: "vehicleNotFound",
+      });
+      expect(getContext().vehicle).toEqual(PAGE);
+    });
+
+    it("should end the session with sessionClosed on 401 sessionClosed", async () => {
+      await renderOpened();
+      mockedService.updateMileage.mockResolvedValue(apiHttpError(401, { code: "sessionClosed" }));
+      expect(await run((ctx) => ctx.updateMileage(52300, "2026-12-08"))).toEqual({
+        ok: false,
+        reason: "sessionClosed",
+      });
+      expect(getContext().status).toBe("signedOut");
+      expect(getContext().signOutNotice).toBe("sessionClosed");
+    });
+
+    it.each([
+      ["without connection", apiNetworkError()],
+      ["with invalidPayload", apiHttpError(400, { code: "invalidPayload" })],
+    ])("should return network %s and keep the state", async (_case, failure) => {
+      await renderOpened();
+      mockedService.updateMileage.mockResolvedValue(failure as never);
+      expect(await run((ctx) => ctx.updateMileage(52300, "2026-12-08"))).toEqual({
+        ok: false,
+        reason: "network",
+      });
+      expect(getContext().vehicle).toEqual(PAGE);
+    });
+
+    it("should return vehicleNotFound without calling the service when there is no open vehicle", async () => {
+      await renderSignedIn();
+      expect(await run((ctx) => ctx.updateMileage(52300, "2026-12-08"))).toEqual({
+        ok: false,
+        reason: "vehicleNotFound",
+      });
+      expect(mockedService.updateMileage).not.toHaveBeenCalled();
     });
   });
 
@@ -1185,15 +1257,19 @@ describe("GuanteraProvider", () => {
     it("should leave the open vehicle as an empty page when it comes without services (R13)", async () => {
       await renderOpened(pageOf({ pageCount: 2 }));
       mockedService.getVehicle.mockResolvedValueOnce(
-        apiOk({ id: 42, plate: "AB 123 CD", records: [] })
+        apiOk({ id: 42, plate: "AB 123 CD", currentMileage: null, records: [] })
       );
       const result = await run((ctx) => ctx.fetchLatest());
-      expect(result).toEqual({ ok: true, vehicle: { id: 42, plate: "AB 123 CD", records: [] } });
+      expect(result).toEqual({
+        ok: true,
+        vehicle: { id: 42, plate: "AB 123 CD", currentMileage: null, records: [] },
+      });
       expect(getContext().vehicle).toEqual({
         id: 42,
         plate: "AB 123 CD",
         recordCount: 0,
         lastRecord: null,
+        currentMileage: null,
         years: [],
         year: null,
         matchCount: 0,
@@ -1202,6 +1278,17 @@ describe("GuanteraProvider", () => {
         records: [],
       });
       expect(getContext().recordsStatus).toBe("ready");
+    });
+
+    it("should keep the current mileage of the response in the empty page (R13 of v9)", async () => {
+      await renderOpened();
+      const mileage = { km: 52300, date: "2026-12-08" };
+      mockedService.getVehicle.mockResolvedValueOnce(
+        apiOk({ id: 42, plate: "AB 123 CD", currentMileage: mileage, records: [] })
+      );
+      await run((ctx) => ctx.fetchLatest());
+      expect(getContext().vehicle?.currentMileage).toEqual(mileage);
+      expect(getContext().vehicle?.records).toEqual([]);
     });
 
     it("should request the open vehicle with getVehicle, never getMe nor the page, and not change the state", async () => {

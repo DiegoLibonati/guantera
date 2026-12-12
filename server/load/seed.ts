@@ -63,6 +63,21 @@ await Db.transaction(async (tx) => {
     ) AS k`
   );
 
+  await tx.query(
+    `UPDATE vehicles v SET current_km = s.km, current_km_date = s.date
+    FROM (
+      SELECT DISTINCT ON (vehicle_id) vehicle_id, km, date
+      FROM services
+      WHERE vehicle_id IN (
+        SELECT v2.id FROM vehicles v2
+        JOIN accounts a ON a.id = v2.account_id
+        WHERE a.email LIKE 'carga-%@guantera.test'
+      )
+      ORDER BY vehicle_id, km DESC, date DESC
+    ) s
+    WHERE v.id = s.vehicle_id`
+  );
+
   return { commit: true, value: undefined };
 });
 

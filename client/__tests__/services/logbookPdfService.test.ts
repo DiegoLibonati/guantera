@@ -26,6 +26,7 @@ import {
 } from "@/constants/supportedCharacters";
 import {
   LOGBOOK_CONTENT_WIDTH,
+  LOGBOOK_PAGE_WIDTH,
   LOGBOOK_LINE_HEIGHT_FACTOR,
   LOGBOOK_WORK_DONE_MAX_HEIGHT,
   LOGBOOK_WORK_DONE_MAX_SIZE,
@@ -57,6 +58,7 @@ const createRecords = (count: number): ServiceRecord[] =>
 const withRecords = (records: ServiceRecord[]): Vehicle => ({
   id: 42,
   plate: "AB 123 CD",
+  currentMileage: null,
   records,
 });
 
@@ -100,6 +102,25 @@ const textBlocks = (doc: PDFDocument, pageIndex: number): TextBlock[] =>
     color: [Number(match[1]), Number(match[2]), Number(match[3])],
     font: fontNameOf(doc, pageIndex, match[4] ?? ""),
     size: Number(match[5]),
+  }));
+
+interface PlacedText {
+  font: string;
+  size: number;
+  x: number;
+  y: number;
+}
+
+const placedTexts = (doc: PDFDocument, pageIndex: number): PlacedText[] =>
+  [
+    ...pageContent(doc, pageIndex).matchAll(
+      /\/(\S+) ([\d.]+) Tf\s+[\d.]+ TL\s+1 0 0 1 ([\d.]+) ([\d.]+) Tm/g
+    ),
+  ].map((match) => ({
+    font: fontNameOf(doc, pageIndex, match[1] ?? ""),
+    size: Number(match[2]),
+    x: Number(match[3]),
+    y: Number(match[4]),
   }));
 
 const expectColor = (
@@ -294,6 +315,93 @@ describe("logbookPdfService", () => {
       expect(last).toBeDefined();
       expectColor([Number(last?.[1]), Number(last?.[2]), Number(last?.[3])], ACCENT);
       expect(content.match(/\bf\b/g)).toHaveLength(1);
+    });
+  });
+
+  describe("current mileage on the cover (RN6 of v9)", () => {
+    const withMileage = (): Vehicle =>
+      createMockVehicle({ currentMileage: { km: 52300, date: "2026-12-08" } });
+
+    const coverTexts = (doc: PDFDocument): PlacedText[] =>
+      placedTexts(doc, 0).filter((text) => text.size === 12);
+
+    const expectCentered = (text: PlacedText, value: string): void => {
+      const width = interRegular.widthOfTextAtSize(value, 12);
+      expect(text.x).toBeCloseTo((LOGBOOK_PAGE_WIDTH - width) / 2, 3);
+    };
+
+    it("should draw three Inter Regular 12 texts in ink under the plate, at 280, 260 and 240", async () => {
+      const content = buildLogbookContent(withMileage(), today);
+      const doc = await PDFDocument.load(await LogbookPdfService.renderLogbookPdf(content), {
+        updateMetadata: false,
+      });
+      const texts = coverTexts(doc);
+      expect(texts.map((text) => text.y)).toEqual([280, 260, 240]);
+      for (const text of texts) expect(text.font).toMatch(/Inter-Regular/);
+      const blocks = textBlocks(doc, 0).filter((block) => block.size === 12);
+      expect(blocks).toHaveLength(3);
+      for (const block of blocks) expectColor(block.color, INK);
+      expectCentered(texts[0]!, "Kilometraje actual: 52.300 km, al 08/12/2026");
+      expectCentered(texts[1]!, "Descargada el 28/11/2026");
+      expectCentered(texts[2]!, "3 services registrados");
+      const plate = placedTexts(doc, 0).find((text) => text.size === 24);
+      expect(plate?.y).toBeGreaterThan(280);
+    });
+
+    it("should draw only two texts, at 280 and 260, without current mileage, as in v8", async () => {
+      const doc = await render(createMockVehicle({ currentMileage: null }));
+      const texts = coverTexts(doc);
+      expect(texts.map((text) => text.y)).toEqual([280, 260]);
+      expectCentered(texts[0]!, "Descargada el 28/11/2026");
+      expectCentered(texts[1]!, "3 services registrados");
+    });
+
+    it("should fit the widest line in LOGBOOK_CONTENT_WIDTH, with WinAnsi characters only", () => {
+      const line = "Kilometraje actual: 2.000.000 km, al 31/12/2026";
+      expect(
+        buildLogbookContent(
+          createMockVehicle({ currentMileage: { km: 2000000, date: "2026-12-31" } }),
+          today
+        ).cover.mileage
+      ).toBe(line);
+      expect(interRegular.widthOfTextAtSize(line, 12)).toBeLessThanOrEqual(LOGBOOK_CONTENT_WIDTH);
+      const supported = new Set(supportedCodePoints());
+      for (const character of line) {
+        expect(supported.has(character.codePointAt(0)!)).toBe(true);
+      }
+    });
+
+    it("should keep the pages, A5 and the other positions of the cover", async () => {
+      const without = await render(createMockVehicle({ currentMileage: null }));
+      const doc = await render(withMileage());
+      expect(doc.getPageCount()).toBe(without.getPageCount());
+      for (const page of doc.getPages()) {
+        const { width, height } = page.getSize();
+        expect(width).toBeCloseTo(419.53);
+        expect(height).toBeCloseTo(595.28);
+      }
+      const others = (texts: PlacedText[]): PlacedText[] =>
+        texts
+          .filter((text) => text.size !== 12)
+          .map((text) => ({ ...text, font: text.font.replace(/-\d+$/, "") }));
+      const withoutFontKeys = (content: string): string =>
+        content.replace(/-\d+ ([\d.]+ Tf)/g, " $1");
+      expect(others(placedTexts(doc, 0))).toEqual(others(placedTexts(without, 0)));
+      for (let index = 1; index < doc.getPageCount(); index += 1) {
+        expect(withoutFontKeys(pageContent(doc, index))).toBe(
+          withoutFontKeys(pageContent(without, index))
+        );
+      }
+    });
+
+    it("should not have metadata with current mileage", async () => {
+      const doc = await render(withMileage());
+      expect(doc.getTitle()).toBeUndefined();
+      expect(doc.getAuthor()).toBeUndefined();
+      expect(doc.getProducer()).toBeUndefined();
+      expect(doc.getCreator()).toBeUndefined();
+      expect(doc.getCreationDate()).toBeUndefined();
+      expect(doc.getModificationDate()).toBeUndefined();
     });
   });
 

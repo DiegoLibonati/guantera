@@ -1,7 +1,8 @@
-import type { Me, Result, SessionAccount, Vehicle } from "@/types/app";
+import type { CurrentMileage, Me, Result, SessionAccount, Vehicle } from "@/types/app";
 
 import VehicleDAO from "@/daos/vehicle.dao";
 
+import { dateHelper } from "@/helpers/date.helper";
 import { dbErrorHelper } from "@/helpers/db_error.helper";
 import { plateHelper } from "@/helpers/plate.helper";
 
@@ -74,6 +75,18 @@ const VehicleService = {
     }
     if (vehicle === null) return { ok: false, code: ERROR_CODES.vehicleNotFound };
     return { ok: true, value: vehicle };
+  },
+
+  updateMileage: async (
+    account: SessionAccount,
+    vehicleId: number,
+    { km, date }: CurrentMileage
+  ): Promise<Result<CurrentMileage>> => {
+    if (!dateHelper.isValidServiceDate(date))
+      return { ok: false, code: ERROR_CODES.invalidPayload };
+    const saved = await VehicleDAO.updateMileage(vehicleId, account.id, km, date);
+    if (saved === null) return { ok: false, code: ERROR_CODES.vehicleNotFound };
+    return { ok: true, value: saved };
   },
 
   delete: async (account: SessionAccount, vehicleId: number): Promise<Result<null>> => {
