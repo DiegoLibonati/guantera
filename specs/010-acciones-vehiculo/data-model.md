@@ -30,7 +30,7 @@ Transiciones:
 - **abierto → cerrado, sin mover el foco**: Atrás. El paso ya no está.
 - **abierto → cerrado, con el foco en lo que sigue**: Tab (CL7). Se quita el paso.
 - **abierto → cerrado, y además pasa lo que se tocó**: un toque afuera. Se quita el paso y se repite el toque sobre el control (CL4, escenario 5 de la User Story 2).
-- **abierto → cerrado, y después la acción**: elegir una opción. El foco va al botón, se quita el paso y después se abre la ventana o la confirmación (R2).
+- **abierto → cerrado, y después la acción**: elegir una opción, con `chooseItem`. El foco va al botón, se quita el paso y después se abre la ventana o la confirmación (R2).
 
 `useAccountMenu` conserva su estado y su API, ahora sobre `useMenuButton`.
 
@@ -66,5 +66,5 @@ No tiene estado propio. Lee dos consultas, que cambian solas al cambiar el ancho
 | `ActionProps.pendingLabel` | `types/props.ts` | `string` → `React.ReactNode` (R7) |
 | `MileageCardProps` | `types/props.ts` | Sin `onUpdate` (R10) |
 | `VehicleActionsProps`, `VehicleMenuProps`, `MenuProps` | `types/props.ts` | Nuevos ([contracts/ui.md](./contracts/ui.md)) |
-| `UseMenuButton` | `types/hooks.ts` | Nuevo. `UseAccountMenu` queda igual |
+| `UseMenuButton` | `types/hooks.ts` | Nuevo: `open`, `buttonRef`, `panelRef`, `toggle`, `handleKeyDown` y `chooseItem`. `UseAccountMenu` queda igual |
 | `MenuPlacement` | `types/app.ts` | Nuevo |

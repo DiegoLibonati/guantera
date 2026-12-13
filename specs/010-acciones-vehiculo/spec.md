@@ -32,6 +32,13 @@ Preguntas de `/speckit-clarify`.
 - Q: Mientras el menú "Más acciones" está abierto, ¿cómo se ve su botón? → A: Conserva el fondo #EDEEF1 que toma al pasar el mouse o presionarlo, mientras el menú esté abierto. Marca qué botón abrió el menú sin sumar colores ni estilos. Queda en RN1 y en el escenario 1 de la User Story 2.
 - Q: En el menú, al pasar el mouse o con el foco del teclado, cada opción toma fondo #EDEEF1. ¿"Eliminar vehículo", que está en rojo #B3261E, cambia de color? → A: Sí. Con el fondo #EDEEF1, el texto y el tacho pasan a #8C1D18, como el tacho de la tarjeta de service (RN3 de v7) y los botones de peligro en texto (RN5 de v4). "Corregir patente" sigue en tinta. Queda en RN3.
 
+### Session 2026-12-12 (analyze)
+
+Decisiones de `/speckit-analyze`, tomadas por el dueño con la opción recomendada.
+
+- Q: En el celular, si los dos botones de la fila 2 entran en un renglón pero el texto de uno no entra en su mitad (por ejemplo, a 320 px con la letra un poco agrandada), ¿quedan de anchos distintos o pasan uno debajo del otro? → A: Pasan uno debajo del otro, a todo el ancho. Siempre quedan mitad y mitad o uno debajo del otro, nunca de anchos distintos. Queda en RN2 y CL3.
+- Q: Si la pantalla es tan baja que el menú "Más acciones" no entra ni debajo ni arriba del botón, ¿qué pasa? → A: Se abre del lado con más lugar, abajo si empatan, y lo que no se ve se alcanza desplazando la pantalla, porque el menú se mueve con su botón. Queda en RN3 y CL14.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### Contexto y usuarios
@@ -139,7 +146,7 @@ Los casos CL1 a CL4 son los de la descripción. Del CL5 en adelante salen de las
 
 - **CL1** — Se abre "Más acciones" cerca del borde de abajo de la pantalla: el menú se abre hacia arriba, completo (RN3).
 - **CL2** — El vehículo se eliminó desde otro dispositivo con la pantalla abierta: al elegir una opción del menú, se abre la ventana o la confirmación de siempre. Al tocar "Guardar" en "Corregir patente", se ve "Este vehículo fue eliminado desde otro dispositivo." y se vuelve a "Mis vehículos", como en RN5 de v3, sin guardar nada. Al confirmar "Eliminar vehículo", se vuelve a "Mis vehículos" sin mensaje de error, como en CL14 de v3 (aclaración del 2026-12-12).
-- **CL3** — La letra del navegador está en "Grande" en el celular: si "Kilometraje" y "Libreta" no entran uno al lado del otro, pasan uno debajo del otro, en el mismo orden (RN2).
+- **CL3** — La letra del navegador está en "Grande" en el celular: si el texto de "Kilometraje" o de "Libreta" no entra en su mitad, pasan uno debajo del otro, en el mismo orden (RN2, aclaración del 2026-12-12, analyze).
 - **CL4** — El menú de la cuenta está abierto y se toca "Más acciones": se cierra el menú de la cuenta y se abre el de "Más acciones", con el mismo toque. Nunca hay dos menús abiertos (RN3).
 - **CL5** — Se toca "Más acciones" con su menú abierto: el menú se cierra, como el de la cuenta (RN3 de v6).
 - **CL6** — Con el menú abierto, se toca Atrás: el menú se cierra sin salir de la pantalla. Otro Atrás sale de la pantalla como siempre, y Atrás nunca vuelve a abrir el menú (RN3 de v6).
@@ -150,6 +157,7 @@ Los casos CL1 a CL4 son los de la descripción. Del CL5 en adelante salen de las
 - **CL11** — En la computadora, la letra del navegador está agrandada y los cuatro botones no entran en una fila: los que no entran pasan a la fila siguiente, en el mismo orden, sin desplazamiento de costado (RN2).
 - **CL12** — Mientras se prepara la libreta en el celular, el botón dice "Preparando…" y el lector de pantalla anuncia "Preparando libreta…"; el resto de la barra y "Más acciones" se pueden usar (RN2, aclaración del 2026-12-12).
 - **CL13** — En un vehículo sin services, la barra queda en una fila también en el celular de 320 px, con "Actualizar kilometraje" a todo el ancho menos el de "Más acciones". Con la letra grande, el texto puede pasar a dos renglones, pero nunca se corta (RN5, RN5 de v4).
+- **CL14** — La pantalla es tan baja que el menú no entra ni debajo ni arriba de "Más acciones", por ejemplo un celular acostado con la letra al 200 %: se abre del lado con más lugar, abajo si empatan, y lo que no se ve se alcanza desplazando la pantalla (RN3, aclaración del 2026-12-12, analyze).
 
 ## Requirements _(mandatory)_
 
@@ -228,7 +236,7 @@ Todo lo de v1 a v9 se mantiene igual, salvo lo de esta tabla.
   - El lector de pantalla los anuncia con el nombre completo: "Actualizar kilometraje" y "Descargar libreta". El nombre que se anuncia contiene el texto que se ve, así que también funcionan con el control por voz, diciendo "Kilometraje" o "Libreta" (WCAG 2.5.3).
   - Mientras se prepara la libreta, "Libreta" dice "Preparando…", y el lector de pantalla anuncia "Preparando libreta…" (aclaración del 2026-12-12).
   - En la tablet y en la computadora dicen "Actualizar kilometraje", "Descargar libreta" y "Preparando libreta…".
-- Si en una pantalla muy angosta, o con la letra grande, los dos botones de la fila 2 no entran uno al lado del otro, pasan uno debajo del otro, a todo el ancho, en el mismo orden (CL3).
+- Si en una pantalla muy angosta, o con la letra grande, el texto de alguno de los dos botones de la fila 2 no entra en su mitad, pasan uno debajo del otro, a todo el ancho, en el mismo orden (CL3). Nunca quedan de anchos distintos (aclaración del 2026-12-12, analyze).
 - Con la letra normal, el texto de cada botón va en un solo renglón desde 320 px. Con la letra agrandada puede pasar a dos renglones, pero nunca se corta (RN5 de v4).
 - La barra está a 24 px de los datos de arriba y de la búsqueda en el celular y la tablet, y a 32 px en la computadora, como los demás bloques de la pantalla (RN4 de v4, aclaración del 2026-12-12).
 - **Orden del foco y del lector de pantalla**: el que se ve, de izquierda a derecha y de arriba abajo, así el foco nunca salta hacia atrás en la pantalla (aclaración del 2026-12-12, clarify).
@@ -252,7 +260,8 @@ Todo lo de v1 a v9 se mantiene igual, salvo lo de esta tabla.
 - **Posición**:
   - Se abre 4 px debajo de "Más acciones", alineado a su borde derecho.
   - Si no entra debajo, en lo que se ve de la pantalla, se abre 4 px arriba del botón (CL1).
-  - Nunca queda cortado por un borde de la pantalla: si alineado al borde derecho del botón se sale por la izquierda, se corre hasta verse completo, a 16 px del borde (CA14).
+  - De costado, nunca queda cortado: si alineado al borde derecho del botón se sale por la izquierda, se corre hasta verse completo, a 16 px del borde (CA14).
+  - Si la pantalla es tan baja que no entra ni debajo ni arriba, se abre del lado con más lugar, abajo si empatan, y lo que no se ve se alcanza desplazando la pantalla, porque el menú se mueve con su botón (CL14, aclaración del 2026-12-12, analyze).
   - El lado se elige al abrirlo. Si la pantalla se desplaza con el menú abierto, el menú se mueve con su botón (CL10).
 - **Opciones**, en este orden:
   1. "Corregir patente", con el ícono `pencil`, en tinta #111418.

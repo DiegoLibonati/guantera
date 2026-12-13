@@ -38,7 +38,7 @@ La tarjeta del kilometraje pierde su botón, y al final de la pantalla no queda 
 
 **Testing**:
 
-- **Client**: Jest + Testing Library + jest-axe, con `setMediaQuery` para los anchos y `renderAppStrict` para montar la app en una dirección. Los nuevos son de `placeMenu`, `Menu`, `VehicleMenu` y `VehicleActions`. Cambian los de `VehiclePage`, `MileageCard`, `EditPlatePage`, `Action`, `texts` y `GuanteraRouter`, que suma un helper para abrir el menú y la prueba de CL4. `AccountMenu.test.tsx` no cambia y tiene que seguir pasando ([research R13](./research.md#r13-pruebas)).
+- **Client**: Jest + Testing Library + jest-axe, con `setMediaQuery` para los anchos y `renderAppStrict` para montar la app en una dirección. Los nuevos son de `placeMenu`, `Menu`, `VehicleMenu` y `VehicleActions`. Cambian los de `VehiclePage`, `MileageCard`, `EditPlatePage`, `MyVehiclesPage`, `Action`, `texts` y `GuanteraRouter`, que suma un helper para abrir el menú y la prueba de CL4. `AccountMenu.test.tsx` no cambia y tiene que seguir pasando ([research R13](./research.md#r13-pruebas)).
 - **Server**: sin cambios; sus tests corren igual en CI.
 - **Cobertura**: 70 % o más en los dos paquetes.
 - **Disposición**: Chrome de escritorio con `<iframe>` del mismo origen a 320, 390, 768, 1.024 y 1.280 px, con la letra normal y al 200 % ([005]).
@@ -73,7 +73,7 @@ La tarjeta del kilometraje pierde su botón, y al final de la pantalla no queda 
     - además: `texts.ts` (cinco textos), `vars.ts` (`DESKTOP_QUERY`, `MENU_VIEWPORT_MARGIN_REM`), `global.css` (`--menu-*`) y `types/` (`props.ts`, `hooks.ts` y `app.ts`).
   - **Tests**:
     - nuevos: `placeMenu`, `Menu`, `VehicleMenu` y `VehicleActions`;
-    - cambian: `VehiclePage`, `MileageCard`, `EditPlatePage`, `Action`, `texts` y `GuanteraRouter`. `Icon.test.tsx` usa "Corregir patente" como texto de ejemplo y no cambia.
+    - cambian: `VehiclePage`, `MileageCard`, `EditPlatePage`, `MyVehiclesPage`, `Action`, `texts` y `GuanteraRouter`. `Icon.test.tsx` usa "Corregir patente" como texto de ejemplo y no cambia.
 - **Server**: nada.
 
 ## Constitution Check
@@ -151,7 +151,7 @@ Solo lo que cambia. El resto queda como en el [plan de v9](../009-kilometraje-ac
     │   ├── constants/texts.ts  vars.ts         # Cinco textos; DESKTOP_QUERY y MENU_VIEWPORT_MARGIN_REM
     │   ├── styles/global.css                   # --account-menu-* pasan a --menu-*
     │   └── types/                              # props.ts, hooks.ts y app.ts
-    └── __tests__/                              # Espejo: los nuevos, y VehiclePage, MileageCard, EditPlatePage, Action, texts y GuanteraRouter
+    └── __tests__/                              # Espejo: los nuevos, y VehiclePage, MileageCard, EditPlatePage, MyVehiclesPage, Action, texts y GuanteraRouter
 ```
 
 **Structure Decision**: el paquete `client/` con sus capas, sin carpetas de primer nivel nuevas, y `server/` sin cambios. La barra y el menú del vehículo son componentes de `components/`, que presentan, y `VehiclePage` sigue orquestando. La lógica compartida de los menús va en `hooks/`, la regla de posición en `helpers/` y su aspecto compartido en un componente.
@@ -190,10 +190,11 @@ El detalle va en `tasks.md` (`/speckit-tasks`). Cada fase termina con los tests 
    2. Un recorrido de un agente en Chrome de escritorio con lo que se pueda probar ahí: V1, V3–V5 y V7 con dos sesiones y "Offline", V2 y V6 en marcos de 320, 390, 768, 1.024 y 1.280 px con la letra normal y al 200 %, y el menú cerca del borde de abajo.
    3. Verificaciones manuales de [quickstart.md](./quickstart.md): V1–V8 en el celular y en la computadora, y las que vienen de 009. Las hace el dueño.
    4. **Mantenimiento**: Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta feature, una línea por decisión, con referencia a la spec (p. ej. '[003] …'). No agregar entradas por agregar: solo información transversal y relevante para futuras features. Candidatas:
-      - `[010]` Los menús (`AccountMenu` y `VehicleMenu`) comparten la lógica de `useMenuButton` (historial, toque afuera, teclado y foco) y el aspecto de `Menu` (`--menu-*`). Elegir una opción pone el foco en el botón, hace `closeAndRelease()` y después actúa. `placeMenu` abre el menú arriba si no entra debajo.
-      - `[010]` La barra de una pantalla arma su DOM en el orden en que se ve en cada ancho (`useMediaQuery` con `DESKTOP_QUERY`), sin `order` de CSS ni `tabindex`. Un texto corto del celular va en `aria-hidden`, con el completo en `visually-hidden`, también en `pendingLabel`.
+      - `[010]` Los menús (`AccountMenu` y `VehicleMenu`) comparten la lógica de `useMenuButton` (historial, toque afuera, teclado y foco) y el aspecto de `Menu` (`--menu-*`). Una opción se elige con `chooseItem`: foco en el botón, `closeAndRelease()` y después la acción. `placeMenu` abre el menú arriba si no entra debajo.
+      - `[010]` Una barra cuyo orden cambia con el ancho arma el DOM en el orden en que se ve (`useMediaQuery` con `DESKTOP_QUERY`), sin `order` de CSS ni `tabindex`. Lo que tiene estado, como un menú, queda en el mismo padre con la misma `key` en todos los anchos, así React no lo crea otra vez. Un texto corto del celular va en un `span` con `aria-hidden` y el completo en `visually-hidden`, también en `pendingLabel`.
       - La línea `[006]` del menú de la cuenta pasa a nombrar `useMenuButton`, y la `[007]` de los botones con solo un ícono pasa a siete, con "Más acciones", cuyo globo dice menos que su nombre.
-      - La línea `[004]` de la pantalla del vehículo, si nombra "Corregir patente" o el final de la pantalla.
+      - La línea `[007]` de `useMediaQuery`, si conviene sumar `DESKTOP_QUERY`.
+      - La línea `[002]` de N+1: el resultado de `nplus1 scan` del paso 6.1.
 
       En ese mismo paso, actualizar `specs/README.md`:
       - la fila de 010 (número, nombre, qué aporta, estado y rama);

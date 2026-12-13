@@ -60,13 +60,13 @@ interface VehicleActionsProps {
 
 | Ancho | Con services | Sin services |
 | --- | --- | --- |
-| Desde 64 rem (`DESKTOP_QUERY`) | `div.vehicle-actions.vehicle-actions--wide`: `add-record`, `update-mileage`, `download-logbook`, `vehicle-menu-button` | `div.vehicle-actions.vehicle-actions--wide`: `update-mileage`, `vehicle-menu-button` |
+| Desde 64 rem (`DESKTOP_QUERY`) | `div.vehicle-actions` > `div.vehicle-actions__row`: `add-record`, `update-mileage`, `download-logbook`, `vehicle-menu-button` | `div.vehicle-actions` > `div.vehicle-actions__row`: `update-mileage`, `vehicle-menu-button` |
 | Menos de 64 rem | `div.vehicle-actions`, con `div.vehicle-actions__row` (`add-record`, `vehicle-menu-button`) y debajo `div.vehicle-actions__pair` (`update-mileage`, `download-logbook`) | `div.vehicle-actions` > `div.vehicle-actions__row`: `update-mileage`, `vehicle-menu-button` |
 
 - `.vehicle-actions`: grilla, `gap: var(--space-2)`, `--action-padding-inline: var(--full-width-action-padding-inline)`.
-- `.vehicle-actions--wide`: flex, `flex-wrap: wrap`, `justify-content: flex-start`; cada botón del ancho de su texto.
-- `.vehicle-actions__row`: grilla `1fr auto`, `gap: var(--space-2)`.
-- `.vehicle-actions__pair`: flex, `flex-wrap: wrap`, `gap: var(--space-2)`; cada botón `flex: 1 1 0` y `min-width: min(100%, max-content)`.
+- `.vehicle-actions__row`: grilla `minmax(0, 1fr) auto`, `gap: var(--space-2)`. Desde `@media (min-width: 64rem)`: flex, `flex-wrap: wrap`, `justify-content: flex-start`, con cada botón del ancho de su texto.
+- `.vehicle-actions__pair`: flex, `flex-wrap: wrap`, `gap: var(--space-2)`; cada botón `flex: 1 1 calc(50% - var(--space-2) / 2)` y `min-width: min(100%, max-content)`: mitad y mitad, o uno debajo del otro si el texto de uno no entra en su mitad.
+- "Más acciones" está siempre dentro de `.vehicle-actions__row` y lleva siempre la misma `key`, así React no lo crea otra vez al cruzar los 64 rem (R6).
 - El orden del DOM es el orden del foco y del lector (aclaración del 2026-12-12). Ningún `tabindex` positivo ni `order` de CSS.
 
 ## `VehicleMenu` (nuevo)
@@ -130,13 +130,13 @@ El de `useMenuButton` (R1), igual que el menú de la cuenta (RN3 de v6):
 | Otro clic en el botón | Cierra y quita el paso (CL5) |
 | Atrás | Cierra sin salir de la pantalla (CL6) |
 | Toque afuera | Cierra, quita el paso y, si se tocó un control (por ejemplo, "Agregar service" o el botón de la cuenta), repite el toque (CL4) |
-| "Corregir patente" | Foco al botón, `closeAndRelease()`, y después `onEditPlate()` (R2) |
-| "Eliminar vehículo" | Foco al botón, `closeAndRelease()`, y después `onDeleteVehicle(button)` (R2) |
+| "Corregir patente" | `chooseItem(onEditPlate)`: foco al botón, `closeAndRelease()` y después `onEditPlate()` (R2) |
+| "Eliminar vehículo" | `chooseItem(() => onDeleteVehicle(button))`: foco al botón, `closeAndRelease()` y después `onDeleteVehicle(button)` (R2) |
 
 ### Posición (R3)
 
 - Por defecto, `top: calc(100% + var(--menu-offset))` y `right: 0`.
-- Al abrir, `placeMenu(button.getBoundingClientRect(), { width, height }, { clientWidth, clientHeight }, MENU_VIEWPORT_MARGIN_REM × letra de la raíz)` decide:
+- Al abrir, con el panel en su lugar de abajo y sin corrimiento, `placeMenu(button.getBoundingClientRect(), panel.getBoundingClientRect(), { width: clientWidth, height: clientHeight }, MENU_VIEWPORT_MARGIN_REM × letra de la raíz)` decide:
   - `side`: con `above`, la clase `menu--above` cambia a `top: auto; bottom: calc(100% + var(--menu-offset))`;
   - `shift`: va como `translate` en px, en el estilo del panel.
 
@@ -150,6 +150,7 @@ interface MenuProps {
   labelledBy: string;
   open: boolean;
   panelRef: React.RefObject<HTMLDivElement | null>;
+  className?: string | undefined;
   side?: "below" | "above" | undefined;
   shift?: number | undefined;
   header?: React.ReactNode;
@@ -158,7 +159,7 @@ interface MenuProps {
 }
 ```
 
-- Dibuja `div.menu` (con `.menu--above` si corresponde), con `hidden` e `inert` mientras está cerrado. Adentro van `header` y la `ul#listId` con `role="menu"`, `aria-labelledby` y `onKeyDown`.
+- Dibuja `div.menu` (con `.menu--above` si corresponde y la `className` que reciba), con `hidden` e `inert` mientras está cerrado. Adentro van `header` y la `ul#listId` con `role="menu"`, `aria-labelledby` y `onKeyDown`.
 - `Menu.css` tiene lo que hoy está en `AccountMenu.css` para el panel y las opciones, con los nombres nuevos:
   - el panel: `position: absolute`, `z-index: 1`, el ancho, el fondo, el borde, las esquinas, la sombra, la transición y `@starting-style`;
   - `.menu__item`: tinta, 16 px, a todo el ancho, `min-height: var(--control-height)`, `gap: var(--space-2)` y relleno `var(--space-3)`. Toma fondo `--color-secondary-hover` con `:hover` y `:focus-visible`, y el anillo de `[tabindex="-1"]:focus-visible`, como hoy;
@@ -168,7 +169,7 @@ interface MenuProps {
 ## `AccountMenu` (cambia, sin cambios visibles)
 
 - Usa `useAccountMenu`, que ahora está armado sobre `useMenuButton` (R1).
-- Su panel pasa a ser `Menu`, con el email como `header` y `listId="account-menu-list"`. Las opciones usan `menu__item`.
+- Su panel pasa a ser `Menu`, con el email como `header`, `listId="account-menu-list"`, `labelledBy="account-menu-email"` y `className="account-menu__panel"`, la clase con la que lo encuentra `AccountMenu.test.tsx`. Las opciones usan `menu__item`.
 - Se mantienen:
   - el botón;
   - `#account-menu-email` y la línea entre el email y la lista, que queda en `AccountMenu.css`;

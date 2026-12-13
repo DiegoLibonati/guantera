@@ -27,7 +27,7 @@ La spec no dejó nada sin resolver: las cinco preguntas de antes de redactarla y
   2. llaman a `closeAndRelease()`;
   3. cuando el paso del menú ya se quitó, actúan.
 
-  "Corregir patente" navega a `#/vehicles/{vehículo}/edit` con el `search` de la pantalla, agregando un paso, como en v9. "Eliminar vehículo" abre la confirmación, que agrega su propio paso (`useConfirmHistory`), como en v4.
+  `useMenuButton` lo ofrece como `chooseItem(action)`, y el menú de la cuenta también lo usa para "Mi perfil" y "Cerrar sesión" (al armar las tareas). "Corregir patente" navega a `#/vehicles/{vehículo}/edit` con el `search` de la pantalla, agregando un paso, como en v9. "Eliminar vehículo" abre la confirmación, que agrega su propio paso (`useConfirmHistory`), como en v4.
 - **Historial que queda**: el mismo que en v9. Con la ventana abierta, [pantalla, ventana]; Atrás o `goBack` vuelven a la pantalla. Con la confirmación abierta, [pantalla, confirmación]. Los tests de historial de `GuanteraRouter.test.tsx`, por ejemplo "should stay on page 3 without asking again after Corregir patente and a cancelled delete", siguen valiendo; solo cambia cómo se llega a la opción.
 - **Descartado**: reemplazar el paso del menú por la dirección de la ventana (`navigate(..., { replace: true })`), como hace el `<Link>` de "Mi perfil". Ahorra un ir y volver en el historial, pero depende de que el paso del menú ya esté puesto y no sirve para la confirmación, que necesita su propio paso. Una sola forma para las dos opciones es más fácil de probar.
 
@@ -35,18 +35,18 @@ La spec no dejó nada sin resolver: las cinco preguntas de antes de redactarla y
 
 - **Decisión**: un helper puro, `helpers/placeMenu.ts`, hermano de `placeTooltip`. Recibe:
   - el rectángulo del botón;
-  - el tamaño del menú;
+  - el rectángulo del menú medido en su lugar de abajo (4 px debajo del botón y alineado a su borde derecho, sin corrimiento). De ahí saca la distancia al botón y el ancho, así JS no repite `--menu-offset` (cambio del 2026-12-12, al armar las tareas);
   - el tamaño de lo que se ve de la pantalla;
   - el margen.
 
   Devuelve `{ side: "below" | "above", shift }`:
-  - `below` si el menú entra debajo, a 4 px del botón y sin pasar el margen de abajo;
-  - si no, `above` si entra arriba;
-  - si no entra de ningún lado, el lado con más lugar;
-  - `shift` corre el menú de costado lo justo para que quede a un margen de los dos bordes. Alineado al borde derecho del botón, casi siempre vale 0 (RN3).
+  - `below` si el menú entra debajo, sin pasar el margen de abajo;
+  - si no, `above` si entra arriba, a la misma distancia del botón, sin pasar el margen de arriba;
+  - si no entra de ningún lado, el lado con más lugar, y `below` si empatan. Lo que no se ve se alcanza desplazando la pantalla, porque ningún contenedor de la pantalla recorta lo que se sale (CL14, cambio del 2026-12-12, al analizar las tareas);
+  - `shift` corre el menú de costado lo justo para que quede a un margen de los dos bordes; si los dos no se pueden cumplir, gana el izquierdo. Alineado al borde derecho del botón, casi siempre vale 0 (RN3).
 
   El margen es `MENU_VIEWPORT_MARGIN_REM = 1` (16 px con la letra normal), leído en px con la letra de la raíz, como hace el globo con `TOOLTIP_VIEWPORT_MARGIN_REM`. Son los "16 px de cada lado" de RN3 de v6.
-- **Cómo se aplica**: `VehicleMenu` lo calcula en un `useLayoutEffect` al abrir, antes de pintar, con el menú ya visible para medirlo. El lado va como clase (`menu--above`), y el corrimiento como `translate` en el estilo del elemento. CSP no bloquea los estilos puestos desde JS; el globo hace lo mismo con `top` y `left`. El menú es `position: absolute` dentro de un contenedor `position: relative`, así que al desplazar la pantalla se mueve con el botón y no se vuelve a calcular (CL10).
+- **Cómo se aplica**: `VehicleMenu` lo calcula en un `useLayoutEffect` al abrir, antes de pintar, con el menú ya visible y en su lugar de abajo para medirlo. Cada vez que se abre se mide de nuevo desde abajo. El lado va como clase (`menu--above`), y el corrimiento como `translate` en el estilo del elemento. CSP no bloquea los estilos puestos desde JS; el globo hace lo mismo con `top` y `left`. El menú es `position: absolute` dentro de un contenedor `position: relative`, así que al desplazar la pantalla se mueve con el botón y no se vuelve a calcular (CL10).
 - **Descartado**:
   - `position: fixed` con `top` y `left`, como el globo: obliga a recalcular en cada desplazamiento. El globo lo necesita porque vive en la capa superior (`popover`), y el menú no.
   - Ubicarlo con CSS (anchor positioning con `position-try-fallbacks`): no se puede confiar todavía en que funcione en todos los navegadores de v1, y el helper ya existe para el globo.
@@ -59,7 +59,7 @@ La spec no dejó nada sin resolver: las cinco preguntas de antes de redactarla y
   - la lista `role="menu"`;
   - lo que vaya arriba de la lista, que le pasa quien lo usa (el email, en el de la cuenta).
 
-  Las clases de las opciones viven en `Menu.css`: `menu__item`, `menu__item--danger` (rojo, y #8C1D18 al pasar el mouse o con el foco) y `menu__separator`. `AccountMenu` pasa a usar `Menu` y esas clases sin cambiar cómo se ve. Las variables `--account-menu-width`, `--account-menu-offset` y `--account-menu-shadow` pasan a `--menu-width`, `--menu-offset` y `--menu-shadow`, porque el uso ahora es "menú" ([004]).
+  Las clases de las opciones viven en `Menu.css`: `menu__item`, `menu__item--danger` (rojo, y #8C1D18 al pasar el mouse o con el foco) y `menu__separator`. `AccountMenu` pasa a usar `Menu` y esas clases sin cambiar cómo se ve. `Menu` recibe además una `className`, y `AccountMenu` le pasa `account-menu__panel`, la clase con la que `AccountMenu.test.tsx` encuentra el panel. Así ese test sigue sin cambios (al armar las tareas). Las variables `--account-menu-width`, `--account-menu-offset` y `--account-menu-shadow` pasan a `--menu-width`, `--menu-offset` y `--menu-shadow`, porque el uso ahora es "menú" ([004]).
 - **Por qué**: RN3 dice "el mismo aspecto". El arreglo del fondo de las opciones al abrir con un clic (T123 de 006) queda en un solo lugar y vale para los dos menús. Que un componente use las clases de otro ya pasa con `Action`: lo que navega es un `<Link>` con sus clases.
 - **Descartado**: copiar en `VehicleMenu.css` las 50 líneas del panel y de las opciones de `AccountMenu.css`. Cualquier arreglo futuro habría que hacerlo dos veces.
 
@@ -85,7 +85,7 @@ La spec no dejó nada sin resolver: las cinco preguntas de antes de redactarla y
   | Computadora (desde 64 rem) | Una fila: "Agregar service", "Actualizar kilometraje", "Descargar libreta", "Más acciones" | Una fila: "Actualizar kilometraje", "Más acciones" |
   | Celular y tablet | Fila 1: "Agregar service", "Más acciones". Fila 2: "Actualizar kilometraje", "Descargar libreta" | Una fila: "Actualizar kilometraje", "Más acciones" |
 
-  Cada botón conserva su `key` y su `id`, así React lo mueve en lugar de crearlo otra vez al cruzar el corte.
+  La primera fila es siempre `.vehicle-actions__row`, y "Más acciones" va siempre ahí, con su `key`. En la computadora, esa misma fila tiene los cuatro botones. Así, al cruzar el corte (por ejemplo, al girar una tablet), React conserva "Más acciones" y "Agregar service" en lugar de crearlos otra vez, y un menú abierto sigue abierto con su paso en el historial. "Actualizar kilometraje" y "Descargar libreta" cambian de contenedor y se crean otra vez; si uno tenía el foco, lo pierde. React solo mueve un elemento sin crearlo otra vez dentro del mismo padre, así que un contenedor distinto por ancho (`.vehicle-actions--wide`) habría creado otra vez el menú: se cerraría y dejaría un paso muerto en el historial (al armar las tareas).
 - **Por qué**: aclaración de `/speckit-clarify`. Con el DOM y la vista en el mismo orden, el foco y el lector nunca saltan hacia atrás (técnica C27 de WCAG para 1.3.2 y 2.4.3). Es la misma herramienta con la que el paginador elige entre `IconButton` y `Action` ([007]).
 - **Descartado**:
   - Un solo DOM reordenado con `order` o con la grilla: en el celular, el foco iría de "Agregar service" a la fila 2 y volvería a subir a "Más acciones", que es lo que el dueño descartó.
@@ -107,9 +107,8 @@ La spec no dejó nada sin resolver: las cinco preguntas de antes de redactarla y
 
 - **Decisión**: `VehicleActions.css`:
   - `.vehicle-actions`: grilla con `gap: var(--space-2)` y `--action-padding-inline: var(--full-width-action-padding-inline)`, como hoy `.vehicle-page__actions`.
-  - `.vehicle-actions__row`: grilla `1fr auto`, con el botón ancho y "Más acciones" a su derecha (fila 1, y la única fila sin services en el celular y la tablet).
-  - `.vehicle-actions__pair`: flex con `flex-wrap: wrap` y `gap: var(--space-2)`. Cada botón lleva `flex: 1 1 0` y `min-width: min(100%, max-content)`: con lugar, quedan mitad y mitad; si no entran en un renglón, el segundo baja y los dos ocupan todo el ancho, en el mismo orden (CL3).
-  - `.vehicle-actions--wide`: flex con `flex-wrap: wrap` y `justify-content: flex-start`, con cada botón del ancho de su texto. Si no entran, pasan a la fila siguiente (CL11).
+  - `.vehicle-actions__row`: grilla `minmax(0, 1fr) auto` con `gap: var(--space-2)`, con el botón ancho y "Más acciones" a su derecha (fila 1, y la única fila sin services en el celular y la tablet). Desde `@media (min-width: 64rem)`, el mismo corte que `DESKTOP_QUERY`, pasa a flex con `flex-wrap: wrap` y `justify-content: flex-start`, con cada botón del ancho de su texto. Si no entran, pasan a la fila siguiente (CL11).
+  - `.vehicle-actions__pair`: flex con `flex-wrap: wrap` y `gap: var(--space-2)`. Cada botón lleva `flex: 1 1 calc(50% - var(--space-2) / 2)` y `min-width: min(100%, max-content)`: si los dos textos entran en su mitad, quedan mitad y mitad; si uno no entra en la suya, el segundo baja y los dos ocupan todo el ancho, en el mismo orden (CL3). Nunca quedan de anchos distintos (cambio del 2026-12-12, al analizar las tareas).
 
   La barra es hija directa de `.vehicle-page`, así que su distancia a la tarjeta y a la búsqueda es `--section-gap`, de 24 px y 32 desde 64 rem (aclaración del 2026-12-12), sin reglas propias.
 - **Cuentas con la letra normal, a 320 px**:
@@ -117,7 +116,9 @@ La spec no dejó nada sin resolver: las cinco preguntas de antes de redactarla y
   - "Kilometraje" ocupa unos 125: el texto, de unos 82 px en Inter de 16 px, más el ícono de 20, 8 entre los dos, el relleno de `min(--space-3, --full-width-action-padding-inline − --space-1)` del lado del ícono, el del otro lado y el borde.
 
   Entra en un renglón, como pide RN5 de v4. El recorrido en Chrome (R13) lo mide.
-- **Descartado**: una consulta de contenedor con un ancho en rem para pasar a una columna. El ancho depende de lo que mide "Kilometraje" en Inter, y con `flex-wrap` se ajusta solo.
+- **Descartado**:
+  - una consulta de contenedor con un ancho en rem para pasar a una columna. El ancho depende de lo que mide "Kilometraje" en Inter, y con `flex-wrap` se ajusta solo;
+  - `flex: 1 1 0`: si los dos caben en un renglón pero uno no cabe en su mitad, toma lo que necesita y quedan de anchos distintos, por ejemplo a 320 px con la letra entre 110 % y 123 %.
 
 ## R9. Cómo se reparte la pantalla del vehículo
 
