@@ -19,6 +19,15 @@ export interface UseConfirmHistory {
   release: () => Promise<void>;
 }
 
+export interface UseMenuButton {
+  open: boolean;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  panelRef: RefObject<HTMLDivElement | null>;
+  toggle: () => void;
+  handleKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  chooseItem: (action: () => void) => void;
+}
+
 export interface UseAccountMenu {
   open: boolean;
   buttonRef: RefObject<HTMLButtonElement | null>;

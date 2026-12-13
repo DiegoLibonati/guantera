@@ -74,7 +74,7 @@ En cada fase, los tests van primero y tienen que fallar antes de implementar, sa
 
     Las tres variables `--account-menu-*` solo están en `global.css` y en ese archivo. De los tests, solo `AccountMenu.test.tsx` usa clases del menú: busca `.account-menu__panel` y `account-menu__arrow`, que se queda;
   - `placeTooltip` recibe `anchor`, `size`, `viewport` y `margin`. `Tooltip` lee la letra de la raíz con `getComputedStyle(document.documentElement).fontSize`;
-  - `Action` (`client/src/components/Action/Action.tsx`) pone `pendingLabel` dentro del botón y en un `<span className="visually-hidden" aria-live="polite">` hermano, fuera del botón. `ActionProps.pendingLabel` es `string`. Los tests de ts-jest compilan con tipos: un tipo que no coincide hace fallar el test;
+  - `Action` (`client/src/components/Action/Action.tsx`) pone `pendingLabel` dentro del botón y en un `<span className="visually-hidden" aria-live="polite">` hermano, fuera del botón. `ActionProps.pendingLabel` es `string`. Los tests de ts-jest no controlan tipos (`isolatedModules`): un tipo que no coincide lo muestra `npx tsc -p tsconfig.test.json --noEmit`, y así se ve que T006 falla antes de T007 (corregido al implementar);
   - `.action.icon-button` (`IconButton.css`) fija el ancho en `--control-height` y saca el relleno, y le gana a `--action-padding-inline` de la barra;
   - jsdom guarda y devuelve `style.translate`;
   - `client/src/pages/VehiclePage/VehiclePage.tsx`:
@@ -132,7 +132,7 @@ Lo que suma v10:
 
 **Propósito**: confirmar que la rama parte de un estado sano y dejar en los documentos de diseño lo que decidió esta lista. v10 no suma dependencias.
 
-- [ ] T001 Comprobar el punto de partida en la rama `010-acciones-vehiculo`, antes de cambiar nada:
+- [X] T001 Comprobar el punto de partida en la rama `010-acciones-vehiculo`, antes de cambiar nada:
   - `npm run lint`, `npm run type-check` y `npm test` en `client/` (Node 22) y en `server/` (Node 24, con Docker corriendo);
   - `npm run build` en `client/`: anotar el peso con gzip del chunk inicial (`index-*.js`) y del CSS. Es la base para comparar en T033; v9 cerró con 113,05 kB y 5,77 kB;
   - `sh .husky/pre-commit` desde la raíz, sin nada en el área de preparación (`git diff --cached --quiet`): pasa.
@@ -158,36 +158,36 @@ Lo que suma v10:
 
 **⚠️ CRITICAL**: ninguna historia puede empezar hasta terminar esta fase.
 
-- [ ] T003 [P] Primero, en `client/__tests__/constants/texts.test.ts`, un `describe("v10 texts")` que falla porque los textos no existen ([contracts/ui.md](./contracts/ui.md#se-agregan)):
+- [X] T003 [P] Primero, en `client/__tests__/constants/texts.test.ts`, un `describe("v10 texts")` que falla porque los textos no existen ([contracts/ui.md](./contracts/ui.md#se-agregan)):
   - `moreActions` es "Más acciones", `updateMileageShort` "Kilometraje", `downloadLogbookShort` "Libreta" y `buildingShort` "Preparando…", con el carácter `…`, como `building`;
   - `moreActionsFor("AB 123 CD")` da "Más acciones para AB 123 CD".
-- [ ] T004 Sumar a `client/src/constants/texts.ts` los cinco textos de la tabla de [contracts/ui.md](./contracts/ui.md#se-agregan): `moreActions`, `moreActionsFor(plate)`, `updateMileageShort`, `downloadLogbookShort` y `buildingShort`, junto a `addRecord`, `updateMileage`, `downloadLogbook` y `building`. Pasa T003, y el test de `texts` que busca caracteres usados como ícono sigue pasando.
-- [ ] T005 [P] En `client/src/constants/vars.ts` ([contracts/ui.md](./contracts/ui.md#constantes-y-variables)):
+- [X] T004 Sumar a `client/src/constants/texts.ts` los cinco textos de la tabla de [contracts/ui.md](./contracts/ui.md#se-agregan): `moreActions`, `moreActionsFor(plate)`, `updateMileageShort`, `downloadLogbookShort` y `buildingShort`, junto a `addRecord`, `updateMileage`, `downloadLogbook` y `building`. Pasa T003, y el test de `texts` que busca caracteres usados como ícono sigue pasando.
+- [X] T005 [P] En `client/src/constants/vars.ts` ([contracts/ui.md](./contracts/ui.md#constantes-y-variables)):
   - `DESKTOP_QUERY = "(min-width: 64rem)"`, junto a `WIDE_SCREEN_QUERY`;
   - `MENU_VIEWPORT_MARGIN_REM = 1`, junto a `TOOLTIP_VIEWPORT_MARGIN_REM`.
 
   No llevan test propio: las usan T015 y T020.
-- [ ] T006 [P] Primero, en `client/__tests__/components/Action.test.tsx`, dentro del `describe("pending")`, `pendingLabel` como nodo (R7). Falla al compilar, porque `pendingLabel` es `string`. Con `pendingLabel={<><span aria-hidden="true">Preparando…</span><span className="visually-hidden">Preparando libreta…</span></>}`:
+- [X] T006 [P] Primero, en `client/__tests__/components/Action.test.tsx`, dentro del `describe("pending")`, `pendingLabel` como nodo (R7). Falla al compilar, porque `pendingLabel` es `string`. Con `pendingLabel={<><span aria-hidden="true">Preparando…</span><span className="visually-hidden">Preparando libreta…</span></>}`:
   - el botón se llama "Preparando libreta…", tiene `aria-disabled="true"`, y su `span` con `aria-hidden` dice "Preparando…";
   - la región `aria-live="polite"`, fuera del botón, tiene los dos `span`;
   - jest-axe sin excepciones.
-- [ ] T007 `client/src/types/props.ts`: `pendingLabel?: React.ReactNode` en `ActionProps`. `Action.tsx` no cambia. Pasa T006.
-- [ ] T008 [P] Primero `client/__tests__/helpers/placeMenu.test.ts`, nuevo, armado como `placeTooltip.test.ts` (R3). Falla porque el helper no existe. Con una pantalla de 390 × 844 px y 16 px de margen, salvo que se diga otra cosa:
+- [X] T007 `client/src/types/props.ts`: `pendingLabel?: React.ReactNode` en `ActionProps`. `Action.tsx` no cambia. Pasa T006.
+- [X] T008 [P] Primero `client/__tests__/helpers/placeMenu.test.ts`, nuevo, armado como `placeTooltip.test.ts` (R3). Falla porque el helper no existe. Con una pantalla de 390 × 844 px y 16 px de margen, salvo que se diga otra cosa:
   - **abajo**: el botón `{ top: 300, right: 374, bottom: 348, left: 326 }` y el menú medido abajo `{ top: 352, right: 374, bottom: 460, left: 134 }` dan `{ side: "below", shift: 0 }`;
   - **arriba** (CL1): el botón de 760 a 808 y el menú medido abajo de 812 a 920 dan `above`, porque arriba entra (de 648 a 756);
   - **justo en el margen**: con el botón de 600 a 648, un menú de 176 px de alto (hasta 828, que es 844 − 16) va abajo, y uno de 177, arriba;
   - **no entra de ningún lado**, en una pantalla de 200 px de alto con un menú de 108: con el botón de 80 a 128 va `above` (80 px arriba contra 72 abajo), y de 76 a 124, `below`, porque empatan;
   - **corrimiento** (CA14): un menú abajo con `left: 4` da `shift: 12`; con `right: 380`, `shift: -6`; uno de 380 px de ancho, que no puede cumplir los dos márgenes, da `shift: 12`, porque gana el izquierdo;
   - **el margen en px**: con 32 (la letra de la raíz al 200 %), el botón de 600 a 648 y un menú hasta 820, que con 16 entra abajo, va arriba.
-- [ ] T009 `client/src/helpers/placeMenu.ts` y `MenuPlacement { side: "below" | "above"; shift: number }` en `client/src/types/app.ts`, junto a `TooltipPlacement` ([data-model.md](./data-model.md#vehiclemenu-nuevo-r3)). La firma es `placeMenu(anchor, panel, viewport, margin): MenuPlacement`, con `anchor` y `panel` como `{ top, right, bottom, left }` (el panel, medido en su lugar de abajo) y `viewport` como `{ width, height }`. Sigue las reglas de R3: la distancia al botón es `panel.top - anchor.bottom`. Pasa T008.
-- [ ] T010 [P] Primero `client/__tests__/components/Menu.test.tsx`, nuevo (R4, [contracts/ui.md](./contracts/ui.md#menu-nuevo)). Falla porque el componente no existe. Con un `header` de prueba, dos opciones `menuitem` y una línea:
+- [X] T009 `client/src/helpers/placeMenu.ts` y `MenuPlacement { side: "below" | "above"; shift: number }` en `client/src/types/app.ts`, junto a `TooltipPlacement` ([data-model.md](./data-model.md#vehiclemenu-nuevo-r3)). La firma es `placeMenu(anchor, panel, viewport, margin): MenuPlacement`, con `anchor` y `panel` como `{ top, right, bottom, left }` (el panel, medido en su lugar de abajo) y `viewport` como `{ width, height }`. Sigue las reglas de R3: la distancia al botón es `panel.top - anchor.bottom`. Pasa T008.
+- [X] T010 [P] Primero `client/__tests__/components/Menu.test.tsx`, nuevo (R4, [contracts/ui.md](./contracts/ui.md#menu-nuevo)). Falla porque el componente no existe. Con un `header` de prueba, dos opciones `menuitem` y una línea:
   - **cerrado**: `div.menu` con `hidden` e `inert`;
   - **abierto**: sin `hidden` ni `inert`; la `ul` con el `id` de `listId`, `role="menu"` y el `aria-labelledby` de `labelledBy`; la línea con `role="separator"`;
   - **el resto del marcado**: el `header` va antes de la lista, y la `className` se suma a `menu`;
   - **lado y corrimiento**: con `side="above"`, la clase `menu--above`; sin `side` o con `"below"`, sin esa clase. Con `shift={12}`, `style.translate` es `12px`, y con `0`, vacío;
   - **teclado**: `onKeyDown` recibe las teclas de la lista;
   - jest-axe sin excepciones, abierto y cerrado.
-- [ ] T011 El componente `Menu` ([contracts/ui.md](./contracts/ui.md#menu-nuevo)), hasta que pase T010:
+- [X] T011 El componente `Menu` ([contracts/ui.md](./contracts/ui.md#menu-nuevo)), hasta que pase T010:
   - `client/src/types/props.ts`: `MenuProps`, con los campos del contrato;
   - `client/src/components/Menu/Menu.tsx`: `<div ref={panelRef} className="menu …" hidden={!open} inert={!open} style={{ translate }}>`, con `header` y `<ul id={listId} role="menu" aria-labelledby={labelledBy} className="menu__list" onKeyDown={onKeyDown}>`;
   - `client/src/components/Menu/Menu.css`, con las reglas de `AccountMenu.css` y los nombres nuevos:
@@ -197,7 +197,7 @@ Lo que suma v10:
     - `.menu__item--danger`: `color: var(--color-danger)`, que pasa a `var(--color-danger-strong)` con `:hover` y `:focus-visible` (aclaración del 2026-12-12);
     - `.menu__separator`: `border-top: 0.0625rem solid var(--color-line)`;
   - `client/src/styles/global.css`: `--account-menu-width`, `--account-menu-offset` y `--account-menu-shadow` pasan a `--menu-width`, `--menu-offset` y `--menu-shadow`, con los mismos valores, y `client/src/components/AccountMenu/AccountMenu.css` usa los nombres nuevos hasta T013.
-- [ ] T012 [P] `useMenuButton` (R1, [data-model.md](./data-model.md#usemenubutton-nuevo-r1)):
+- [X] T012 [P] `useMenuButton` (R1, [data-model.md](./data-model.md#usemenubutton-nuevo-r1)):
   - `client/src/types/hooks.ts`: `UseMenuButton { open; buttonRef; panelRef; toggle; handleKeyDown; chooseItem }`, con los tipos de `UseAccountMenu`, más `chooseItem: (action: () => void) => void`. `UseAccountMenu` no cambia;
   - `client/src/hooks/useMenuButton.tsx`: la lógica de `useAccountMenu` que no es del menú de la cuenta (ver "Decisiones de esta lista"). `closeAndRelease` queda adentro, y `chooseItem(action)` pone el foco en `buttonRef` y llama a `closeAndRelease().then(action)`;
   - `client/src/hooks/useAccountMenu.tsx`: usa `useMenuButton` y conserva su API:
@@ -205,7 +205,7 @@ Lo que suma v10:
     - `handleLogoutClick`: `chooseItem(onLogout)`.
 
   Pasan sin cambios `client/__tests__/components/AccountMenu.test.tsx`, `client/__tests__/components/AppHeader.test.tsx` y el `describe("account menu")` de `client/__tests__/router/GuanteraRouter.test.tsx`.
-- [ ] T013 `AccountMenu` sobre `Menu`, después de T011 y T012 ([contracts/ui.md](./contracts/ui.md#accountmenu-cambia-sin-cambios-visibles)):
+- [X] T013 `AccountMenu` sobre `Menu`, después de T011 y T012 ([contracts/ui.md](./contracts/ui.md#accountmenu-cambia-sin-cambios-visibles)):
   - `client/src/components/AccountMenu/AccountMenu.tsx`: el panel pasa a `<Menu listId="account-menu-list" labelledBy="account-menu-email" className="account-menu__panel" header={<p id="account-menu-email" …>} …>`, y las dos opciones usan `menu__item` en lugar de `account-menu__item`;
   - `client/src/components/AccountMenu/AccountMenu.css`: se queda con `.account-menu`, el botón, el anillo de la foto, la flecha y `.account-menu__email`. La línea entre el email y la lista pasa de `border-top` de `.account-menu__list` a `border-bottom` de `.account-menu__email`: es la misma línea, en el mismo lugar, sin un selector que entre en `Menu`. Las reglas del panel y de las opciones se van, porque ya están en `Menu.css`.
 
@@ -223,12 +223,12 @@ Lo que suma v10:
 
 ### Tests para User Story 1
 
-- [ ] T014 [P] [US1] `client/__tests__/components/MileageCard.test.tsx` sin botón (R10, RN4, CA11). Falla hasta T017:
+- [X] T014 [P] [US1] `client/__tests__/components/MileageCard.test.tsx` sin botón (R10, RN4, CA11). Falla hasta T017:
   - `renderCard(mileage)` deja de pasar `onUpdate`;
   - con kilometraje y sin él, la tarjeta no tiene ningún botón (`queryByRole("button")` es `null`), y el `<dl>` sigue con la etiqueta, el valor y la fecha, o "Sin cargar";
   - se van los tests del `describe("the button")` y "should keep the same button";
   - jest-axe sin excepciones, con y sin kilometraje.
-- [ ] T015 [P] [US1] `client/__tests__/components/VehicleActions.test.tsx`, nuevo, con `setMediaQuery` (R6–R8, [contracts/ui.md](./contracts/ui.md#vehicleactions-nuevo)). Falla porque el componente no existe:
+- [X] T015 [P] [US1] `client/__tests__/components/VehicleActions.test.tsx`, nuevo, con `setMediaQuery` (R6–R8, [contracts/ui.md](./contracts/ui.md#vehicleactions-nuevo)). Falla porque el componente no existe:
   - **celular** (todas las consultas en `false`), con services:
     - `.vehicle-actions__row` tiene `add-record`, y `.vehicle-actions__pair`, `update-mileage` y `download-logbook`, en ese orden;
     - los dos de la fila 2 muestran "Kilometraje" y "Libreta" en un `span` con `aria-hidden="true"` y se llaman "Actualizar kilometraje" y "Descargar libreta" (CA5, FR-007);
@@ -240,7 +240,7 @@ Lo que suma v10:
   - **sin services** (`hasRecords` en `false`): solo `update-mileage`, en `.vehicle-actions__row`, que dice "Actualizar kilometraje" también en el celular (RN5);
   - **las acciones**: cada botón llama a su función (`onAddRecord`, `onUpdateMileage` y `onDownload`), y "Preparando…" no llama a `onDownload`;
   - **jest-axe** sin excepciones en los tres anchos, con y sin services, y mientras prepara la libreta.
-- [ ] T016 [P] [US1] `client/__tests__/pages/VehiclePage.test.tsx`, la barra en la pantalla (R9, FR-001, FR-005). Falla hasta T019:
+- [X] T016 [P] [US1] `client/__tests__/pages/VehiclePage.test.tsx`, la barra en la pantalla (R9, FR-001, FR-005). Falla hasta T019:
   - **orden** (CA1): el `describe("layout (FR-004)")` pasa a `"layout (FR-001 of v10)"`. Después del `h1`, la cantidad y el último service van "Kilometraje actual", "Agregar service", "Actualizar kilometraje", "Descargar libreta", la búsqueda y la lista. "Corregir patente" y "Eliminar vehículo" siguen después de la lista hasta US2;
   - **tipos e íconos**: el test de RN5 y el `it.each` de los íconos suman "Actualizar kilometraje" con `action--secondary` y `lucide-gauge`. Los que miran el texto exacto fijan `WIDE_SCREEN_QUERY` en `true`. El de FR-007 suma `update-mileage`, "Actualizar kilometraje";
   - **la tarjeta sin botón** (`describe("current mileage card (RN4 of v9)")`, CA11): la tarjeta no tiene botones. "Actualizar kilometraje" de la barra saca el aviso de la pantalla, navega a `/vehicles/42/mileage` conservando `?page=2&year=2024`, y al cerrar la ventana el foco vuelve a `update-mileage`;
@@ -249,8 +249,8 @@ Lo que suma v10:
 
 ### Implementación de User Story 1
 
-- [ ] T017 [P] [US1] `MileageCard` sin botón (R10): sin `onUpdate`, `Action` ni `Pencil` en `client/src/components/MileageCard/MileageCard.tsx`, y `MileageCardProps = { mileage: CurrentMileage | null }` en `client/src/types/props.ts`. `MileageCard.css` no cambia. Pasa T014.
-- [ ] T018 [P] [US1] `VehicleActions`, todavía sin "Más acciones" (R6–R8, [contracts/ui.md](./contracts/ui.md#vehicleactions-nuevo)), hasta que pase T015:
+- [X] T017 [P] [US1] `MileageCard` sin botón (R10): sin `onUpdate`, `Action` ni `Pencil` en `client/src/components/MileageCard/MileageCard.tsx`, y `MileageCardProps = { mileage: CurrentMileage | null }` en `client/src/types/props.ts`. `MileageCard.css` no cambia. Pasa T014.
+- [X] T018 [P] [US1] `VehicleActions`, todavía sin "Más acciones" (R6–R8, [contracts/ui.md](./contracts/ui.md#vehicleactions-nuevo)), hasta que pase T015:
   - `client/src/types/props.ts`: `VehicleActionsProps` con `hasRecords`, `downloading`, `onAddRecord`, `onUpdateMileage` y `onDownload`. `plate`, `onEditPlate` y `onDeleteVehicle` llegan con US2 (T026);
   - `client/src/components/VehicleActions/VehicleActions.tsx`:
     - lee `useMediaQuery(DESKTOP_QUERY)` y `useMediaQuery(WIDE_SCREEN_QUERY)`, y arma el DOM de la tabla "Orden y disposición" del contrato, con `key` en cada botón;
@@ -261,7 +261,7 @@ Lo que suma v10:
     - `.vehicle-actions__row`: `display: grid`, `grid-template-columns: minmax(0, 1fr) auto` y `gap: var(--space-2)`;
     - `.vehicle-actions__pair`: `display: flex`, `flex-wrap: wrap` y `gap: var(--space-2)`, con sus hijos en `flex: 1 1 calc(50% - var(--space-2) / 2)` y `min-width: min(100%, max-content)`, así quedan mitad y mitad o uno debajo del otro, nunca de anchos distintos;
     - `@media (min-width: 64rem)`: `.vehicle-actions__row` pasa a `display: flex`, `flex-wrap: wrap` y `justify-content: flex-start`.
-- [ ] T019 [US1] `client/src/pages/VehiclePage/VehiclePage.tsx`, después de T017 y T018:
+- [X] T019 [US1] `client/src/pages/VehiclePage/VehiclePage.tsx`, después de T017 y T018:
   - `<MileageCard mileage={vehicle.currentMileage} />`;
   - justo después, `<VehicleActions … />`, también sin services, en lugar de `.vehicle-page__actions`, con:
     - `hasRecords`;
@@ -285,7 +285,7 @@ Lo que suma v10:
 
 ### Tests para User Story 2
 
-- [ ] T020 [P] [US2] `client/__tests__/components/VehicleMenu.test.tsx`, nuevo, armado como `AccountMenu.test.tsx`: `renderWithProvider` con `<VehicleMenu plate="AB 123 CD" … />` y un "Lugar vacío" al lado ([contracts/ui.md](./contracts/ui.md#vehiclemenu-nuevo), R1–R5). Falla porque el componente no existe:
+- [X] T020 [P] [US2] `client/__tests__/components/VehicleMenu.test.tsx`, nuevo, armado como `AccountMenu.test.tsx`: `renderWithProvider` con `<VehicleMenu plate="AB 123 CD" … />` y un "Lugar vacío" al lado ([contracts/ui.md](./contracts/ui.md#vehiclemenu-nuevo), R1–R5). Falla porque el componente no existe:
   - **cerrado**:
     - un botón "Más acciones para AB 123 CD", con `id="vehicle-menu-button"`, `aria-haspopup="menu"`, `aria-expanded="false"`, `aria-controls="vehicle-menu-list"` y las clases `action`, `action--secondary` e `icon-button`;
     - el único contenido es `lucide-ellipsis` con `aria-hidden`, sin texto visible;
@@ -319,7 +319,7 @@ Lo que suma v10:
     - al cerrarlo y abrirlo lejos del borde, vuelve a abrir abajo;
     - un menú que se sale por la izquierda lleva `translate` en px;
   - **jest-axe** sin excepciones, cerrado, abierto y con el globo.
-- [ ] T021 [P] [US2] `client/__tests__/components/VehicleActions.test.tsx`, "Más acciones" en la barra (R6). Falla hasta T026:
+- [X] T021 [P] [US2] `client/__tests__/components/VehicleActions.test.tsx`, "Más acciones" en la barra (R6). Falla hasta T026:
   - **celular y tablet**, con services: `vehicle-menu-button` va en `.vehicle-actions__row`, después de `add-record` (RN1, RN2);
   - **computadora**: va último en la fila, después de `download-logbook`;
   - **sin services**: en `.vehicle-actions__row`, después de `update-mileage`, en los tres anchos;
@@ -327,7 +327,7 @@ Lo que suma v10:
   - **al cruzar el corte** con el menú abierto: `setMediaQuery(DESKTOP_QUERY, true)` y después `false` dejan el mismo elemento `#vehicle-menu-button`, comparado con `toBe`, con `aria-expanded="true"` y el menú a la vista (R6);
   - **mientras prepara la libreta**, "Más acciones" se puede abrir (CL12);
   - **jest-axe** con el menú abierto, en los tres anchos.
-- [ ] T022 [P] [US2] `client/__tests__/pages/VehiclePage.test.tsx`, el menú en la pantalla (R2, R9, R11). Falla hasta T027:
+- [X] T022 [P] [US2] `client/__tests__/pages/VehiclePage.test.tsx`, el menú en la pantalla (R2, R9, R11). Falla hasta T027:
   - **helpers**: `openVehicleMenu()` (clic en "Más acciones para AB 123 CD" y espera el foco en "Corregir patente") y `chooseVehicleAction(name)`. `openDeleteVehicle` pasa a usarlos y espera el `dialog` (ver "Decisiones de esta lista");
   - **orden** (CA1, CA2, FR-001, FR-002): en el celular, "Más acciones" va después de "Agregar service", y en la computadora, después de "Descargar libreta". Después de la lista no hay ningún control (`a`, `button`, `input` ni `select`) ni `.vehicle-page__footer`, y no hay botones "Corregir patente" ni "Eliminar vehículo" fuera del menú;
   - **tipos e íconos**: el test de RN5 y el `it.each` de los íconos dejan "Corregir patente" y "Eliminar vehículo"; en su lugar, las opciones del menú con `lucide-pencil` y `lucide-trash-2`;
@@ -345,11 +345,11 @@ Lo que suma v10:
   - **la barra en todos los estados de la lista** (RN1): los cuatro botones están mientras la lista carga, sin conexión y cuando nada coincide con la búsqueda. Suman "Actualizar kilometraje" y "Más acciones para AB 123 CD" los tests "should keep everything but the list while the page arrives, and ignore a second tap (CA16, CA17, RN7)" (`describe("pages of services (US1)")`), "should show No se pudo cargar. in the list when Siguiente fails, and Reintentar asks again for that page (escenario 2, CL6)" (`describe("bad connection and another device (US5)")`) y "should show Sin resultados with Limpiar filtros when nothing matches";
   - **las búsquedas y la lista** (US3 de v4 y RN4): los tests que abren "Corregir patente" pasan a hacerlo desde el menú;
   - **jest-axe** de la pantalla con el menú abierto.
-- [ ] T023 [P] [US2] `client/__tests__/pages/EditPlatePage.test.tsx`, el foco (R11, CA7, CL9). Falla hasta T027:
+- [X] T023 [P] [US2] `client/__tests__/pages/EditPlatePage.test.tsx`, el foco (R11, CA7, CL9). Falla hasta T027:
   - "should close with the X like Cancelar and give the focus back to Corregir patente" pasa a "…to Más acciones", con `#vehicle-menu-button`, "Más acciones para AB 123 CD";
   - el foco también va ahí al guardar;
   - con la ventana abierta desde su dirección, `renderApp(["/vehicles/42/edit"])`, también va ahí al cerrarla.
-- [ ] T024 [P] [US2] Los tests de la app que tocaban los botones de abajo (R2). Fallan hasta T027:
+- [X] T024 [P] [US2] Los tests de la app que tocaban los botones de abajo (R2). Fallan hasta T027:
   - `client/__tests__/router/GuanteraRouter.test.tsx`:
     - un helper `chooseVehicleAction(user, name)` que abre "Más acciones" y elige la opción, en lugar de los nueve clics en "Corregir patente" y "Eliminar vehículo". Espera el `dialog` como el de T022;
     - en el `describe.each` "the window opened with %s", la fila de "Corregir patente" abre con el helper, y el foco al cerrar va a "Más acciones para AB 123 CD";
@@ -358,7 +358,7 @@ Lo que suma v10:
 
 ### Implementación de User Story 2
 
-- [ ] T025 [US2] `VehicleMenu` ([contracts/ui.md](./contracts/ui.md#vehiclemenu-nuevo), R1–R5), después de T009, T011 y T012, hasta que pase T020:
+- [X] T025 [US2] `VehicleMenu` ([contracts/ui.md](./contracts/ui.md#vehiclemenu-nuevo), R1–R5), después de T009, T011 y T012, hasta que pase T020:
   - `client/src/types/props.ts`: `VehicleMenuProps { plate: string; onEditPlate: () => void; onDeleteVehicle: (opener: HTMLButtonElement) => void }`;
   - `client/src/components/VehicleMenu/VehicleMenu.tsx`:
     - el marcado del contrato, con `useMenuButton`, `Icon` (`Ellipsis`, `Pencil` y `Trash2`), `Tooltip` con `texts.moreActions` y `disabled={open}`, y el `aria-label` `texts.moreActionsFor(plate)`;
@@ -368,8 +368,8 @@ Lo que suma v10:
   - `client/src/components/VehicleMenu/VehicleMenu.css`:
     - `.vehicle-menu`: `position: relative` y `flex: none`;
     - `.vehicle-menu__button[aria-expanded="true"]`: `background-color: var(--color-secondary-hover)`.
-- [ ] T026 [US2] `client/src/components/VehicleActions/VehicleActions.tsx`, después de T025: `<VehicleMenu key="menu" … />` en `.vehicle-actions__row`, en el lugar de la tabla del contrato, con o sin services y en todos los anchos. `VehicleActionsProps` suma `plate`, `onEditPlate` y `onDeleteVehicle`. Pasa T021.
-- [ ] T027 [US2] La pantalla sin el pie, después de T026:
+- [X] T026 [US2] `client/src/components/VehicleActions/VehicleActions.tsx`, después de T025: `<VehicleMenu key="menu" … />` en `.vehicle-actions__row`, en el lugar de la tabla del contrato, con o sin services y en todos los anchos. `VehicleActionsProps` suma `plate`, `onEditPlate` y `onDeleteVehicle`. Pasa T021.
+- [X] T027 [US2] La pantalla sin el pie, después de T026:
   - `client/src/pages/VehiclePage/VehiclePage.tsx`:
     - `VehicleActions` recibe `plate={vehicle.plate}`;
     - `onEditPlate` llama a `clearAlert()` y navega a `` `${vehiclePath}/edit${search}` ``;
@@ -394,12 +394,12 @@ Lo que suma v10:
 
 Son de verificación (ver "Decisiones de esta lista"): la barra sin services la arman T018 y T026.
 
-- [ ] T028 [P] [US3] `client/__tests__/pages/VehiclePage.test.tsx`, el `describe("without services (RN9, CL2)")`:
+- [X] T028 [P] [US3] `client/__tests__/pages/VehiclePage.test.tsx`, el `describe("without services (RN9, CL2)")`:
   - **la barra** (CA12, RN5): en los tres anchos, con `createMockEmptyVehicle()`, la barra tiene solo "Actualizar kilometraje", con ese texto también en el celular, y "Más acciones", en ese orden. Después va "Sin services", con `empty-add-record`, el único `action--primary` de la pantalla. No hay `add-record` ni `download-logbook`;
   - **el menú**: tiene las dos opciones, y "Eliminar vehículo" abre la confirmación con "No se puede deshacer.";
   - **el primer service**: cargado desde "Sin services" con `serveVehicles`, la barra pasa a tener "Agregar service", "Actualizar kilometraje", "Descargar libreta" y "Más acciones";
   - **jest-axe** de la pantalla sin services, con el menú cerrado y abierto.
-- [ ] T029 [P] [US3] `client/__tests__/router/GuanteraRouter.test.tsx`, el `describe("an empty vehicle")`: después de agregar un vehículo desde "Mis vehículos", su pantalla tiene la barra con "Actualizar kilometraje" y "Más acciones", y "Actualizar kilometraje" abre `/vehicles/{id}/mileage` (RN5, FR-005).
+- [X] T029 [P] [US3] `client/__tests__/router/GuanteraRouter.test.tsx`, el `describe("an empty vehicle")`: después de agregar un vehículo desde "Mis vehículos", su pantalla tiene la barra con "Actualizar kilometraje" y "Más acciones", y "Actualizar kilometraje" abre `/vehicles/{id}/mileage` (RN5, FR-005).
 
 **Checkpoint**: tests del client en verde. En el navegador, V5 de quickstart.md.
 
@@ -413,7 +413,7 @@ Son de verificación (ver "Decisiones de esta lista"): la barra sin services la 
 
 ### Tests para User Story 4
 
-- [ ] T030 [P] [US4] `client/__tests__/pages/VehiclePage.test.tsx`, un `describe("keyboard and screen readers (US4 of v10)")` (CA10, CL7, RN2, RN3, aclaración del 2026-12-12). Es de verificación, salvo lo que falle:
+- [X] T030 [P] [US4] `client/__tests__/pages/VehiclePage.test.tsx`, un `describe("keyboard and screen readers (US4 of v10)")` (CA10, CL7, RN2, RN3, aclaración del 2026-12-12). Es de verificación, salvo lo que falle:
   - **Tab** desde "Mis vehículos", el primer control de la pantalla, con `user.tab()`, después de la tarjeta del kilometraje, que no tiene controles:
     - en el celular, "Agregar service", "Más acciones", "Actualizar kilometraje" y "Descargar libreta", y después la búsqueda;
     - en la tablet, lo mismo;
@@ -423,7 +423,7 @@ Son de verificación (ver "Decisiones de esta lista"): la barra sin services la 
   - **Tab con el menú abierto** (CL7): lo cierra y el foco sigue con lo que va después de "Más acciones" en cada ancho: "Actualizar kilometraje" en el celular, la búsqueda en la computadora y `empty-add-record` sin services;
   - **lo que anuncia el lector**: "Más acciones para AB 123 CD", con `aria-haspopup="menu"` y `aria-expanded`; la lista se llama igual; la línea no es un `menuitem`. En el celular, los nombres completos de "Kilometraje" y "Libreta";
   - **ningún `tabindex` positivo** en la pantalla.
-- [ ] T031 [P] [US4] `client/__tests__/router/GuanteraRouter.test.tsx`, dos menús y dos dispositivos. Son de verificación:
+- [X] T031 [P] [US4] `client/__tests__/router/GuanteraRouter.test.tsx`, dos menús y dos dispositivos. Son de verificación:
   - **CL4**, en el `describe("account menu")`, con `renderMenuApp(["/vehicles/42"])`:
     - con el menú de la cuenta abierto, un clic en "Más acciones" lo cierra y abre el del vehículo con ese mismo clic;
     - al revés pasa lo mismo;
@@ -433,7 +433,7 @@ Son de verificación (ver "Decisiones de esta lista"): la barra sin services la 
 
 ### Implementación de User Story 4
 
-- [ ] T032 [US4] Medir la disposición en Chrome de escritorio con `<iframe>` del mismo origen, como T137 y T138 de 005 y T040 de 009 (R13, FR-008), con la imagen de producción y los datos de prueba del agente (ver "Decisiones de esta lista"), después de T027:
+- [X] T032 [US4] Medir la disposición en Chrome de escritorio con `<iframe>` del mismo origen, como T137 y T138 de 005 y T040 de 009 (R13, FR-008), con la imagen de producción y los datos de prueba del agente (ver "Decisiones de esta lista"), después de T027:
   - **con la letra normal**, a 320, 390, 768, 1.024 y 1.280 px, en un vehículo con services y en uno sin services:
     - las filas de RN2 y RN5;
     - 8 px entre botones y entre filas;
@@ -472,21 +472,21 @@ Son de verificación (ver "Decisiones de esta lista"): la barra sin services la 
 
 ### Controles automáticos y del agente
 
-- [ ] T033 [P] Controles del client ([quickstart.md](./quickstart.md#controles-automáticos)), en `client/`:
+- [X] T033 [P] Controles del client ([quickstart.md](./quickstart.md#controles-automáticos)), en `client/`:
   - `npm run lint`, `npm run type-check`, `npm run test:coverage` (70 % o más) y `npm run build`;
   - anotar el peso con gzip del chunk inicial y del CSS, contra el de T001;
   - la libreta (`logbookPdfService-*.js`) sigue fuera del chunk inicial;
   - `npx jest __tests__/router/GuanteraRouter.addresses.test.tsx` pasa sin cambios, con las 18 direcciones más `*`.
-- [ ] T034 [P] El server sin cambios: `npm run lint`, `npm run type-check` y `npm test` en `server/` (Node 24, con Docker) pasan, y `git diff HEAD -- server` está vacío.
-- [ ] T035 [P] Búsquedas de [quickstart.md](./quickstart.md#controles-automáticos) y de esta lista, sin `node_modules`:
+- [X] T034 [P] El server sin cambios: `npm run lint`, `npm run type-check` y `npm test` en `server/` (Node 24, con Docker) pasan, y `git diff HEAD -- server` está vacío.
+- [X] T035 [P] Búsquedas de [quickstart.md](./quickstart.md#controles-automáticos) y de esta lista, sin `node_modules`:
   - `sh .husky/pre-commit` desde la raíz, sin nada en el área de preparación: pasa (medidas, direcciones y el test de las rutas);
   - `git diff HEAD -- client/src/constants/texts.ts`: solo los cinco textos;
   - `grep -rn "account-menu-width\|account-menu-offset\|account-menu-shadow" client/src`: nada;
   - `git diff --stat HEAD -- client/src`: solo los archivos de Scale/Scope del plan;
   - `git diff HEAD -- client/src/constants/legacyAddresses.ts client/src/router client/src/components/IconButton client/src/components/Tooltip client/src/helpers/placeTooltip.ts`: vacío;
   - ningún archivo nuevo o cambiado tiene comentarios, y el paso "Sin comentarios" de `.github/workflows/ci.yml`, corrido en local, pasa.
-- [ ] T036 `nplus1 scan` otra vez (T069 de 003; quickstart.md). Si sigue sin ver las rutas con `prefix: "/api"` o sin capturar las consultas de los tests, se anota como en T044 de 009. v10 no toca el server.
-- [ ] T037 Recorrido de un agente en Chrome de escritorio, con lo que se puede probar ahí (plan, 6.1 y 6.2), con la imagen de producción reconstruida con v10. En la consola, ningún error de CSP al abrir el menú, que se corre con `translate`:
+- [X] T036 `nplus1 scan` otra vez (T069 de 003; quickstart.md). Si sigue sin ver las rutas con `prefix: "/api"` o sin capturar las consultas de los tests, se anota como en T044 de 009. v10 no toca el server.
+- [X] T037 Recorrido de un agente en Chrome de escritorio, con lo que se puede probar ahí (plan, 6.1 y 6.2), con la imagen de producción reconstruida con v10. En la consola, ningún error de CSP al abrir el menú, que se corre con `translate`:
   - **Datos**: los de T032 (ver "Decisiones de esta lista"), más una segunda sesión de la misma cuenta en una ventana privada.
   - **V1** (CA1–CA3, CA11, CA13, FR-001, FR-002, SC-002): a 1.280 px.
   - **V2** (CA4, CA5, CL12, SC-003): en marcos de 390 y 768 px, con "Slow 4G" para "Preparando…".
@@ -503,7 +503,7 @@ Son de verificación (ver "Decisiones de esta lista"): la barra sin services la 
 
 Cada una con el "Cómo" y el "Resultado esperado" de su fila en [quickstart.md](./quickstart.md#escenarios-de-validación), con sus datos de prueba, en el celular y en la computadora salvo que la fila diga otra cosa. Lo que T037 ya probó en Chrome de escritorio no se repite ahí: falta el celular real, los lectores de pantalla y lo que dice cada una.
 
-- [ ] T038 V1 (US1): la pantalla del vehículo en la computadora, la barra en una fila, el globo y las tres acciones (CA1–CA3, CA11, CA13, FR-001, FR-002, SC-002).
+- [X] T038 V1 (US1): la pantalla del vehículo en la computadora, la barra en una fila, el globo y las tres acciones (CA1–CA3, CA11, CA13, FR-001, FR-002, SC-002).
 - [ ] T039 V2 (US1): la barra en el celular de referencia y en una tablet, "Preparando…" con "Slow 4G", y TalkBack o VoiceOver en la fila 2 (CA4, CA5, CL12, SC-003).
 - [ ] T040 V3 (US2): el menú con el dedo y con el mouse, cada opción, cada forma de cerrar lo que abre y el foco al volver, en la página 3 (CA6–CA9, CL5, CL6, CL9, SC-001, SC-004).
 - [ ] T041 V4 (US4): solo con el teclado, a 1.280 y a 390 px, y con TalkBack y VoiceOver en los celulares (CA10, CL7, RN3, SC-005).
@@ -626,7 +626,7 @@ El hallazgo de v9 para decidir, la patente en el registro de PostgreSQL al repet
 
 ### Mantenimiento
 
-- [ ] T113 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta feature, una línea por decisión, con referencia a la spec (p. ej. '[003] …'). No agregar entradas por agregar: solo información transversal y relevante para futuras features. Candidatas (del plan, con lo que decidió esta lista):
+- [X] T113 Actualizar CLAUDE.md con las decisiones de diseño y convenciones nuevas de esta feature, una línea por decisión, con referencia a la spec (p. ej. '[003] …'). No agregar entradas por agregar: solo información transversal y relevante para futuras features. Candidatas (del plan, con lo que decidió esta lista):
   - `[010]` Los menús (`AccountMenu` y `VehicleMenu`) comparten la lógica de `useMenuButton` (historial, toque afuera, teclado y foco) y el aspecto de `Menu` (`--menu-*`). Una opción se elige con `chooseItem`: foco en el botón, `closeAndRelease()` y después la acción. `placeMenu` abre el menú arriba si no entra debajo.
   - `[010]` Una barra cuyo orden cambia con el ancho arma el DOM en el orden en que se ve (`useMediaQuery` con `DESKTOP_QUERY`), sin `order` de CSS ni `tabindex`. Lo que tiene estado, como un menú, queda en el mismo padre con la misma `key` en todos los anchos, así React no lo crea otra vez. Un texto corto del celular va en un `span` con `aria-hidden` y el completo en `visually-hidden`, también en `pendingLabel`.
   - La línea `[006]` del menú de la cuenta pasa a nombrar `useMenuButton`, y la `[007]` de los botones con solo un ícono pasa a siete, con "Más acciones", cuyo globo dice menos que su nombre.
@@ -769,3 +769,363 @@ No se publica sin US2: el objetivo de v10 es que no quede ninguna acción al fin
 - Los tests fallan antes de implementar, y cada bug lleva su test que falla antes de corregirlo.
 - El dueño commitea a mano; ninguna tarea commitea.
 - Parar en cualquier checkpoint para validar la historia por separado.
+
+## Resultados de la implementación
+
+Implementado por el agente el 2026-12-12, sin commits. T001–T037 hechas; T038–T112 son del dueño y T113 es la última.
+
+### Desvíos de la lista
+
+- **La nota de "Comprobado al armar las tareas"** sobre ts-jest se corrigió al implementar: ts-jest no controla tipos (`isolatedModules`), y el fallo de T006 antes de T007 se vio con `npx tsc -p tsconfig.test.json --noEmit`.
+- **`client/__tests__/__mocks__/icon.mock.ts`** suma `vehicle-menu-button` a `ICON_ONLY_IDS`. No estaba en la lista, pero "Más acciones" se suma a los botones con solo un ícono de RN3 de v7, y el test de `texts` lo exige.
+- **T032 y T037 sin Claude in Chrome ni la imagen de producción.**
+  - La extensión no estaba conectada. Las tres imágenes base de producción (`node:22-alpine`, `node:24-alpine` y `nginx:stable-alpine`) no estaban en Docker y había que bajarlas, y el puerto 3000 lo ocupa `dev.docker-compose.yml`, que no se paró.
+  - En su lugar se usó Chrome 158 sin ventana, manejado por CDP con el `WebSocket` de Node 22, sin bajar nada.
+  - Se sirvió el `dist/` de `npm run build` en el puerto 3001, con las cabeceras de `client/nginx.conf` (la misma CSP), y `/api` iba al server de desarrollo, con el `Origin` reescrito a `APP_URL`.
+  - Los anchos son reales (`Emulation.setDeviceMetricsOverride`) en lugar de `<iframe>`. Las barras de desplazamiento son clásicas, de 15 px, así que a 320 px quedan 305 de ancho útil.
+  - La letra se agrandó con `font-size` en la raíz, como dice la lista. La "Grande" real se probó con `Page.setFontSizes` (20 px).
+  - El perfil nuevo no tenía los diccionarios de separación en sílabas, así que se copió `hyphen-data` del Chrome del dueño.
+- **Datos del agente**:
+  - `ana.v10@guantera.test`, en la base de desarrollo, creada por la API y confirmada con Mailpit, con una contraseña al azar que no se anotó;
+  - se eliminó y se creó otra vez una vez, para reiniciar Chrome con los diccionarios;
+  - al final se eliminó por la API, y `GET /api/me` da 401 en las dos sesiones;
+  - tuvo AB 123 CD con 37 services de 2019 a 2026, A 123 BCD sin services (después con uno, en V5), y AC 456 EF y AD 789 GH para CL2.
+
+  En Mailpit quedan sus emails de confirmación.
+
+### T032
+
+**Con la letra normal**, en AB 123 CD (37 services) y en A 123 BCD (sin services):
+
+- **320, 390 y 768 px**:
+  - fila 1 con "Agregar service" y "Más acciones" de 44 × 44 a su derecha;
+  - fila 2 con "Kilometraje" y "Libreta" de 132,5 / 132,5 px a 320 y de 167,5 / 167,5 a 390. A 768 van "Actualizar kilometraje" y "Descargar libreta", de 348,5 / 348,5;
+  - 8 px entre botones y entre filas, y 24 px a la tarjeta y a la búsqueda.
+- **1.024 y 1.280 px**: una fila alineada a la izquierda, cada botón del ancho de su texto (193,66, 238,14, 202,78 y 44), a 8 px, y 32 px arriba y abajo.
+- **Sin services**: una fila con "Actualizar kilometraje" (236 px a 320, 306 a 390, 668 a 768 y 238,14 desde 1.024) y "Más acciones", con 24 o 32 px al estado "Sin services".
+- **En todos los anchos**: cada texto en un renglón, sin desplazamiento de costado.
+- **El mensaje de la libreta con "Offline"**: va justo debajo de la barra, a 24 px (390) o 32 px (1.280), y la búsqueda le sigue a la misma distancia.
+
+**Dos bugs de disposición, corregidos y medidos antes y después** ([005]). jsdom no calcula la disposición, así que no llevan test de Jest:
+
+1. **`.vehicle-menu` se estiraba al alto de la fila.** Cuando "Agregar service" pasa a varios renglones, el menú, ubicado respecto de ese contenedor, quedaba lejos del botón: a 196 px a 320 px con la letra al 200 %, y a 276 sin services. `placeMenu` medía con esa distancia.
+   - Corrección: `align-self: start` en `VehicleMenu.css`.
+   - Después queda a 8 px, que son 0,25 rem con la raíz en 32 px.
+2. **La fila 2 no pasaba nunca uno debajo del otro.** `min-width: min(100%, max-content)` no es válido, porque `min()` no acepta `max-content`. Chrome lo descartaba (`min-width: auto`), y entre 110 % y 175 % a 320 px "Kilometraje" pasaba a 2, 3 y 4 renglones en su mitad.
+   - Corrección: `min-width: fit-content` en `VehicleActions.css`, que significa lo mismo: el ancho del texto, pero nunca más que el renglón.
+   - Después, a 320 px pasan uno debajo del otro desde 110 %, y a 390 y 768 desde 150 %. Siempre quedan iguales y sin desborde.
+
+  Con la letra normal, los dos vehículos miden igual que antes en los cinco anchos.
+
+**Con la letra agrandada**:
+
+- **320 px al 110, 115 y 120 %**: "Kilometraje" y "Libreta" quedan uno debajo del otro, iguales y en un renglón.
+- **Con "Preparando…"**: a 320 px pasan uno debajo del otro también con la letra normal, porque "Preparando…" no entra en su mitad (RN2). A 360 y 390 px siguen uno al lado del otro, en un renglón.
+- **320 px al 200 %**: "Kilometraje" y "Libreta" uno debajo del otro, a todo el ancho ("Kilometraje" en dos renglones, partido por sílabas). El menú queda completo, de 256 px, a 32 px del borde izquierdo y a 17 del derecho, con `translate: 15px`. Nada se desplaza de costado.
+- **1.024 px al 150 y al 200 % (CL11)**: "Descargar libreta" y "Más acciones" pasan a la segunda fila, en el mismo orden, en un renglón cada uno.
+- **"Grande" real (20 px)**: el corte de la computadora pasa a 1.280 px. A 1.024 px la barra va en las dos filas de la tablet, con los textos completos, y desde 1.280 en una fila.
+
+**No se cumple: "Actualizar kilometraje" en dos renglones (CL13).** Queda para el dueño.
+
+- A 320 px con la letra al 200 %, el botón de la fila 1 mide 137 px (241 − 16 − 88). Le quedan unos 53 px de texto, y "kilometraje" solo mide 158 px con 32 px de letra.
+- "Actualizar kilometraje" (sin services) queda en 8 renglones y "Agregar service" en 6, partidos en cualquier letra: `overflow-wrap: anywhere`, el último recurso de [005].
+- Nada desborda ni se tapa: `scrollWidth` es igual a `clientWidth` en los botones y en la página.
+- Con la fila 1 de RN2, dos renglones no son posibles a ese tamaño. "Agregar service" pasa a 2 renglones al 125 y al 150 %, y a 4 al 175 %.
+
+**El menú, con la letra normal**:
+
+- **Debajo**: a 4 px, alineado al borde derecho de "Más acciones" y de 240 px. A 320 px, a 16 px del borde derecho y a 49 del izquierdo.
+- **Con el botón cerca del borde de abajo** (alto de 480 px, CL1): se abre arriba, completo y a 4 px.
+- **Al desplazar 120 px con el menú abierto** (CL10): el menú y el botón se mueven lo mismo, y el menú sigue abierto.
+- **Colores**:
+  - "Eliminar vehículo" va en #B3261E, y con el mouse pasa a #8C1D18 sobre #EDEEF1;
+  - "Corregir patente" va en #111418;
+  - el botón abierto queda en #EDEEF1;
+  - la línea mide 1 px, en #DCDDE1;
+  - los íconos son `pencil` y `trash-2`.
+- **Transición**: `opacity` y `display` en 0,15 s. Con `prefers-reduced-motion: reduce` emulado, 0 s en los dos menús.
+- **CL14, a 320 × 360 px con la letra al 200 %**: con el lugar parejo (136 / 136) se abre abajo, y con más lugar arriba (166 / 106), arriba. En los dos casos se ve completo desplazando, sigue abierto y nada se desplaza de costado.
+
+**El menú de la cuenta, igual que en v9.** Se comparó con el client de HEAD armado aparte: las 539 propiedades de `getComputedStyle` y el rectángulo del panel, el email, la lista, las dos opciones y sus íconos, a 1.280 y a 320 px. Cero diferencias.
+
+### T033–T036
+
+- **T033**:
+  - lint y type-check pasan, y también `tsc -p tsconfig.test.json`;
+  - cobertura: 106 suites con 2.130 tests (v9: 1.986), con 98,17 % de sentencias, 91,49 % de ramas, 99,4 % de funciones y 99,2 % de líneas;
+  - el chunk inicial pesa 114,07 kB con gzip (T001: 113,05, +1,02) y el CSS 5,83 kB (T001: 5,77, +0,06). La libreta sigue en `logbookPdfService-*.js`, fuera del chunk inicial;
+  - `GuanteraRouter.addresses.test.tsx` pasa sin cambios;
+  - con cobertura, el test nuevo de CL4 falló una vez de las tres corridas: el Atrás llegaba antes de que se asentara el historial. Se corrigió con `settle()` antes de `goBack()` en los dos tests de CL4, y pasó tres veces seguidas.
+- **T034**: lint, type-check y 42 suites con 668 tests pasan en `server/`, y `git diff HEAD -- server` está vacío.
+- **T035**:
+  - el pre-commit pasa sin nada preparado;
+  - `texts.ts` suma solo los cinco textos;
+  - ya no hay ninguna variable `--account-menu-*`;
+  - `client/src` cambia solo los archivos del plan, más los dos `.css` de T032;
+  - `legacyAddresses.ts`, `router/`, `IconButton`, `Tooltip` y `placeTooltip.ts` no tienen diferencias de contenido;
+  - el paso "Sin comentarios" de CI, corrido en local, pasa.
+- **T036**: `nplus1 scan` en modo `tests` no capturó consultas, como en T044 de 009. `server/.nplus1/traces.jsonl` cambió solo la fecha de su manifiesto y se devolvió a HEAD.
+
+### T037
+
+Con el mismo Chrome y el mismo `dist/` de T032, y una segunda sesión de Ana en otro contexto del navegador.
+
+- **CSP**: abrir el menú corrido con `translate: 15px` no produce ninguna violación (`securitypolicyviolation`), y el `translate` se aplica.
+- **Consola**: en todo el recorrido solo aparecieron el 404 de CL2 y el corte de red de CL8, los dos esperados.
+- **V1** (1.280 px):
+  - el orden de FR-001: "Mis vehículos" a 104, la patente a 156, "Último:" a 250, la tarjeta a 303, la barra a 462, la búsqueda a 538, las tarjetas a 614 y el paginador a 2.674;
+  - debajo del paginador no hay nada visible, y solo "Agregar service" es principal;
+  - la tarjeta no tiene botones y dice "Kilometraje actual / 166.800 km / Actualizado el 15/03/2026";
+  - el globo no está a los 300 ms y a los 700 dice "Más acciones";
+  - "Agregar service" abre `#/vehicles/{vehículo}/services/new` y "Actualizar kilometraje" abre `…/mileage`; al cerrarlas, el foco vuelve a su botón;
+  - "Descargar libreta" da `guantera-AB123CD.pdf`, un PDF de 87 kB.
+- **V2** (390 px):
+  - el árbol de accesibilidad nombra "Actualizar kilometraje", "Descargar libreta" y "Más acciones para AB 123 CD", con menú y cerrado;
+  - mientras prepara, el botón se llama "Preparando libreta…" y muestra "Preparando…" en un renglón.
+- **V3** (390 px, `?page=3`):
+  - "Corregir patente" abre `#/vehicles/{vehículo}/edit?page=3`;
+  - el foco vuelve a "Más acciones" al cerrar la ventana con "Cancelar", la X, Escape y Atrás, al guardar ("Patente corregida.") y después de recargar con la ventana abierta;
+  - "Eliminar vehículo" abre "¿Eliminar AB 123 CD?" con el texto de v9, y "Cancelar" no elimina nada;
+  - el menú se cierra con Escape (foco en el botón), Atrás (sin salir; otro Atrás sale), un toque en un lugar vacío y otro toque en "Más acciones";
+  - con el menú abierto, un toque en "Agregar service" cierra el menú y abre la ventana;
+  - la página 3 se conserva, y el historial vuelve siempre al mismo paso.
+- **V4**:
+  - Tab a 1.280: "Agregar service", "Actualizar kilometraje", "Descargar libreta", "Más acciones" y la búsqueda. A 390: "Agregar service", "Más acciones", "Kilometraje", "Libreta" y la búsqueda;
+  - Enter y Espacio abren con el foco en "Corregir patente", y las flechas dan la vuelta salteando la línea;
+  - Escape vuelve al botón, y Tab cierra y sigue (CL7). Inicio y Fin no hacen nada, como en el menú de la cuenta;
+  - abierto, el árbol muestra el `menu` "Más acciones para AB 123 CD" con las dos opciones y un `separator`. Cerrado, el menú sale del árbol.
+- **V5**: el primer service de A 123 BCD, cargado desde "Sin services", pasa la barra a los cuatro botones. El kilometraje queda en 45.000 km y el foco en "Agregar service".
+- **V6**: en T032.
+- **V7**:
+  - con un menú abierto, un toque en el otro lo cierra y abre el otro: nunca hay dos, y queda un solo paso en el historial (1.280 y 390);
+  - CL2 con dos sesiones: "Corregir patente" y "Guardar" terminan en "Mis vehículos" con "Este vehículo fue eliminado desde otro dispositivo.", y "Eliminar vehículo" con "Vehículo eliminado.";
+  - CL8 con "Offline": aparece "No se pudo guardar. Revisá tu conexión e intentá de nuevo.", no se elimina nada y el foco vuelve a "Más acciones".
+- **V8**:
+  - contraste, calculado con los colores de `getComputedStyle`: "Eliminar vehículo" da 6,54 a 1 sobre blanco y 7,86 con el mouse, y "Corregir patente" 18,47;
+  - el borde de "Más acciones" da 3,43 contra la página y 3,29 abierto. El borde del menú (1,22) y la línea (1,36) son los del menú de la cuenta de v9;
+  - la pantalla del vehículo, lista a los 45 ms de mediana con v10 y a los 46 con el client de v9, en local.
+- **No se probó acá**: el alto contraste de Windows (la emulación no lo dibuja), un celular real, los lectores de pantalla y otro navegador que no sea de Chromium. Van en T038–T112.
+
+### Pendiente del dueño
+
+- **CL13 con la letra al 200 % a 320 px.** "Actualizar kilometraje" y "Agregar service" no entran en dos renglones (ver T032), y hay que elegir entre:
+  - dejarlo así, porque no se corta ni desborda, aunque las palabras se parten en cualquier letra;
+  - que, solo con la letra muy grande, el ícono pase arriba del texto y baje el relleno, que deja unos 117 px en vez de 53;
+  - cambiar la fila 1 de RN2 para la letra muy grande.
+- T039–T112 (ver el cierre).
+
+## Comprobaciones del agente con Chrome y Edge sin ventana (2026-12-13)
+
+El dueño pidió: "Hace todas las comprobaciones posibles que puedas hacer, en caso que haya comprobaciones manuales que no puedas hacer pasan para la proxima spec". Un agente hizo en la computadora del dueño lo de T038–T112 que no necesita un celular real, un lector de pantalla, Firefox o Safari, el alto contraste real de Windows ni producción.
+
+- **Con qué**:
+  - el mismo Chrome 158 sin ventana de T032, manejado por CDP, y Edge 159 de la misma forma;
+  - el `dist/` de producción con las cabeceras de `client/nginx.conf` en el puerto 3001, y `/api` en el server de desarrollo;
+  - axe-core 4.12.1, el que trae `jest-axe`, en lugar de Lighthouse, que no está instalado.
+
+  No se bajó nada, y no cambió nada del código ni de los tests. Docker se había reiniciado y el stack de desarrollo estaba detenido: el agente lo levantó y al final lo volvió a detener.
+- **El celular simulado** es Chrome con 390 × 844 px táctiles, densidad 3 y el agente de usuario de Android: `any-pointer: coarse` se cumple y `any-hover: hover` no. Los toques son eventos táctiles. La tablet es igual, con 768 × 1.024.
+- **El zoom y la letra** son la configuración real de Chrome, escrita en el perfil antes de abrirlo (`partition.default_zoom_level` y `webkit.webprefs.default_font_size`), como en 009.
+- **Datos**: cuatro cuentas del agente, Ana, Beto, Carla y Dani (`*.v10@guantera.test`), y otra en Edge, con contraseñas al azar que no se anotaron.
+  - Ana tuvo AB 123 CD (37 services), A 123 BCD (sin services), AC 456 EF (3), AD 100 AA (100) y AF 111 AA (1).
+  - Beto tuvo 20 vehículos, 17 con un service; el vehículo 21 dio 409 (`vehicleLimitReached`).
+
+### El celular y la tablet simulados (T039, T040, T109)
+
+- **La barra**:
+  - a 390 px, "Agregar service" mide 302 × 48 y "Más acciones" 48 × 48, y en la fila 2 "Kilometraje" y "Libreta" miden 175 × 48 cada uno;
+  - a 768 px van las mismas dos filas, con los textos completos y de 356 px cada uno;
+  - en los dos anchos, nada se desplaza de costado;
+  - sin services, "Actualizar kilometraje" mide 302 px y va al lado de "Más acciones".
+- **El menú, con el dedo**:
+  - se abre debajo, alineado a la derecha, con las dos opciones de 48 px y el foco en "Corregir patente";
+  - el globo no aparece, porque `any-hover` no se cumple.
+- **Lo que abre el menú**:
+  - "Corregir patente" ocupa toda la pantalla a 390 y va centrada a 768. La X la cierra y el foco vuelve a "Más acciones";
+  - la confirmación es una tarjeta centrada, y "Cancelar" también devuelve el foco a "Más acciones";
+  - un toque afuera cierra el menú y pasa lo que se tocó.
+- **"Libreta" con "Slow 4G"**: muestra "Preparando…" en un renglón, con el nombre "Preparando libreta…" y `aria-disabled`. Después llega el PDF de 87 kB.
+- **Los 48 px con pantalla táctil (T109)**:
+  - los botones de la barra, y "Más acciones" y sus dos opciones;
+  - el botón de la cuenta (72 × 48), "Mi perfil" y "Cerrar sesión";
+  - los botones de la ventana del kilometraje;
+  - el lápiz, el tacho y las flechas del paginador (48 × 48);
+  - la X y el ojo de los dos campos de "Cambiar contraseña" (48 × 48).
+- **Falta**: el celular y la tablet reales, con el dedo, y TalkBack y VoiceOver.
+
+### El menú de la cuenta, sobre `useMenuButton` (T068)
+
+En "Mis vehículos", en AB 123 CD y en "Mi perfil", con el mouse a 1.280 px y con toques a 390:
+
+- **Abrir y cerrar**:
+  - abre con el foco en "Mi perfil", y Escape lo cierra con el foco en la foto;
+  - Atrás lo cierra sin salir, y el Atrás siguiente sale de la pantalla;
+  - un toque afuera también lo cierra.
+
+  Al cerrarlo con Atrás, el foco queda en la página y no en la foto. Pasaba igual en v9, y las specs 006 y 010 piden devolverlo solo con Escape.
+- **"Mi perfil"** lleva a `#/profile`, y Atrás vuelve al vehículo.
+- **CL27 de v6**: con "Offline", "Cerrar sesión" cierra el menú, deja el foco en la foto, muestra "No se pudo guardar. Revisá tu conexión e intentá de nuevo." y la sesión sigue.
+- **CL4**: abrir un menú cierra el otro, en los dos órdenes.
+
+### axe-core en todas las pantallas (T085, T094)
+
+- **Dónde**: a 390 px, en el celular simulado, y a 1.280 px:
+  - "Iniciá sesión", "Creá tu cuenta" y "Recuperá tu contraseña";
+  - "Mis vehículos" y "Agregar vehículo";
+  - AB 123 CD, también en la página 3, con sus cuatro ventanas y "Editar service";
+  - el vehículo sin services;
+  - "Mi perfil" y sus tres ventanas;
+  - los dos menús abiertos y la confirmación.
+- **Resultado**: ninguna violación.
+- **Lo que axe deja para revisar**:
+  - `aria-controls` de los dos botones de menú apunta a la lista cerrada, como desde v6;
+  - axe no puede calcular el fondo del texto de "Eliminar tu cuenta". Calculado aparte, da 18,47 a 1.
+
+### El zoom y la letra reales de Chrome (T043, T058, T065, T073, T080, T091)
+
+- **Zoom de 50 a 200 %**, con la ventana de 1.280 px, en AB 123 CD:
+  - una fila hasta 110 %, y dos desde 125 % (1.011 px útiles);
+  - al 200 % (632 px), la fila 2 dice "Kilometraje" y "Libreta";
+  - cada texto queda en un renglón y nada se desplaza de costado;
+  - el menú se abre debajo, completo y a 4 px;
+  - sin services, siempre en una fila.
+- **"Muy pequeña" (9 px)**: una fila, y el menú de 135 px a 2 px del botón.
+- **"Grande" (20 px)**, con la ventana de 1.280 px (1.264 útiles): dos filas, porque con esa letra el corte de la computadora pasa a 1.280 px. El menú mide 300 px.
+- **"Mis vehículos" de Beto**, de a 10 px, igual que en 009:
+  - con "Grande", 1 columna hasta 790 px, 2 desde 800 y 3 desde 1.280;
+  - con la letra normal, 2 desde 640 y 3 desde 1.030.
+- **A 320 y 375 px con la letra al 200 %, y a 320 con "Grande"**: nada se desplaza de costado.
+- **Falta**: el celular real de 320 px con la letra al 200 %, y Firefox y Safari.
+
+### Tiempos en el celular simulado (T045, T054, T066, T082, T096)
+
+Con la CPU 4 veces más lenta y los perfiles de DevTools:
+
+| Acción | "Fast 4G" | "Slow 4G" |
+| --- | --- | --- |
+| La pantalla de AB 123 CD, con caché | 0,74 s | 1,94 s |
+| La misma, sin caché | 1,36 s | 5,22 s |
+| Abrir "Más acciones", con la transición | 0,28 s | 0,27 s |
+| Guardar el kilometraje, hasta verlo | 0,45 s | 0,74 s |
+| Un service que lo sube, hasta la tarjeta | 0,54 s | 1,35 s |
+| La libreta de 100 services (101 hojas) | 1,72 s | 2,45 s |
+
+- **No se comparan con los de 009**: `/api` es el server de desarrollo, detrás del servidor de 3001, y no la imagen de producción. Además, los services de AD 100 AA tienen textos más largos que los de `carga-0001`.
+- **v9 contra v10**: la pantalla del vehículo tardó lo mismo con los dos (T037).
+- **Falta**: el celular de referencia con 4G real.
+
+### Libretas (T093, T099, T106)
+
+- **Hojas**, leídas con pdf-lib:
+  - AF 111 AA (1 service): 2 hojas;
+  - AC 456 EF (3): 4;
+  - AB 123 CD (39): 40;
+  - AD 100 AA (100): 101, con 132,5 kB.
+- **Formato**: todas A5 (419,53 × 595,28 pt), con Inter Regular, SemiBold y Bold y Barlow Semi Condensed Bold incluidas como subconjuntos.
+- **Sin services** no hay "Descargar libreta" (RN5).
+- **El código de la libreta** no cambió en v10.
+- **Falta**: Acrobat Reader o `pdffonts`, y un celular y una computadora sin las tipografías.
+
+### Modo oscuro y colores forzados (T045, T064, T094)
+
+- **Modo oscuro**: con `--enable-features=WebContentsForceDark` y el tema oscuro emulado, una página de control pasa de #FFFFFF a #121212. AB 123 CD, con el menú abierto, se pinta igual que sin el modo oscuro, en los seis puntos medidos.
+- **Colores forzados**: `--force-high-contrast` los pinta en Chrome sin ventana, con la paleta del sistema y no la de un tema de alto contraste. La emulación de 009 solo cumplía la consulta de medios.
+  - Se ven la barra, el borde del menú, la línea, los íconos y el anillo del teclado en "Eliminar vehículo".
+  - "Eliminar vehículo" pasa a negro, como todo texto; lo distinguen la línea y el tacho.
+- **Falta**: el modo de alto contraste real de Windows y el modo oscuro del celular.
+
+### Direcciones (T055, T056, T110)
+
+- **Con sesión**: cada dirección de v8 a v10 abre su pantalla o su ventana.
+  - `?page` y `?year` se corrigen: la página 9 pasa a la 4, un año sin services se quita, y la página 2 de "Mis vehículos" con 5 vehículos queda sin página.
+  - Un vehículo que no existe muestra "No encontramos lo que buscás.".
+  - Las pantallas de invitado, y una dirección que no existe, llevan a "Mis vehículos".
+- **Sin sesión**: todo lo de la cuenta lleva a "Iniciá sesión", y "Creá tu cuenta" y "Recuperá tu contraseña" abren.
+- **Las viejas en español**, en una carga nueva, llevan a las nuevas, también con `?pagina`, `?anio` y la barra del final.
+- **T110**: con 2019 elegido y "aceite" escrito, F5 conserva `?year=2019` y vacía la búsqueda, y la dirección copiada abre el mismo año.
+- **Falta**: el Atrás de Android y el gesto de Atrás del iPhone, y Safari.
+
+### Los enlaces de los emails y la cuenta (T057, T069, T070, T071)
+
+- **"Recuperá tu contraseña"**, ocho veces con el enlace de Mailpit: termina en "Listo. Ya podés entrar con tu contraseña nueva.", y la sesión anterior pasa a "Tu sesión se cerró. Iniciá sesión de nuevo.".
+- **El enlace de confirmación con el formato viejo** (`#/confirmar-email/{código}`), en una sola carga: confirma y entra a "Mis vehículos". Abierto otra vez, muestra "Este enlace ya no sirve" (410).
+- **"Cambiar contraseña"** con dos sesiones de Ana: muestra "Contraseña actualizada.", la otra sesión pasa a "Tu sesión se cerró." y esta sigue.
+- **"Cambiar email"** de Beto, ida y vuelta:
+  - de ida con el enlace nuevo y de vuelta con el viejo (`#/confirmar-nuevo-email/{código}`);
+  - los dos terminan en "Email actualizado", y "Mi perfil" muestra el email nuevo.
+- **"Eliminar tu cuenta"** desde "Mi perfil": termina en "Iniciá sesión" con "Tu cuenta fue eliminada.", y `GET /api/me` da 401.
+- **Falta**:
+  - comparar los emails con los de v7; el server no cambió desde 009;
+  - el SMTP real, y "Mi perfil" con "Slow 4G" y en una ventana privada.
+
+### Listas y ventanas (T075–T078, T084, T098)
+
+- **Búsqueda**: "aceite" escrito rápido hace un solo pedido de búsqueda y da 5 services. Con 2019 elegido, da 1.
+- **"Editar service"** en la página 2:
+  - al recargar, sigue abierta con sus datos;
+  - con "Offline", "Guardar" muestra "No se pudo guardar. Revisá tu conexión e intentá de nuevo.";
+  - con el service eliminado desde la otra sesión, "Guardar" vuelve a la página 2 con "Este service fue eliminado desde otro dispositivo.".
+- **"Mis vehículos" de Beto**: la página 2 tiene 8 tarjetas y "Página 2 de 2".
+- **Agregar un vehículo**: con una patente repetida, la ventana sigue abierta con el foco en el campo (409). "ag222bb" se agrega como AG 222 BB, con "Vehículo agregado.".
+- **Eliminar un vehículo**: desde "Más acciones", "Eliminar vehículo" y confirmar llevan a "Mis vehículos" con "Vehículo eliminado.".
+- **Falta**: el celular real y dos dispositivos reales.
+
+### Teclado, contraste y la flecha del año (T041, T063, T072, T081, T112)
+
+- **Tab**: el orden es el que se ve, y todos los controles muestran el anillo.
+  - En AB 123 CD a 1.280 px: la barra, la búsqueda, el año y el lápiz y el tacho de cada service.
+  - A 390 px: "Agregar service", "Más acciones", "Kilometraje", "Libreta" y la búsqueda.
+  - En "Mis vehículos" y "Mi perfil" también.
+  - El único sin anillo es el `body`, al dar la vuelta después del último control.
+- **La flecha del año**, en Chrome 158 y Edge 159: con un clic real, `:open` se cumple y la flecha gira media vuelta (`matrix(-1, 0, 0, -1, …)`). Escape la cierra y la flecha vuelve.
+- **Falta**: TalkBack y VoiceOver, y la flecha en Firefox, Safari y los celulares.
+
+### Registros y pedidos de red (T083, T105)
+
+- **Registros**: los de desarrollo del server, de PostgreSQL y del cliente, y `activity_log`, no tienen lo buscado ("aceite"), las patentes, los kilometrajes ni los emails de prueba.
+  - `activity_log` solo tiene los eventos de la cuenta.
+  - El registro de PostgreSQL sigue guardando la patente cuando se agrega una repetida, el hallazgo de v3 de 009.
+- **Pedidos de red**: un recorrido sin caché hizo 72 pedidos, todos a Guantera.
+  - Las tipografías salen de `/assets/*.woff2`, y no se piden imágenes ni SVG; el único pedido "Other" es el `favicon.ico` del navegador.
+  - No hubo violaciones de la CSP.
+- **Falta**: el proxy y los registros de producción.
+
+### Edge 159
+
+- **La barra** queda igual que en Chrome: en una fila a 1.280 px y en dos a 390, con los textos cortos.
+- **El globo** no está a los 300 ms, y a los 800 dice "Más acciones".
+- **El menú** tiene los mismos colores (#111418 y #B3261E) y la línea de 1 px, y las flechas dan la vuelta.
+- **El foco**: Escape devuelve el foco a "Más acciones". "Eliminar vehículo", elegido con el teclado, abre la confirmación con el foco en "Cancelar", y Escape vuelve a "Más acciones".
+- **axe** no da ninguna violación, y no hay errores de CSP.
+
+### Notas del recorrido
+
+- **La primera medición de la libreta de 100 services** se hizo sobre AB 123 CD: con la CPU lenta, la recarga a AD 100 AA no había terminado. Se repitió esperando la pantalla, y la tabla tiene la buena.
+- **Los enlaces de un solo uso**: el ayudante que recarga la página consumía el enlace en la primera carga, y la recarga mostraba "Este enlace ya no sirve". Se abrieron con una sola navegación.
+- **Las contraseñas del agente**: el arnés guardaba una sola contraseña para todas las cuentas, y una vez se cerró por error. Las contraseñas se recuperaron con "Recuperá tu contraseña" y Mailpit, que así se probó ocho veces.
+
+### Limpieza
+
+- **Las cinco cuentas del agente** se eliminaron: Ana desde "Mi perfil", y las otras por la API. No queda ninguna `*.v10@guantera.test` en la base.
+- **Los procesos**: se cerraron los dos navegadores y el servidor de 3001, y se borraron sus perfiles y las libretas descargadas.
+- **El stack de desarrollo** se volvió a detener, como estaba, con Mailpit incluido.
+
+## Cierre (2026-12-13)
+
+El dueño pidió que lo que no se puede probar pase a la próxima spec, así que la spec queda cerrada. No hay commit todavía (lo hace el dueño).
+
+- **Hechas**:
+  - T001–T037 y T113, el 2026-12-12;
+  - T038, el 2026-12-13. V1 es solo de la computadora: se hizo en Chrome en T037 y en Edge en el recorrido de arriba. Si el dueño la quiere en Firefox o Safari, se desmarca.
+- **Pasan a la próxima spec, sin marcar**: T039–T112. Lo que ya se probó está en la sección de arriba, y a cada una le falta esto:
+  - **T039–T045 (V2–V8)**:
+    - el celular y la tablet reales, con el dedo;
+    - TalkBack y VoiceOver;
+    - dos dispositivos reales, con el modo avión;
+    - el modo de alto contraste de Windows;
+    - los tiempos en el celular de referencia;
+    - en T042 y T043, además, la decisión de CL13.
+  - **T046–T112**: lo que dice el comienzo de "Verificaciones que vienen de 009", menos lo que se probó acá. De T112 ya están Chrome y Edge, y faltan Firefox, Safari y los celulares.
+- **Decisiones del dueño, que pasan a la próxima spec**:
+  - CL13 a 320 px con la letra al 200 %, con las tres opciones de "Pendiente del dueño";
+  - la patente en el registro de PostgreSQL al agregar una repetida, de v3, que sigue igual.

@@ -27,39 +27,7 @@
   color: var(--color-ink-muted);
 }
 
-.vehicle-page__actions {
-  --action-padding-inline: var(--full-width-action-padding-inline);
-
-  display: grid;
-  gap: var(--space-2);
-}
-
 .vehicle-page__list {
   display: grid;
   gap: var(--card-gap);
-}
-
-.vehicle-page__footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin-top: calc(var(--footer-gap) - var(--section-gap));
-  padding-top: var(--footer-gap);
-  border-top: 0.0625rem solid var(--color-line);
-}
-
-.vehicle-page__footer > .action--text {
-  text-decoration: none;
-}
-
-.vehicle-page__footer > .action--text:hover {
-  text-decoration: underline;
-}
-
-@media (min-width: 40rem) {
-  .vehicle-page__actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-  }
 }

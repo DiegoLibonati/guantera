@@ -1,0 +1,9 @@
+.vehicle-menu {
+  position: relative;
+  flex: none;
+  align-self: start;
+}
+
+.vehicle-menu__button[aria-expanded="true"] {
+  background-color: var(--color-secondary-hover);
+}

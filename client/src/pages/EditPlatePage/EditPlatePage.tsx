@@ -18,7 +18,7 @@ import { texts } from "@/constants/texts";
 
 import "@/pages/EditPlatePage/EditPlatePage.css";
 
-const EDIT_PLATE_OPENERS = ["edit-plate"] as const;
+const EDIT_PLATE_OPENERS = ["vehicle-menu-button"] as const;
 
 const EditPlatePage = (): JSX.Element => {
   const { vehicle, updatePlate } = useGuanteraContext();

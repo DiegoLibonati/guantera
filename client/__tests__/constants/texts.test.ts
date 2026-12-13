@@ -253,6 +253,26 @@ describe("texts", () => {
     });
   });
 
+  describe("v10 texts", () => {
+    it.each([
+      ["moreActions", "Más acciones"],
+      ["updateMileageShort", "Kilometraje"],
+      ["downloadLogbookShort", "Libreta"],
+      ["buildingShort", "Preparando…"],
+    ] as const)("should have the exact text for %s", (key, expected) => {
+      expect(texts[key]).toBe(expected);
+    });
+
+    it("should end buildingShort with the ellipsis character, like building", () => {
+      expect(texts.buildingShort.endsWith("…")).toBe(true);
+      expect(texts.building.endsWith("…")).toBe(true);
+    });
+
+    it("should build moreActionsFor with the plate", () => {
+      expect(texts.moreActionsFor("AB 123 CD")).toBe("Más acciones para AB 123 CD");
+    });
+  });
+
   describe("waits", () => {
     it.each([
       ["saving", "Guardando…"],

@@ -104,6 +104,18 @@ const findHeading = async (name: string): Promise<HTMLElement> => {
 
 const findWindow = (name: string): Promise<HTMLElement> => screen.findByRole("dialog", { name });
 
+const chooseVehicleAction = async (
+  user: ReturnType<typeof userEvent.setup>,
+  name: "Corregir patente" | "Eliminar vehículo"
+): Promise<HTMLElement> => {
+  await user.click(screen.getByRole("button", { name: /^Más acciones para / }));
+  await waitFor(() => {
+    expect(screen.getByRole("menuitem", { name: "Corregir patente" })).toHaveFocus();
+  });
+  await user.click(screen.getByRole("menuitem", { name }));
+  return screen.findByRole("dialog");
+};
+
 const vehicleLink = (plate: string, count: string): RegExp =>
   new RegExp(`^${plate} ${count}( Último: .*)?$`);
 
@@ -223,16 +235,23 @@ describe("GuanteraRouter", () => {
     });
 
     describe.each([
-      ["Agregar vehículo", "/vehicles", "Agregar vehículo", myVehicles],
-      ["Agregar service", "/vehicles/42", "Agregar service", "AB 123 CD"],
-      ["Corregir patente", "/vehicles/42", "Corregir patente", "AB 123 CD"],
-    ])("the window opened with %s", (opener, screenPath, title, screenTitle) => {
+      ["Agregar vehículo", "/vehicles", "Agregar vehículo", myVehicles, "Agregar vehículo"],
+      ["Agregar service", "/vehicles/42", "Agregar service", "AB 123 CD", "Agregar service"],
+      [
+        "Corregir patente",
+        "/vehicles/42",
+        "Corregir patente",
+        "AB 123 CD",
+        "Más acciones para AB 123 CD",
+      ],
+    ])("the window opened with %s", (opener, screenPath, title, screenTitle, focusName) => {
       const openWindow = async (): Promise<ReturnType<typeof userEvent.setup>> => {
         renderWithNavigator(["/vehicles", screenPath]);
         await findHeading(screenTitle);
-        await screen.findAllByRole("button", { name: opener });
+        await screen.findAllByRole("button", { name: focusName });
         const user = userEvent.setup();
-        await user.click(screen.getAllByRole("button", { name: opener })[0]!);
+        if (opener === "Corregir patente") await chooseVehicleAction(user, opener);
+        else await user.click(screen.getAllByRole("button", { name: opener })[0]!);
         await findWindow(title);
         return user;
       };
@@ -256,7 +275,9 @@ describe("GuanteraRouter", () => {
         await waitFor(() => {
           expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         });
-        expect(screen.getAllByRole("button", { name: opener })[0]).toHaveFocus();
+        await waitFor(() => {
+          expect(screen.getAllByRole("button", { name: focusName })[0]).toHaveFocus();
+        });
       });
 
       it("should close with Escape without saving", async () => {
@@ -334,7 +355,7 @@ describe("GuanteraRouter", () => {
       await user.type(screen.getByLabelText("Qué se hizo"), "Cambio de aceite");
       await user.click(screen.getByRole("button", { name: "Guardar" }));
       expect(await screen.findByText("Service guardado.")).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
+      await chooseVehicleAction(user, "Eliminar vehículo");
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar vehículo" })
       );
@@ -354,7 +375,7 @@ describe("GuanteraRouter", () => {
       await user.click(screen.getByRole("button", { name: "Guardar" }));
       const message = "Este service fue eliminado desde otro dispositivo.";
       expect(await screen.findByText(message)).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Corregir patente" }));
+      await chooseVehicleAction(user, "Corregir patente");
       await findWindow("Corregir patente");
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await waitFor(() => {
@@ -509,7 +530,7 @@ describe("GuanteraRouter", () => {
       await findHeading("AB 123 CD");
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockMe().vehicles.slice(1))));
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
+      await chooseVehicleAction(user, "Eliminar vehículo");
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar vehículo" })
       );
@@ -843,7 +864,9 @@ describe("GuanteraRouter", () => {
         "correcting the plate",
         async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
           mockedService.updatePlate.mockResolvedValue(notFound);
-          await user.click(screen.getByRole("button", { name: "Corregir patente" }));
+          expect(await chooseVehicleAction(user, "Corregir patente")).toHaveAccessibleName(
+            "Corregir patente"
+          );
           const input = await screen.findByLabelText("Patente");
           await user.clear(input);
           await user.type(input, "AC 456 DE");
@@ -884,7 +907,7 @@ describe("GuanteraRouter", () => {
       await findHeading("A 123 BCD");
       mockedService.getMe.mockResolvedValue(apiOk(listWithout57()));
       const user = setupUser();
-      await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
+      await chooseVehicleAction(user, "Eliminar vehículo");
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar vehículo" })
       );
@@ -910,7 +933,7 @@ describe("GuanteraRouter", () => {
     const motorcycle: Vehicle = { id: 57, plate: "A 123 BCD", currentMileage: null, records: [] };
 
     const deleteOpenVehicle = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-      await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
+      await chooseVehicleAction(user, "Eliminar vehículo");
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar vehículo" })
       );
@@ -1008,7 +1031,7 @@ describe("GuanteraRouter", () => {
       renderApp(["/vehicles", "/vehicles/42"]);
       await findHeading("AB 123 CD");
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Corregir patente" }));
+      await chooseVehicleAction(user, "Corregir patente");
       const input = await screen.findByLabelText("Patente");
       await user.clear(input);
       await user.type(input, "AC 456 DE");
@@ -1076,7 +1099,7 @@ describe("GuanteraRouter", () => {
       const user = userEvent.setup();
       await goToPage3(user);
       const calls = mockedService.searchRecords.mock.calls.length;
-      await user.click(screen.getByRole("button", { name: "Corregir patente" }));
+      await chooseVehicleAction(user, "Corregir patente");
       await findWindow("Corregir patente");
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await waitFor(() => {
@@ -1236,7 +1259,7 @@ describe("GuanteraRouter", () => {
       const user = await openPage2(20);
       await user.click(screen.getByRole("link", { name: /^AA 015 AA/ }));
       await findHeading("AA 015 AA");
-      await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
+      await chooseVehicleAction(user, "Eliminar vehículo");
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar vehículo" })
       );
@@ -1903,6 +1926,67 @@ describe("GuanteraRouter", () => {
       expect(await findHeading(myVehicles)).toBeInTheDocument();
     });
 
+    describe("with the menu of the vehicle (CL4 of v10)", () => {
+      const vehicleMenuButton = (): HTMLElement =>
+        screen.getByRole("button", { name: "Más acciones para AB 123 CD" });
+
+      const visibleMenus = (): HTMLElement[] =>
+        screen.queryAllByRole("menu").filter((menu) => menu.closest("[hidden]") === null);
+
+      it("should close the account menu and open Más acciones with the same click", async () => {
+        signedIn();
+        const user = renderMenuApp(["/vehicles", "/vehicles/42"]);
+        await findHeading("AB 123 CD");
+        await openMenu(user);
+
+        await user.click(vehicleMenuButton());
+
+        await waitFor(() => {
+          expect(screen.getByRole("menuitem", { name: "Corregir patente" })).toHaveFocus();
+        });
+        expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+        expect(vehicleMenuButton()).toHaveAttribute("aria-expanded", "true");
+        expect(visibleMenus()).toHaveLength(1);
+        await settle();
+
+        await goBack();
+        await waitFor(() => {
+          expect(vehicleMenuButton()).toHaveAttribute("aria-expanded", "false");
+        });
+        expect(currentAddress()).toBe("/vehicles/42");
+        expect(visibleMenus()).toHaveLength(0);
+        await goBack();
+        expect(await findHeading(myVehicles)).toBeInTheDocument();
+      });
+
+      it("should close Más acciones and open the account menu with the same click", async () => {
+        signedIn();
+        const user = renderMenuApp(["/vehicles", "/vehicles/42"]);
+        await findHeading("AB 123 CD");
+        await user.click(vehicleMenuButton());
+        await waitFor(() => {
+          expect(screen.getByRole("menuitem", { name: "Corregir patente" })).toHaveFocus();
+        });
+
+        await user.click(menuButton());
+
+        await waitFor(() => {
+          expect(screen.getByRole("menuitem", { name: "Mi perfil" })).toHaveFocus();
+        });
+        expect(vehicleMenuButton()).toHaveAttribute("aria-expanded", "false");
+        expect(menuButton()).toHaveAttribute("aria-expanded", "true");
+        expect(visibleMenus()).toHaveLength(1);
+        await settle();
+
+        await goBack();
+        await expectClosed();
+        expect(currentAddress()).toBe("/vehicles/42");
+        expect(visibleMenus()).toHaveLength(0);
+        await goBack();
+        expect(await findHeading(myVehicles)).toBeInTheDocument();
+      });
+    });
+
     it("should not ask for anything nor show Cargando… when it opens in Mis vehículos (CA26, FR-013)", async () => {
       signedIn();
       const user = renderMenuApp(["/vehicles"]);
@@ -2248,15 +2332,25 @@ describe("GuanteraRouter", () => {
     });
 
     it.each([
-      ["¿Eliminar este service?", /^Eliminar service del /],
-      ["¿Eliminar AB 123 CD?", /^Eliminar vehículo$/],
-    ])("should pass with the confirmation %s", async (title, opener) => {
+      [
+        "¿Eliminar este service?",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          await user.click(screen.getAllByRole("button", { name: /^Eliminar service del / })[0]!);
+        },
+      ],
+      [
+        "¿Eliminar AB 123 CD?",
+        async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+          await chooseVehicleAction(user, "Eliminar vehículo");
+        },
+      ],
+    ])("should pass with the confirmation %s", async (title, openConfirmation) => {
       signedIn();
       const { container } = renderAppStrict(["/vehicles", "/vehicles/42"]);
       await findHeading("AB 123 CD");
       const user = userEvent.setup();
 
-      await user.click(screen.getAllByRole("button", { name: opener })[0]!);
+      await openConfirmation(user);
 
       expect(await screen.findByRole("dialog", { name: title })).toBeInTheDocument();
       await expectAccessible(container);
@@ -2305,6 +2399,29 @@ describe("GuanteraRouter", () => {
       serveVehicles([createMockEmptyVehicle()]);
       renderApp(["/vehicles/42"]);
       expect(await screen.findByText("Todavía no cargaste ningún service.")).toBeInTheDocument();
+    });
+
+    it("should show the bar with Actualizar kilometraje and Más acciones after adding a vehicle, and open the mileage window (RN5 of v10, FR-005)", async () => {
+      serveAccount(createMockVehicleSummaryList(2));
+      renderWithNavigator(["/vehicles"]);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Agregar vehículo" }));
+      await user.type(await screen.findByLabelText("Patente"), "AC 456 EF");
+      await user.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(await findHeading("AC 456 EF")).toBeInTheDocument();
+      expect(await screen.findByText("Todavía no cargaste ningún service.")).toBeInTheDocument();
+      const bar = document.querySelector(".vehicle-actions");
+      expect(
+        Array.from(bar?.querySelectorAll("button:not([role='menuitem'])") ?? []).map(
+          (button) => button.id
+        )
+      ).toEqual(["update-mileage", "vehicle-menu-button"]);
+      expect(
+        screen.getByRole("button", { name: "Más acciones para AC 456 EF" })
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Actualizar kilometraje" }));
+      expect(await findWindow("Actualizar kilometraje")).toBeInTheDocument();
+      expect(currentAddress()).toBe("/vehicles/3/mileage");
     });
   });
 

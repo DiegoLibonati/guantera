@@ -55,7 +55,7 @@ export interface ActionProps extends DefaultProps {
   ariaDescribedBy?: string | undefined;
   ariaControls?: string | undefined;
   pending?: boolean | undefined;
-  pendingLabel?: string | undefined;
+  pendingLabel?: React.ReactNode;
   buttonRef?: React.Ref<HTMLButtonElement> | undefined;
   onClick?: React.MouseEventHandler<HTMLButtonElement> | undefined;
 }
@@ -148,6 +148,19 @@ export interface AccountMenuProps {
   onLogout: () => void;
 }
 
+export interface MenuProps {
+  listId: string;
+  labelledBy: string;
+  open: boolean;
+  panelRef: React.RefObject<HTMLDivElement | null>;
+  className?: string | undefined;
+  side?: "below" | "above" | undefined;
+  shift?: number | undefined;
+  header?: React.ReactNode;
+  onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void;
+  children: React.ReactNode;
+}
+
 export interface AvatarProps {
   size: "header" | "profile";
 }
@@ -180,7 +193,23 @@ export interface VehicleCardProps {
 
 export interface MileageCardProps {
   mileage: CurrentMileage | null;
-  onUpdate: () => void;
+}
+
+export interface VehicleMenuProps {
+  plate: string;
+  onEditPlate: () => void;
+  onDeleteVehicle: (opener: HTMLButtonElement) => void;
+}
+
+export interface VehicleActionsProps {
+  plate: string;
+  hasRecords: boolean;
+  downloading: boolean;
+  onAddRecord: () => void;
+  onUpdateMileage: () => void;
+  onDownload: () => void;
+  onEditPlate: () => void;
+  onDeleteVehicle: (opener: HTMLButtonElement) => void;
 }
 
 export interface ServiceRecordFiltersProps {
