@@ -12,8 +12,9 @@ Sigue vigente todo el contrato de v4 a v10: sistema visual, ventanas, avisos, es
 
 - Va en `App.tsx` por fuera de `GuanteraProvider`: `HashRouter > LanguageProvider > GuanteraProvider > NoticeProvider > GuanteraRouter`.
 - `useLanguage()` da `{ language, texts, setLanguage }`. `texts` es `texts[language]`.
-- El idioma inicial, lo que se guarda en `localStorage["guantera-language"]` y `<html lang>` siguen [research R7](../research.md#r7-idioma-inicial-y-recordado-rn2-fr-004-fr-008-cl1-cl2-cl17).
+- El idioma inicial, lo que se guarda en `localStorage["guantera-language"]` y `<html lang>` siguen [research R7](../research.md#r7-idioma-inicial-y-recordado-rn2-fr-004-fr-008-cl1-cl2-cl17). Leer y escribir `localStorage` es E/S, así que va en `client/src/services/languageStorageService.ts` (`LanguageStorageService.read()` y `write(language)`, cada uno dentro de un `try`), y el idioma del navegador lo interpreta el helper puro `detectLanguage` (agregado al armar las tareas).
 - Todo componente o página que muestra un texto lo toma de `useLanguage()`. Ninguno importa `texts` directamente (salvo `LanguageProvider`, y los helpers que reciben `language`).
+- `LanguageContext` se crea con `null` y `useLanguage()` falla fuera de `LanguageProvider`, como `useGuanteraContext()`. En los tests, los componentes sueltos se montan con `renderWithLanguage`, y las utilidades que montan la app ya incluyen el provider (tasks.md).
 
 ### Qué cambia de idioma y qué no (RN4)
 
@@ -105,7 +106,7 @@ Suma el pie con `LanguageToggle` si `status !== "signedIn"`. Lo usan iniciar ses
 
 - **Selector**: el `<select>` nativo, transparente, ocupa todo el `.cost-field__currency`, y el `span` de abajo muestra el código y la flecha. La flecha gira con `:open`, como la del año ([007]). El ancho lo da el código (RN7).
 - **Monto**: el campo de siempre, sin el "$" de v4. Su `<label>` es "Costo (opcional)" o "Cost (optional)", y el error o la pista van en su `aria-describedby`.
-- **Fila**: `display: flex; flex-wrap: wrap; gap: var(--field-gap)` (o la variable de espacio que ya usan los campos); el selector con `flex: none`; el monto con `flex: 1 1 var(--cost-amount-min-width)`. Si no entran, el monto pasa abajo a todo el ancho (CL24).
+- **Fila**: `display: flex; flex-wrap: wrap; gap: var(--space-2)` (no hay una variable `--field-gap`: la ventana del service usa las `--space-*`, como `ServiceRecordFormPage.css`); el selector con `flex: none`; el monto con `flex: 1 1 var(--cost-amount-min-width)`. Si no entran, el monto pasa abajo a todo el ancho (CL24).
 - **Monedas**: los códigos `ARS` y `USD` son datos (`CURRENCIES` de `vars.ts`), iguales en los dos idiomas; los nombres son textos.
 
 ### Cambian
@@ -123,7 +124,7 @@ Suma el pie con `LanguageToggle` si `status !== "signedIn"`. Lo usan iniciar ses
 
 ### Íconos
 
-RN4 de v7 suma `Languages`, solo en `LanguageToggle`. Se dibuja con `Icon` y entra en el test que cuida la lista de íconos.
+RN4 de v7 suma `Languages`, solo en `LanguageToggle`. Se dibuja con `Icon`. No hay un test que liste los íconos de toda la app: `LanguageToggle.test.tsx` comprueba la clase `lucide-languages`, y `CostField.test.tsx` la `lucide-chevron-down` del selector.
 
 ## Rutas
 

@@ -190,7 +190,8 @@ El detalle va en `tasks.md` (`/speckit-tasks`). Cada fase termina con los tests 
 1. **Base**:
    - la migración `0007` con su test sobre una base de v10 (CA6, CA22, los `CHECK`, una sola vez), y `currency` en `seed.ts` y en los tests que insertan services con costo;
    - en el server, los tipos, `LanguageString`, `CurrencyString`, `LANGUAGES` y `CURRENCIES`;
-   - en el client, `LanguageProvider`, `useLanguage()`, `texts.ts` con los dos diccionarios copiados de la spec y su tipo, y el paso de los 48 archivos a `useLanguage()`, con los tests en español en verde (nada cambia en español todavía);
+   - `currency` en las escrituras y lecturas de services, con el par en `isNormalizedData` (CL6), y en los tipos y las llamadas del client: desde la migración, un costo sin moneda no se guarda, así que no puede esperar a US3 (agregado al armar las tareas, research R3). El formulario la manda desde su estado, que arranca con la del service o con `DEFAULT_CURRENCY[language]`;
+   - en el client, `LanguageProvider` (por ahora siempre en español), `useLanguage()`, `texts.ts` con los dos diccionarios copiados de la spec y su tipo, y el paso de los 48 archivos a `useLanguage()`, con los tests en español en verde. En español cambian solo los dos textos del costo, y el campo de costo pierde el "$" junto con `costPrefix`. Los títulos de los datos de la libreta pasan al contenido (R16), porque `logbookPdfService` ya no puede importar `texts`;
    - los helpers de formato con `language`, en los dos idiomas, con sus tests (tablas de RN5, RN6 y RN7, CL4, CL21, CL22).
 2. **User Story 1 (P1)**:
    - detección del idioma del navegador y `<html lang>` (CA1, CL1, CL2, CL17);
@@ -199,11 +200,11 @@ El detalle va en `tasks.md` (`/speckit-tasks`). Cada fase termina con los tests 
    Es el producto mínimo de v11: Guantera se usa entera en inglés, con millas.
 3. **User Story 2 (P1)**:
    - server: `language` en el alta, en la sesión y en `GET /api/me`, y `PUT /api/me/language` con `language.route.test.ts`;
-   - client: `LanguageToggle` en `AuthCard` (CA2, CA7, CL25, CL26), `reload()` con el idioma (CA3, CA5, CA6, CL11, CL19, CL20) y `LanguageCard` en "Mi perfil" (CA4, CA28, CL18).
+   - client: lo recordado en `localStorage` (R7), `LanguageToggle` en `AuthCard` (CA2, CA7, CL25, CL26), `reload()` con el idioma (CA3, CA5, CA6, CL11, CL19, CL20) y `LanguageCard` en "Mi perfil" (CA4, CA28, CL18).
 4. **User Story 3 (P1)**:
-   - server: `currency` en las escrituras y lecturas de services, el par en `isNormalizedData` y `lastCurrency` en la búsqueda, con sus tests (CL14);
-   - client: `CostField`, la moneda que viene elegida y guardada, `formatCost` con la moneda y los mensajes del costo (CA18–CA24, CL5, CL6, CL15, CL16, CL24).
-5. **User Story 4 (P2)**: `buildLogbookContent` con el idioma y los títulos de los datos, `logbookPdfService` sin `texts`, y el test del ancho de la portada en inglés (CA26, CA27, CL7).
+   - server: `lastCurrency` en la búsqueda, con sus tests (CL14). La moneda en las escrituras y lecturas ya viene de la base;
+   - client: `CostField`, la moneda que viene elegida, y las pruebas de la moneda guardada y mostrada y de los mensajes del costo (CA18–CA24, CL5, CL6, CL15, CL16, CL24).
+5. **User Story 4 (P2)**: las pruebas de la libreta en inglés, porque `buildLogbookContent` con el idioma y los títulos de los datos, y `logbookPdfService` sin `texts`, ya vienen de la base; y el test del ancho de la portada en inglés (CA26, CA27, CL7).
 6. **User Story 5 (P2)**: las plantillas por idioma en `emails.constant.ts`, `MailService` con `language` y el idioma de cada envío, con los tests de los tres emails (CA25, CL8, CL26).
 7. **User Story 6 (P3)**:
    - jest-axe en los componentes nuevos y en las pantallas en inglés (CA17, RN12);

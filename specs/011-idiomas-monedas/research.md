@@ -60,7 +60,7 @@ La spec llegó al plan con doce aclaraciones del dueño: siete antes de redactar
 
 - **Decisión**: `server/migrations/0007_idiomas_monedas.sql`, con este orden: la columna de `accounts`; la columna de `services`; `UPDATE services SET currency = 'ARS' WHERE cost_cents IS NOT NULL`; y recién después la restricción del par. El runner la aplica en su transacción, con el bloqueo de siempre, una sola vez (R1 de v2).
 - **Por qué un archivo**: las dos columnas llegan juntas en v11 y no dependen una de otra; un solo archivo es una sola entrada en `schema_migrations` y un solo test sobre una base de v10.
-- **Lo que deja de funcionar si no se cambia**: todo lo que inserta en `services` con `cost_cents` por SQL tiene que mandar `currency`, o la restricción lo rechaza. Son `server/load/seed.ts`, `__tests__/__mocks__/session.mock.ts` (las dos inserciones con `i * 100`), `vehicle.route.test.ts` y `service_record.route.test.ts`. Las inserciones sin costo no cambian. Va como regla en CLAUDE.md, como la de `vehicle_count` de [003].
+- **Lo que deja de funcionar si no se cambia**: todo lo que inserta en `services` con `cost_cents` por SQL tiene que mandar `currency`, o la restricción lo rechaza. Son `server/load/seed.ts`, `__tests__/__mocks__/session.mock.ts` (las dos inserciones con `i * 100`), `vehicle.route.test.ts` y `service_record.route.test.ts`. Las inserciones sin costo no cambian. Va como regla en CLAUDE.md, como la de `vehicle_count` de [003]. Por lo mismo, el alta y la edición de services del server (y el client, que las llama) mandan `currency` en la misma fase que la migración, no en la de US3: si no, guardar un service con costo fallaría hasta terminar US3 (agregado al armar las tareas).
 - **Datos de producción**: el `UPDATE` reescribe solo las filas con costo, una vez. Con el volumen de Guantera (decenas de miles de services como mucho) tarda menos de un segundo.
 
 ## R4. API del idioma (RN2, FR-007, FR-009, CL9)
@@ -133,7 +133,7 @@ La spec llegó al plan con doce aclaraciones del dueño: siete antes de redactar
   - al tocarlo, `setLanguage(otro)`: cambia la pantalla y lo guardado en ese navegador. No consulta el server ni toca la cuenta (CL26), y no agrega un paso al historial;
   - el foco queda en el botón, que cambia de texto. El lector de pantalla anuncia el nombre nuevo;
   - `AuthCard` lo dibuja solo sin sesión (`status !== "signedIn"`): la pantalla del enlace para cambiar el email, que se puede abrir con la sesión iniciada, no lo muestra (RN3).
-- **Ícono**: `Languages` se suma a la lista de íconos de RN4 de v7 en `contracts/ui.md` y al test que la cuida.
+- **Ícono**: `Languages` se suma a la lista de íconos de RN4 de v7 en `contracts/ui.md`. No hay un test que liste los íconos de toda la app, así que lo comprueba `LanguageToggle.test.tsx`, con la clase `lucide-languages` (corregido al armar las tareas).
 - **Alternativas descartadas**: un enlace (no lleva a otra dirección); un `<select>` con los dos idiomas (RN3 pide un botón con el otro idioma); ponerlo en el encabezado (RN3 lo pone al pie de la tarjeta).
 
 ## R10. Tarjeta "Idioma" de "Mi perfil" (RN3, FR-006, CL18)
@@ -255,6 +255,7 @@ La spec llegó al plan con doce aclaraciones del dueño: siete antes de redactar
   - **Emails**: con el mailer de los tests, el asunto y el texto de cada email en cada idioma: el alta en inglés (escenario 2 de la User Story 5), el reenvío que sigue en español después de tocar "English" (CL26), la recuperación de una cuenta en inglés (CA25) y el cambio de email.
   - **Services**: alta, edición, alta repetida con el mismo `requestId` y lectura con `currency`; par que no coincide (`400`); `lastCurrency` con el último service sin costo (CL14), sin services y con la búsqueda y el año puestos (sale igual).
 - **Client** (Jest + Testing Library + jest-axe, `renderAppStrict` para montar la app):
+  - **Utilidades** (agregado al armar las tareas): jsdom dice que el navegador está en inglés (`navigator.languages` es `["en-US", "en"]`), así que `jest.setup.ts` deja `["es-AR"]` y `localStorage` vacío antes de cada test, con `setBrowserLanguages` de `__tests__/__mocks__/language.mock.ts`. Un test en inglés llama a `setBrowserLanguages(["en-US"])` antes de montar. Las utilidades de `render.mock.tsx` suman `LanguageProvider`, y `renderWithLanguage` monta un componente suelto, porque `useLanguage()` falla fuera del provider;
   - **Helpers** con los ejemplos de la spec: las tablas de RN5, RN6 (con 2.000.000 km y 30,000 mi) y RN7, CL4, CL12, CL21, CL22, CA12 y CA13;
   - **`LanguageProvider`**: el idioma del navegador (`en-GB` da inglés, `pt-BR` y `["pt-BR", "en-US"]` dan español), lo guardado, `localStorage` bloqueado y `<html lang>`;
   - **`GuanteraProvider`**: `reload()` aplica el idioma de la cuenta en el mismo dibujo que la sesión, `endSession` no lo cambia;
