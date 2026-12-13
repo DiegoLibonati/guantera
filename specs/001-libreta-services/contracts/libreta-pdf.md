@@ -6,11 +6,13 @@
 
 **Modificado por 009** (RN6 y FR-006 de [009](../../009-kilometraje-actual/spec.md); [research R12 de 009](../../009-kilometraje-actual/research.md#r12-portada-de-la-libreta-rn6-fr-006-ca14-ca15)): si el vehículo tiene kilometraje actual, la portada suma "Kilometraje actual: 52.300 km, al 08/12/2026" debajo de la patente, y "Descargada el" y la cantidad de services bajan un renglón. Sin kilometraje, la portada es igual a la de v8. Las hojas de los services, la cantidad de hojas, el tamaño, el nombre del archivo y los metadatos no cambian. Los valores de abajo ya son los de 009.
 
+**Modificado por 011** (RN11 y FR-012 de [011](../../011-idiomas-monedas/spec.md); [research R16 de 011](../../011-idiomas-monedas/research.md#r16-libreta-rn11-fr-012-ca26-ca27)): la libreta se arma en el idioma que se ve al tocar "Descargar libreta", con sus textos, sus formatos de fecha y número, su unidad de distancia y cada costo en su moneda. En español es igual a la de 009, salvo los costos en dólares, que dicen "US$". La geometría, las tipografías, la cantidad de hojas, el nombre del archivo y los metadatos no cambian. Los textos en inglés están en [Textos en inglés](#textos-en-inglés-desde-011).
+
 ## Cómo se arma
 
 1. Al tocar Descargar libreta, el botón pasa a "Preparando libreta…" y se pide el vehículo con `GET /api/vehicles/:vehicleId` (desde v3), que trae los services y, desde 009, el kilometraje actual guardado en la cuenta (RN6 de 009). Sin services, el botón no aparece (RN9 de 004). Si la respuesta viene sin services porque se borraron desde otro dispositivo, la pantalla pasa al estado "Sin services" y no se arma nada.
-2. `buildLogbookContent(data, today)` arma el contenido en texto: es puro y se prueba con textos exactos.
-3. `LogbookPdfService.renderLogbookPdf(content)` lo dibuja con pdf-lib y devuelve `Uint8Array`.
+2. `buildLogbookContent(data, today, language)` arma el contenido en texto, en el idioma que se ve (desde 011), también los títulos de los datos de cada hoja: es puro y se prueba con textos exactos.
+3. `LogbookPdfService.renderLogbookPdf(content)` lo dibuja con pdf-lib y devuelve `Uint8Array`. Desde 011 no lee textos: dibuja los del contenido.
 4. `DownloadService.downloadFile(bytes, content.fileName, "application/pdf")` lo descarga (research R14).
 
 Todo pasa en el dispositivo y Guantera no guarda la libreta.
@@ -54,7 +56,7 @@ Todo va centrado en horizontal, en este orden:
 
 "Hoy" es la fecha local del dispositivo al tocar Descargar libreta.
 
-**Renglones de texto debajo de la chapa** (desde 009): la patente tiene la línea base en y = 320. Las líneas de Inter Regular 12 arrancan en y = 280 y bajan de a 20 pt, en el orden de la tabla. Con kilometraje: 280, 260 y 240. Sin kilometraje: "Descargada el" en 280 y la cantidad en 260, como hasta v8. El texto más largo, "Kilometraje actual: 2.000.000 km, al 31/12/2026", entra en el ancho útil, y lo comprueba un test con `widthOfTextAtSize`. El kilometraje y su fecha son los que trajo `GET /api/vehicles/:vehicleId`, con los formatos `45.000 km` y `DD/MM/AAAA`.
+**Renglones de texto debajo de la chapa** (desde 009): la patente tiene la línea base en y = 320. Las líneas de Inter Regular 12 arrancan en y = 280 y bajan de a 20 pt, en el orden de la tabla. Con kilometraje: 280, 260 y 240. Sin kilometraje: "Descargada el" en 280 y la cantidad en 260, como hasta v8. El texto más largo, "Kilometraje actual: 2.000.000 km, al 31/12/2026", entra en el ancho útil, y lo comprueba un test con `widthOfTextAtSize`; desde 011, también el más largo en inglés, "Current mileage: 1,242,742 mi as of 12/31/2026". El kilometraje y su fecha son los que trajo `GET /api/vehicles/:vehicleId`, con los formatos `45.000 km` y `DD/MM/AAAA` (en inglés, `27,962 mi` y `MM/DD/YYYY`).
 
 **Chapa** (RN16 de 004): rectángulo sin relleno alrededor de la patente, con borde de tinta de 1,5 pt (2 px a 96 ppp) y esquinas de 3 pt, a 6 pt del texto arriba y abajo y a 10 pt a los costados. La altura del texto es la de las mayúsculas de Barlow Semi Condensed (700 de 1.000 unidades). Arriba, por dentro, lleva una franja azul patente de 3 pt, como la patente Mercosur: la chapa crece esos 3 pt hacia arriba y la patente no se mueve. Va centrado como la patente, y no cambia la posición de las otras líneas.
 
@@ -69,7 +71,7 @@ Hay una por service, en el orden de la libreta: el más antiguo primero (RN6). L
 | 3     | `Kilometraje` · `45.000 km`     | Igual que Fecha                                                           | Igual que Fecha                     |
 | 4     | `Qué se hizo`                   | Inter Bold 10                                                             | Renglón propio, con el texto debajo |
 | 5     | Texto completo de "Qué se hizo" | Inter Regular, de 11 pt hacia abajo, con interlineado de 1,25 × el tamaño | Ancho útil completo                 |
-| 6     | `Costo` · `$ 85.000,00` o `—`   | Igual que Fecha                                                           | Justo debajo del texto              |
+| 6     | `Costo` · `$ 85.000,00`, `US$ 120,00` (desde 011) o `—` | Igual que Fecha                                                           | Justo debajo del texto              |
 | —     | `Página ${p} de ${total}`       | Inter Regular 9                                                           | Pie                                 |
 
 ## Cómo entra "Qué se hizo" en su hoja (RN7, CL20)
@@ -90,8 +92,27 @@ Hay una por service, en el orden de la libreta: el más antiguo primero (RN6). L
 | 3    | Service N.º 2 · Fecha 15/03/2026 · Kilometraje 45.000 km · … · Página 3 de 4                                       |
 | 4    | Service N.º 3 · Fecha 15/03/2026 · Kilometraje 45.200 km · … · Página 4 de 4                                       |
 
+## Textos en inglés (desde 011)
+
+Con Guantera en inglés, los textos y los formatos son estos. Todo lo demás (posiciones, tipografías, tamaños, colores, chapa, cómo entra "Qué se hizo") es igual. Los caracteres nuevos ("#", "$", las letras del inglés) están en WinAnsi, así que Inter alcanza tal como está recortada.
+
+| En español | En inglés |
+| --- | --- |
+| `Libreta de services` | `Service log` |
+| `Kilometraje actual: 52.300 km, al 08/12/2026` | `Current mileage: 32,498 mi as of 12/08/2026` |
+| `Descargada el 28/11/2026` | `Downloaded on 11/28/2026` |
+| `3 services registrados` / `1 service registrado` | `3 services recorded` / `1 service recorded` |
+| `Service N.º 1` | `Service #1` |
+| `Fecha` · `15/03/2026` | `Date` · `03/15/2026` |
+| `Kilometraje` · `45.000 km` | `Mileage` · `27,962 mi` |
+| `Qué se hizo` | `Work done` |
+| `Costo` · `$ 85.000,50` (ARS) · `US$ 120,00` (USD) · `—` | `Cost` · `ARS 85,000.50` (ARS) · `$120.00` (USD) · `—` |
+| `Página 1 de 4` | `Page 1 of 4` |
+
+"Guantera", la patente y el texto de "Qué se hizo" no se traducen (RN4 de 011). Los títulos en inglés son más cortos que los del español, así que los valores siguen en x = 130.
+
 ## Garantías
 
-- **Mismo contenido en todos lados (CA21)**: los mismos datos y la misma fecha dan el mismo contenido en cualquier dispositivo. Los formatos son propios, no dependen de `Intl` (research R8), y el PDF no tiene metadatos que cambien. Desde 004, también las mismas tipografías, porque van incluidas (CA36 de 004).
+- **Mismo contenido en todos lados (CA21)**: los mismos datos, la misma fecha y, desde 011, el mismo idioma dan el mismo contenido en cualquier dispositivo. Los formatos son propios, no dependen de `Intl` (research R8), y el PDF no tiene metadatos que cambien. Desde 004, también las mismas tipografías, porque van incluidas (CA36 de 004).
 - **Nada sale del dispositivo (FR-015)**: la libreta se arma sin ningún pedido de red, aparte del `GET` del vehículo (desde v3). Las tipografías vienen en el mismo chunk que pdf-lib, importadas con `?inline` (004).
 - **Tiempo**: una libreta de 100 services se descarga en menos de 3 s en el celular de referencia, con las tipografías incluidas (SC-003 de v2 y SC-009 de 004; en v1 eran 10 s, SC-002). Se mide según el [quickstart de 004](../../004-diseno-busqueda/quickstart.md).
