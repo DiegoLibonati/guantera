@@ -249,5 +249,36 @@ describe("Action", () => {
       const { container } = renderComponent({ pending: true, pendingLabel: "Guardando…" });
       expect(await axe(container)).toHaveNoViolations();
     });
+
+    describe("with a short visible text (R7 of v10)", () => {
+      const shortLabel = (
+        <>
+          <span aria-hidden="true">Preparando…</span>
+          <span className="visually-hidden">Preparando libreta…</span>
+        </>
+      );
+
+      it("should be named with the full text and show the short one", () => {
+        renderComponent({ pending: true, pendingLabel: shortLabel });
+        const button = screen.getByRole("button", { name: "Preparando libreta…" });
+        expect(button).toHaveAttribute("aria-disabled", "true");
+        expect(button.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Preparando…$/);
+      });
+
+      it("should put both spans in the live region, outside the button", () => {
+        const { container } = renderComponent({ pending: true, pendingLabel: shortLabel });
+        const region = container.querySelector('[aria-live="polite"]');
+        expect(region?.closest("button")).toBeNull();
+        expect(region?.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Preparando…$/);
+        expect(region?.querySelector(".visually-hidden")).toHaveTextContent(
+          /^Preparando libreta…$/
+        );
+      });
+
+      it("should have no accessibility violations", async () => {
+        const { container } = renderComponent({ pending: true, pendingLabel: shortLabel });
+        expect(await axe(container)).toHaveNoViolations();
+      });
+    });
   });
 });

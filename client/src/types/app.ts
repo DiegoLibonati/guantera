@@ -197,3 +197,8 @@ export interface TooltipPlacement {
   left: number;
   side: "below" | "above";
 }
+
+export interface MenuPlacement {
+  side: "below" | "above";
+  shift: number;
+}

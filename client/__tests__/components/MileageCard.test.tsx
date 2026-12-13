@@ -1,5 +1,4 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
 import type { RenderResult } from "@testing-library/react";
@@ -11,10 +10,8 @@ import { expectNoIcon } from "@tests/__mocks__/icon.mock";
 
 const MILEAGE: CurrentMileage = { km: 52300, date: "2026-12-08" };
 
-const renderCard = (
-  mileage: CurrentMileage | null,
-  onUpdate: () => void = jest.fn()
-): RenderResult => render(<MileageCard mileage={mileage} onUpdate={onUpdate} />);
+const renderCard = (mileage: CurrentMileage | null): RenderResult =>
+  render(<MileageCard mileage={mileage} />);
 
 const getList = (): HTMLElement => {
   const list = document.querySelector("dl");
@@ -36,14 +33,13 @@ describe("MileageCard", () => {
       ]);
     });
 
-    it("should put the button after the data", () => {
+    it("should have only the data, without a button (RN4 of v10, CA11)", () => {
       const { container } = renderCard(MILEAGE);
       const card = container.firstElementChild;
       expect(card).toHaveClass("mileage-card");
-      const button = screen.getByRole("button", { name: "Actualizar kilometraje" });
-      expect(getList().compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-      expect(button.parentElement).toBe(card);
-      expect(card?.querySelectorAll("button")).toHaveLength(1);
+      expect(card?.children).toHaveLength(1);
+      expect(card?.firstElementChild).toBe(getList());
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
 
     it("should use the classes of the label, the value and the date", () => {
@@ -82,34 +78,14 @@ describe("MileageCard", () => {
       expect(screen.queryByText(/ km$/)).not.toBeInTheDocument();
     });
 
-    it("should keep the same button", () => {
+    it("should not have a button either (RN4 of v10, CA11)", () => {
       renderCard(null);
-      expect(screen.getByRole("button", { name: "Actualizar kilometraje" })).toBeInTheDocument();
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
 
     it("should have no accessibility violations", async () => {
       const { container } = renderCard(null);
       expect(await axe(container)).toHaveNoViolations();
-    });
-  });
-
-  describe("the button", () => {
-    it("should be Actualizar kilometraje, a text button with the pencil", () => {
-      renderCard(MILEAGE);
-      const button = screen.getByRole("button", { name: "Actualizar kilometraje" });
-      expect(button).toHaveAttribute("id", "update-mileage");
-      expect(button).toHaveClass("action", "action--text");
-      const icons = button.querySelectorAll("svg");
-      expect(icons).toHaveLength(1);
-      expect(icons[0]).toHaveClass("lucide-pencil");
-      expect(icons[0]).toHaveAttribute("aria-hidden", "true");
-    });
-
-    it("should call onUpdate when tapped", async () => {
-      const onUpdate = jest.fn();
-      renderCard(MILEAGE, onUpdate);
-      await userEvent.setup().click(screen.getByRole("button", { name: "Actualizar kilometraje" }));
-      expect(onUpdate).toHaveBeenCalledTimes(1);
     });
   });
 

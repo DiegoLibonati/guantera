@@ -166,6 +166,10 @@ export const texts = {
   mileageHint: "Lo que marca hoy el tablero.",
   mileageUpdated: "Kilometraje actualizado.",
   mileageSpokenPrefix: "Kilometraje actual:",
+  moreActions: "Más acciones",
+  updateMileageShort: "Kilometraje",
+  downloadLogbookShort: "Libreta",
+  buildingShort: "Preparando…",
 
   recordHeading: (n: number): string => `Service N.º ${n}`,
   recordCount: (n: number): string =>
@@ -192,4 +196,5 @@ export const texts = {
     `También se borran sus ${n} services. No se puede deshacer. Si querés una copia, descargá la libreta antes.`,
   mileageUpdatedOn: (date: string): string => `Actualizado el ${date}`,
   coverMileage: (km: string, date: string): string => `Kilometraje actual: ${km}, al ${date}`,
+  moreActionsFor: (plate: string): string => `Más acciones para ${plate}`,
 } as const;

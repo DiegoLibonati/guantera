@@ -602,9 +602,10 @@ describe("MyVehiclesPage", () => {
       mockedService.deleteVehicle.mockResolvedValue(apiHttpError(404, { code: "vehicleNotFound" }));
       mockedService.getMe.mockResolvedValue(apiOk(createMockMe(createMockMe().vehicles.slice(1))));
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
+      await user.click(screen.getByRole("button", { name: "Más acciones para AB 123 CD" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Eliminar vehículo" }));
       await user.click(
-        within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar vehículo" })
+        within(await screen.findByRole("dialog")).getByRole("button", { name: "Eliminar vehículo" })
       );
       await screen.findByRole("heading", { level: 1, name: "Mis vehículos" });
       expect(await screen.findByRole("alert")).toHaveTextContent(deletedElsewhere);

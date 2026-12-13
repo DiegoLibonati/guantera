@@ -1,4 +1,4 @@
-import { FileDown, Pencil, Plus, SearchX, Trash2, WifiOff, Wrench, X } from "lucide-react";
+import { Plus, SearchX, WifiOff, Wrench, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Outlet, useLocation, useNavigate, useOutlet } from "react-router";
@@ -21,6 +21,7 @@ import ServiceRecordFilters from "@/components/ServiceRecordFilters/ServiceRecor
 import ServiceRecordItem from "@/components/ServiceRecordItem/ServiceRecordItem";
 import SkeletonList from "@/components/SkeletonList/SkeletonList";
 import StateCard from "@/components/StateCard/StateCard";
+import VehicleActions from "@/components/VehicleActions/VehicleActions";
 
 import { useGuanteraContext } from "@/hooks/useGuanteraContext";
 import { useListAddress } from "@/hooks/useListAddress";
@@ -244,11 +245,6 @@ const VehiclePage = (): JSX.Element | null => {
     setRecordToDelete(null);
   };
 
-  const openVehicleDialog = (event: React.MouseEvent<HTMLButtonElement>): void => {
-    openerRef.current = event.currentTarget;
-    setVehicleDialogOpen(true);
-  };
-
   const handleDeleteVehicleCancel = (): void => {
     focusOpenerAfterClose();
     setVehicleDialogOpen(false);
@@ -343,32 +339,28 @@ const VehiclePage = (): JSX.Element | null => {
           ) : null}
         </div>
       </div>
-      <MileageCard
-        mileage={vehicle.currentMileage}
-        onUpdate={() => {
+      <MileageCard mileage={vehicle.currentMileage} />
+      <VehicleActions
+        plate={vehicle.plate}
+        hasRecords={hasRecords}
+        downloading={status === "building"}
+        onAddRecord={openAddRecord}
+        onUpdateMileage={() => {
           clearAlert();
           void navigate(`${vehiclePath}/mileage${search}`);
         }}
+        onDownload={() => {
+          void handleDownload();
+        }}
+        onEditPlate={() => {
+          clearAlert();
+          void navigate(`${vehiclePath}/edit${search}`);
+        }}
+        onDeleteVehicle={(opener) => {
+          openerRef.current = opener;
+          setVehicleDialogOpen(true);
+        }}
       />
-      {hasRecords ? (
-        <div className="vehicle-page__actions">
-          <Action id="add-record" variant="primary" icon={Plus} onClick={openAddRecord}>
-            {texts.addRecord}
-          </Action>
-          <Action
-            id="download-logbook"
-            variant="secondary"
-            icon={FileDown}
-            pending={status === "building"}
-            pendingLabel={texts.building}
-            onClick={() => {
-              void handleDownload();
-            }}
-          >
-            {texts.downloadLogbook}
-          </Action>
-        </div>
-      ) : null}
       {hasRecords && status === "error" ? (
         <AlertMessage role="alert" className="vehicle-page__alert" text={texts.downloadError} />
       ) : null}
@@ -458,22 +450,6 @@ const VehiclePage = (): JSX.Element | null => {
           </ul>
         ) : null}
       </PagedList>
-      <div className="vehicle-page__footer">
-        <Action
-          id="edit-plate"
-          variant="text"
-          icon={Pencil}
-          onClick={() => {
-            clearAlert();
-            void navigate(`${vehiclePath}/edit${search}`);
-          }}
-        >
-          {texts.editPlate}
-        </Action>
-        <Action id="delete-vehicle" variant="dangerText" icon={Trash2} onClick={openVehicleDialog}>
-          {texts.deleteVehicle}
-        </Action>
-      </div>
       <Outlet key={pathname} />
       <ConfirmDialog
         id="delete-record-dialog"

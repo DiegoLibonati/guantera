@@ -11,6 +11,8 @@ import type { Vehicle, VehicleRecordsPage } from "@/types/app";
 
 import { GuanteraRouter } from "@/router/GuanteraRouter";
 
+import { DESKTOP_QUERY, WIDE_SCREEN_QUERY } from "@/constants/vars";
+
 import DownloadService from "@/services/downloadService";
 import LogbookPdfService from "@/services/logbookPdfService";
 import VehicleService from "@/services/vehicleService";
@@ -20,6 +22,7 @@ import {
   expectNoAnnouncedIcon,
   expectNoIcon,
 } from "@tests/__mocks__/icon.mock";
+import { setMediaQuery } from "@tests/__mocks__/matchMedia.mock";
 import { renderWithProvider } from "@tests/__mocks__/render.mock";
 import {
   apiHttpError,
@@ -145,12 +148,52 @@ const confirmDeleteRecord = async (km: string): Promise<void> => {
   await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" }));
 };
 
-const openDeleteVehicle = async (): Promise<void> => {
+const menuButton = (): HTMLElement => {
+  const button = document.getElementById("vehicle-menu-button");
+  if (!button) throw new Error("sin Más acciones");
+  return button;
+};
+
+const openVehicleMenu = async (): Promise<ReturnType<typeof userEvent.setup>> => {
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Eliminar vehículo" }));
+  await user.click(menuButton());
+  await waitFor(() => {
+    expect(screen.getByRole("menuitem", { name: "Corregir patente" })).toHaveFocus();
+  });
+  return user;
+};
+
+const chooseVehicleAction = async (
+  name: "Corregir patente" | "Eliminar vehículo"
+): Promise<ReturnType<typeof userEvent.setup>> => {
+  const user = await openVehicleMenu();
+  await user.click(screen.getByRole("menuitem", { name }));
+  return user;
+};
+
+const openDeleteVehicle = async (): Promise<void> => {
+  await chooseVehicleAction("Eliminar vehículo");
+  await screen.findByRole("dialog");
   await waitFor(() => {
     expect(probeState).toEqual({ confirm: true });
   });
+};
+
+const openEditPlate = async (): Promise<ReturnType<typeof userEvent.setup>> => {
+  const user = await chooseVehicleAction("Corregir patente");
+  await screen.findByRole("dialog", { name: "Corregir patente" });
+  return user;
+};
+
+const controlsAfterTheList = (): Element[] => {
+  const list = getMain().querySelector(".paged-list");
+  if (!list) throw new Error("sin lista");
+  return Array.from(getMain().querySelectorAll("a, button, input, select")).filter(
+    (control) =>
+      !list.contains(control) &&
+      control.closest("dialog") === null &&
+      (list.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  );
 };
 
 const confirmDeleteVehicle = async (): Promise<void> => {
@@ -197,19 +240,84 @@ beforeEach(() => {
 });
 
 describe("VehiclePage", () => {
-  describe("layout (FR-004)", () => {
-    it("should follow the order of FR-004 from top to bottom", async () => {
+  describe("layout (FR-001 of v10)", () => {
+    it("should follow the order of FR-001 from top to bottom (CA1)", async () => {
       await renderPage();
       expectInOrder([
         screen.getByRole("link", { name: "Mis vehículos" }),
         screen.getByRole("heading", { level: 1, name: "AB 123 CD" }),
         screen.getByText("3 services"),
+        screen.getByText(/^Último:/),
+        screen.getByText("Kilometraje actual"),
         screen.getByRole("button", { name: "Agregar service" }),
+        screen.getByRole("button", { name: "Más acciones para AB 123 CD" }),
+        screen.getByRole("button", { name: "Actualizar kilometraje" }),
         screen.getByRole("button", { name: "Descargar libreta" }),
+        screen.getByRole("searchbox", { name: "Buscar en los services" }),
         screen.getByRole("list"),
-        screen.getByRole("button", { name: "Corregir patente" }),
-        screen.getByRole("button", { name: "Eliminar vehículo" }),
       ]);
+    });
+
+    it("should put Más acciones after Descargar libreta on a computer (CA1, CA3)", async () => {
+      setMediaQuery(WIDE_SCREEN_QUERY, true);
+      setMediaQuery(DESKTOP_QUERY, true);
+      await renderPage();
+      expectInOrder([
+        screen.getByRole("button", { name: "Agregar service" }),
+        screen.getByRole("button", { name: "Actualizar kilometraje" }),
+        screen.getByRole("button", { name: "Descargar libreta" }),
+        screen.getByRole("button", { name: "Más acciones para AB 123 CD" }),
+        screen.getByRole("searchbox", { name: "Buscar en los services" }),
+      ]);
+    });
+
+    it("should not have any action after the list (CA2, FR-002)", async () => {
+      await renderPage();
+      expect(controlsAfterTheList()).toEqual([]);
+      expect(getMain().querySelector(".vehicle-page__footer")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Corregir patente" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Eliminar vehículo" })).not.toBeInTheDocument();
+    });
+
+    it("should not have any action after the list nor the paginator with several pages (CA2)", async () => {
+      await renderPage(createMockVehicle({ records: createMockRecords37() }));
+      await waitForRecords();
+      expect(screen.getByText("Página 1 de 4")).toBeInTheDocument();
+      expect(controlsAfterTheList()).toEqual([]);
+    });
+
+    it("should have no accessibility violations with the menu open", async () => {
+      const { container } = await renderPage();
+      await openVehicleMenu();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it("should put the bar right after the mileage card (FR-001 of v10)", async () => {
+      await renderPage();
+      const bar = getMain().querySelector(".vehicle-actions");
+      expect(bar?.previousElementSibling).toHaveClass("mileage-card");
+      expect(getMain().querySelector(".vehicle-page__actions")).toBeNull();
+    });
+
+    it.each([
+      ["a phone", (): void => undefined],
+      [
+        "a tablet",
+        (): void => {
+          setMediaQuery(WIDE_SCREEN_QUERY, true);
+        },
+      ],
+      [
+        "a computer",
+        (): void => {
+          setMediaQuery(WIDE_SCREEN_QUERY, true);
+          setMediaQuery(DESKTOP_QUERY, true);
+        },
+      ],
+    ])("should have no accessibility violations with the bar on %s", async (_width, setWidth) => {
+      setWidth();
+      const { container } = await renderPage();
+      expect(await axe(container)).toHaveNoViolations();
     });
 
     it("should have Mis vehículos as a link to /vehicles with arrow-left hidden from screen readers (CA16)", async () => {
@@ -236,19 +344,22 @@ describe("VehiclePage", () => {
       expect(screen.getByRole("button", { name: "Agregar service" })).toHaveClass(
         "action--primary"
       );
+      expect(screen.getByRole("button", { name: "Actualizar kilometraje" })).toHaveClass(
+        "action--secondary"
+      );
       expect(screen.getByRole("button", { name: "Descargar libreta" })).toHaveClass(
         "action--secondary"
       );
-      expect(screen.getByRole("button", { name: "Corregir patente" })).toHaveClass("action--text");
-      expect(screen.getByRole("button", { name: "Eliminar vehículo" })).toHaveClass(
-        "action--dangerText"
+      expect(screen.getByRole("button", { name: "Más acciones para AB 123 CD" })).toHaveClass(
+        "action--secondary",
+        "icon-button"
       );
       expect(getMain().querySelectorAll(".action--primary")).toHaveLength(1);
     });
 
-    it("should put the icons of Agregar service and Descargar libreta hidden from screen readers", async () => {
+    it("should put the icons of the bar hidden from screen readers", async () => {
       await renderPage();
-      for (const name of ["Agregar service", "Descargar libreta"]) {
+      for (const name of ["Agregar service", "Actualizar kilometraje", "Descargar libreta"]) {
         expect(screen.getByRole("button", { name }).querySelector("svg")).toHaveAttribute(
           "aria-hidden",
           "true"
@@ -258,10 +369,10 @@ describe("VehiclePage", () => {
 
     it.each([
       ["Agregar service", "lucide-plus"],
+      ["Actualizar kilometraje", "lucide-gauge"],
       ["Descargar libreta", "lucide-file-down"],
-      ["Corregir patente", "lucide-pencil"],
-      ["Eliminar vehículo", "lucide-trash-2"],
     ])("should draw the icon of %s before its text (CA14, CA16)", async (name, iconClass) => {
+      setMediaQuery(WIDE_SCREEN_QUERY, true);
       await renderPage();
       const button = screen.getByRole("button", { name });
       const icon = button.firstElementChild;
@@ -270,13 +381,39 @@ describe("VehiclePage", () => {
       expect(button).toHaveTextContent(new RegExp(`^${name}$`));
     });
 
+    it.each([
+      ["Corregir patente", "lucide-pencil"],
+      ["Eliminar vehículo", "lucide-trash-2"],
+    ])("should draw the icon of the option %s before its text (RN3)", async (name, iconClass) => {
+      await renderPage();
+      await openVehicleMenu();
+      const item = screen.getByRole("menuitem", { name });
+      const icon = item.firstElementChild;
+      expect(icon?.tagName.toLowerCase()).toBe("svg");
+      expect(icon).toHaveClass("icon", "icon--control", iconClass);
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+      expect(item).toHaveTextContent(new RegExp(`^${name}$`));
+    });
+
     it("should keep the exact names of the buttons with an icon and announce no icon (FR-007)", async () => {
       const { container } = await renderPage();
       expect(document.getElementById("add-record")).toHaveAccessibleName("Agregar service");
+      expect(document.getElementById("update-mileage")).toHaveAccessibleName(
+        "Actualizar kilometraje"
+      );
       expect(document.getElementById("download-logbook")).toHaveAccessibleName("Descargar libreta");
-      expect(document.getElementById("edit-plate")).toHaveAccessibleName("Corregir patente");
-      expect(document.getElementById("delete-vehicle")).toHaveAccessibleName("Eliminar vehículo");
+      expect(menuButton()).toHaveAccessibleName("Más acciones para AB 123 CD");
       expectNoAnnouncedIcon(container);
+
+      await openVehicleMenu();
+      expect(document.getElementById("vehicle-menu-edit-plate")).toHaveAccessibleName(
+        "Corregir patente"
+      );
+      expect(document.getElementById("vehicle-menu-delete")).toHaveAccessibleName(
+        "Eliminar vehículo"
+      );
+      expectNoAnnouncedIcon(container);
+      await userEvent.setup().keyboard("{Escape}");
 
       await typeSearch("correa");
       await waitFor(() => {
@@ -356,6 +493,90 @@ describe("VehiclePage", () => {
   });
 
   describe("without services (RN9, CL2)", () => {
+    const setWidths: [string, () => void][] = [
+      ["a phone", (): void => undefined],
+      [
+        "a tablet",
+        (): void => {
+          setMediaQuery(WIDE_SCREEN_QUERY, true);
+        },
+      ],
+      [
+        "a computer",
+        (): void => {
+          setMediaQuery(WIDE_SCREEN_QUERY, true);
+          setMediaQuery(DESKTOP_QUERY, true);
+        },
+      ],
+    ];
+
+    const barIds = (): string[] =>
+      Array.from(getMain().querySelectorAll(".vehicle-actions button:not([role='menuitem'])")).map(
+        (button) => button.id
+      );
+
+    it.each(setWidths)(
+      "should have only Actualizar kilometraje and Más acciones in the bar on %s (CA12, RN5)",
+      async (_width, setWidth) => {
+        setWidth();
+        await renderPage(createMockEmptyVehicle());
+        expect(barIds()).toEqual(["update-mileage", "vehicle-menu-button"]);
+        expect(screen.getByRole("button", { name: "Actualizar kilometraje" })).toHaveTextContent(
+          /^Actualizar kilometraje$/
+        );
+        expect(document.getElementById("add-record")).toBeNull();
+        expect(document.getElementById("download-logbook")).toBeNull();
+        const empty = document.getElementById("empty-add-record");
+        expect(empty).toHaveClass("action--primary");
+        expect(getMain().querySelectorAll(".action--primary")).toHaveLength(1);
+        expectInOrder([
+          screen.getByRole("button", { name: "Actualizar kilometraje" }),
+          menuButton(),
+          screen.getByRole("heading", { level: 2, name: "Todavía no cargaste ningún service." }),
+          empty!,
+        ]);
+      }
+    );
+
+    it("should have the two options in the menu, and Eliminar vehículo says No se puede deshacer.", async () => {
+      await renderPage(createMockEmptyVehicle());
+      await openVehicleMenu();
+      expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+        "Corregir patente",
+        "Eliminar vehículo",
+      ]);
+      await userEvent.setup().click(screen.getByRole("menuitem", { name: "Eliminar vehículo" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveAccessibleDescription("No se puede deshacer.");
+    });
+
+    it("should pass to the four buttons with the first service (CL13)", async () => {
+      await renderPage(createMockEmptyVehicle());
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Agregar service" }));
+      await screen.findByRole("dialog", { name: "Agregar service" });
+      await user.type(screen.getByLabelText("Kilometraje"), "50000");
+      await user.type(screen.getByLabelText("Qué se hizo"), "Cambio de aceite");
+      await user.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(await screen.findByText("Service guardado.")).toBeInTheDocument();
+      await waitFor(() => {
+        expect(barIds()).toEqual([
+          "add-record",
+          "vehicle-menu-button",
+          "update-mileage",
+          "download-logbook",
+        ]);
+      });
+      expect(document.getElementById("empty-add-record")).toBeNull();
+    });
+
+    it("should have no accessibility violations with the menu closed and open", async () => {
+      const { container } = await renderPage(createMockEmptyVehicle());
+      expect(await axe(container)).toHaveNoViolations();
+      await openVehicleMenu();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
     it("should show the empty state with its Agregar service, without the buttons above", async () => {
       await renderPage(createMockEmptyVehicle());
       expect(
@@ -389,16 +610,100 @@ describe("VehiclePage", () => {
   });
 
   describe("windows (CA5)", () => {
-    it.each([
-      ["Agregar service", "/vehicles/42/services/new", "Agregar service"],
-      ["Corregir patente", "/vehicles/42/edit", "Corregir patente"],
-    ])("should open %s at %s over the screen", async (button, path, title) => {
+    it.each([["Agregar service", "/vehicles/42/services/new", "Agregar service"]])(
+      "should open %s at %s over the screen",
+      async (button, path, title) => {
+        await renderPage();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: button }));
+        expect(await screen.findByRole("dialog", { name: title })).toBeInTheDocument();
+        expect(currentPath()).toBe(path);
+        expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+      }
+    );
+
+    it("should open Corregir patente from Más acciones at /vehicles/42/edit over the screen (CA7)", async () => {
       await renderPage();
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: button }));
-      expect(await screen.findByRole("dialog", { name: title })).toBeInTheDocument();
-      expect(currentPath()).toBe(path);
+      await openEditPlate();
+      expect(currentPath()).toBe("/vehicles/42/edit");
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+      expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("should keep ?page=2&year=2024 when Corregir patente opens from the menu", async () => {
+      await renderPage(
+        createMockVehicle({
+          records: Array.from({ length: 37 }, (_, index) => ({
+            id: index + 1,
+            date: `2024-${String((index % 12) + 1).padStart(2, "0")}-10`,
+            km: (index + 1) * 5000,
+            workDone: `Service ${index + 1}`,
+            costCents: null,
+          })),
+        }),
+        ["/vehicles", "/vehicles/42?page=2&year=2024"]
+      );
+      await waitForRecords();
+      await openEditPlate();
+      expect(currentPath()).toBe("/vehicles/42/edit");
+      expect(currentSearch()).toBe("?page=2&year=2024");
+    });
+
+    describe("the focus when Corregir patente closes (CA7, CL9)", () => {
+      const expectFocusOnMenuButton = async (): Promise<void> => {
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+        await waitFor(() => {
+          expect(menuButton()).toHaveFocus();
+        });
+        expect(currentPath()).toBe("/vehicles/42");
+      };
+
+      it("should go to Más acciones with Cancelar", async () => {
+        await renderPage();
+        const user = await openEditPlate();
+        await user.click(
+          within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" })
+        );
+        await expectFocusOnMenuButton();
+      });
+
+      it("should go to Más acciones with the X", async () => {
+        await renderPage();
+        const user = await openEditPlate();
+        await user.click(
+          within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" })
+        );
+        await expectFocusOnMenuButton();
+      });
+
+      it("should go to Más acciones with Escape", async () => {
+        await renderPage();
+        await openEditPlate();
+        fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+        await expectFocusOnMenuButton();
+      });
+
+      it("should go to Más acciones with Atrás", async () => {
+        await renderPage();
+        await openEditPlate();
+        await goBack();
+        await expectFocusOnMenuButton();
+      });
+
+      it("should go to Más acciones after saving, with Patente corregida.", async () => {
+        mockedService.updatePlate.mockResolvedValue(apiOk({ id: 42, plate: "AC 456 DE" }));
+        await renderPage();
+        const user = await openEditPlate();
+        const input = screen.getByLabelText("Patente");
+        await user.clear(input);
+        await user.type(input, "AC 456 DE");
+        await user.click(screen.getByRole("button", { name: "Guardar" }));
+        expect(await screen.findByText("Patente corregida.")).toBeInTheDocument();
+        await expectFocusOnMenuButton();
+        expect(menuButton()).toHaveAccessibleName("Más acciones para AC 456 DE");
+      });
     });
 
     it("should open Editar service at /vehicles/42/services/1/edit", async () => {
@@ -409,6 +714,175 @@ describe("VehiclePage", () => {
       );
       expect(await screen.findByRole("dialog", { name: "Editar service" })).toBeInTheDocument();
       expect(currentPath()).toBe("/vehicles/42/services/1/edit");
+    });
+  });
+
+  describe("keyboard and screen readers (US4 of v10)", () => {
+    const byId = (id: string): HTMLElement => {
+      const element = document.getElementById(id);
+      if (!element) throw new Error(`sin ${id}`);
+      return element;
+    };
+
+    const searchbox = (): HTMLElement =>
+      screen.getByRole("searchbox", { name: "Buscar en los services" });
+
+    const setTablet = (): void => {
+      setMediaQuery(WIDE_SCREEN_QUERY, true);
+    };
+
+    const setDesktop = (): void => {
+      setMediaQuery(WIDE_SCREEN_QUERY, true);
+      setMediaQuery(DESKTOP_QUERY, true);
+    };
+
+    const tabFromBackLink = async (count: number): Promise<Element[]> => {
+      const user = userEvent.setup();
+      act(() => {
+        screen.getByRole("link", { name: "Mis vehículos" }).focus();
+      });
+      const visited: Element[] = [];
+      for (let step = 0; step < count; step += 1) {
+        await user.tab();
+        if (document.activeElement) visited.push(document.activeElement);
+      }
+      return visited;
+    };
+
+    it.each([
+      ["a phone", (): void => undefined],
+      ["a tablet", setTablet],
+    ])("should follow the visible order with Tab on %s (CA10)", async (_width, setWidth) => {
+      setWidth();
+      await renderPage();
+      const visited = await tabFromBackLink(5);
+      expect(visited).toEqual([
+        byId("add-record"),
+        byId("vehicle-menu-button"),
+        byId("update-mileage"),
+        byId("download-logbook"),
+        searchbox(),
+      ]);
+    });
+
+    it("should follow the visible order with Tab on a computer (CA10)", async () => {
+      setDesktop();
+      await renderPage();
+      const visited = await tabFromBackLink(5);
+      expect(visited).toEqual([
+        byId("add-record"),
+        byId("update-mileage"),
+        byId("download-logbook"),
+        byId("vehicle-menu-button"),
+        searchbox(),
+      ]);
+    });
+
+    it("should follow the visible order with Tab without services", async () => {
+      await renderPage(createMockEmptyVehicle());
+      const visited = await tabFromBackLink(3);
+      expect(visited).toEqual([
+        byId("update-mileage"),
+        byId("vehicle-menu-button"),
+        byId("empty-add-record"),
+      ]);
+    });
+
+    it("should open the menu with Enter on Corregir patente and move with the down arrow", async () => {
+      await renderPage();
+      const user = userEvent.setup();
+      act(() => {
+        menuButton().focus();
+      });
+      await user.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(screen.getByRole("menuitem", { name: "Corregir patente" })).toHaveFocus();
+      });
+      await user.keyboard("{ArrowDown}");
+      expect(screen.getByRole("menuitem", { name: "Eliminar vehículo" })).toHaveFocus();
+    });
+
+    it.each([
+      ["a phone", (): void => undefined, "update-mileage", createMockVehicle],
+      ["a computer", setDesktop, "search", createMockVehicle],
+      [
+        "a vehicle without services",
+        (): void => undefined,
+        "empty-add-record",
+        createMockEmptyVehicle,
+      ],
+    ])(
+      "should close the menu with Tab and go on after Más acciones on %s (CL7)",
+      async (_case, setWidth, nextId, createVehicle) => {
+        setWidth();
+        await renderPage(createVehicle());
+        const user = await openVehicleMenu();
+        await user.tab();
+        await waitFor(() => {
+          expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+        });
+        const next = nextId === "search" ? searchbox() : byId(nextId);
+        expect(next).toHaveFocus();
+      }
+    );
+
+    it("should announce the menu button, its state and the list with the plate (RN3)", async () => {
+      await renderPage();
+      const button = screen.getByRole("button", { name: "Más acciones para AB 123 CD" });
+      expect(button).toHaveAttribute("aria-haspopup", "menu");
+      expect(button).toHaveAttribute("aria-expanded", "false");
+      await openVehicleMenu();
+      expect(button).toHaveAttribute("aria-expanded", "true");
+      const menu = screen.getByRole("menu", { name: "Más acciones para AB 123 CD" });
+      expect(within(menu).getAllByRole("menuitem")).toHaveLength(2);
+      expect(within(menu).getByRole("separator")).not.toHaveAttribute("role", "menuitem");
+    });
+
+    it("should announce the full names of Kilometraje and Libreta on a phone (CA5)", async () => {
+      await renderPage();
+      expect(byId("update-mileage")).toHaveAccessibleName("Actualizar kilometraje");
+      expect(byId("download-logbook")).toHaveAccessibleName("Descargar libreta");
+      expect(
+        byId("update-mileage").querySelector('[aria-hidden="true"]:not(svg)')
+      ).toHaveTextContent(/^Kilometraje$/);
+      expect(
+        byId("download-logbook").querySelector('[aria-hidden="true"]:not(svg)')
+      ).toHaveTextContent(/^Libreta$/);
+    });
+
+    it("should not have a positive tabindex in the screen", async () => {
+      await renderPage();
+      await openVehicleMenu();
+      const positive = Array.from(document.querySelectorAll("[tabindex]")).filter(
+        (element) => Number(element.getAttribute("tabindex")) > 0
+      );
+      expect(positive).toEqual([]);
+    });
+  });
+
+  describe("a tap on another button with the menu open (escenario 5 of US2, CL7 of v6)", () => {
+    it("should close the menu and open Agregar service with that same tap, without dead steps", async () => {
+      await renderPage();
+      const user = await openVehicleMenu();
+      await waitFor(() => {
+        expect(probeState).toEqual({ confirm: true });
+      });
+
+      await user.click(screen.getByRole("button", { name: "Agregar service" }));
+
+      expect(await screen.findByRole("dialog", { name: "Agregar service" })).toBeInTheDocument();
+      expect(currentPath()).toBe("/vehicles/42/services/new");
+      expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+
+      await goBack();
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+      expect(currentPath()).toBe("/vehicles/42");
+      expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+
+      await goBack();
+      expect(currentPath()).toBe("/vehicles");
     });
   });
 
@@ -441,10 +915,46 @@ describe("VehiclePage", () => {
         screen.getByText(/^Último:/),
         getCard(),
         screen.getByRole("button", { name: "Agregar service" }),
+        screen.getByRole("button", { name: "Actualizar kilometraje" }),
         screen.getByRole("button", { name: "Descargar libreta" }),
         screen.getByRole("list"),
       ]);
       expect(getCard().previousElementSibling).toHaveClass("vehicle-page__top");
+    });
+
+    it.each([
+      [
+        "with current mileage",
+        createMockVehicle({ currentMileage: { km: 52300, date: "2026-12-08" } }),
+      ],
+      ["without current mileage", createMockVehicle()],
+      ["without services", createMockEmptyVehicle()],
+    ])("should not have buttons in the card %s (RN4 of v10, CA11)", async (_case, vehicle) => {
+      await renderPage(vehicle);
+      expect(within(getCard()).queryAllByRole("button")).toEqual([]);
+      expect(getCard().nextElementSibling).toHaveClass("vehicle-actions");
+    });
+
+    it("should open the window from Actualizar kilometraje of the bar", async () => {
+      await renderPage();
+      const button = screen.getByRole("button", { name: "Actualizar kilometraje" });
+      expect(button.closest(".vehicle-actions")).not.toBeNull();
+      expect(button).toHaveAttribute("id", "update-mileage");
+    });
+
+    it("should give the focus back to Actualizar kilometraje of the bar when the window closes", async () => {
+      await renderPage();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Actualizar kilometraje" }));
+      const dialog = await screen.findByRole("dialog", { name: "Actualizar kilometraje" });
+      await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(document.getElementById("update-mileage")).toHaveFocus();
+      });
+      expect(currentPath()).toBe("/vehicles/42");
     });
 
     it("should go before the empty state without services", async () => {
@@ -623,6 +1133,7 @@ describe("VehiclePage", () => {
       expect(button).toHaveAttribute("aria-disabled", "true");
       expect(button).toHaveAttribute("id", "download-logbook");
       expect(button).toHaveClass("action--secondary");
+      expect(button.querySelector('span[aria-hidden="true"]')).toHaveTextContent(/^Preparando…$/);
       expect(document.getElementById("download-status")).toBeNull();
       await user.click(button);
       expect(mockedService.getVehicle).toHaveBeenCalledTimes(1);
@@ -650,6 +1161,7 @@ describe("VehiclePage", () => {
       expectAlertMessage(alert, "vehicle-page__alert");
       expectInOrder([screen.getByRole("button", { name: "Descargar libreta" }), alert]);
       expectInOrder([alert, screen.getByRole("searchbox")]);
+      expect(alert.previousElementSibling).toHaveClass("vehicle-actions");
       expect(DownloadService.downloadFile).not.toHaveBeenCalled();
       expect(screen.getByRole("button", { name: "Descargar libreta" })).not.toHaveAttribute(
         "aria-disabled"
@@ -929,9 +1441,9 @@ describe("VehiclePage", () => {
       expect(screen.getByRole("dialog")).toHaveAccessibleDescription("No se puede deshacer.");
     });
 
-    it("should keep everything with Cancelar and focus the opener", async () => {
+    it("should keep everything with Cancelar and focus Más acciones (CA8)", async () => {
       await renderPage();
-      const opener = screen.getByRole("button", { name: "Eliminar vehículo" });
+      const opener = menuButton();
       await openDeleteVehicle();
       const user = userEvent.setup();
       await user.click(
@@ -991,6 +1503,24 @@ describe("VehiclePage", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(saveError);
       expectAlertMessage(screen.getByRole("alert"), "vehicle-page__alert");
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(menuButton()).toHaveFocus();
+      });
+    });
+
+    it("should go to Mis vehículos with Vehículo eliminado. when the server answers 204 for a vehicle already gone (CL2)", async () => {
+      await renderPage();
+      await openVehicleMenu();
+      mockedService.deleteVehicle.mockResolvedValue(apiOk(null, 204));
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("menuitem", { name: "Eliminar vehículo" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Eliminar vehículo" }));
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Mis vehículos" })
+      ).toBeInTheDocument();
+      expect(await screen.findByText("Vehículo eliminado.")).toBeInTheDocument();
+      expect(screen.queryByText(vehicleDeletedElsewhere)).not.toBeInTheDocument();
     });
 
     it("should have no accessibility violations with the confirmation open", async () => {
@@ -1005,6 +1535,9 @@ describe("VehiclePage", () => {
       await renderPage();
       await openDeleteVehicle();
       await goBack();
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
       expect(currentPath()).toBe("/vehicles/42");
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
       await goBack();
@@ -1191,9 +1724,7 @@ describe("VehiclePage", () => {
       await renderPage(searchVehicle());
       await typeSearch("aceite");
       const calls = mockedService.searchRecords.mock.calls.length;
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Corregir patente" }));
-      await screen.findByRole("dialog", { name: "Corregir patente" });
+      const user = await openEditPlate();
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -1616,7 +2147,11 @@ describe("VehiclePage", () => {
       expect(screen.getByText("23 services")).toBeInTheDocument();
       expect(screen.getByText("Último: 01/01/2020 · 99.000 km")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Agregar service" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Actualizar kilometraje" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Descargar libreta" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Más acciones para AB 123 CD" })
+      ).toBeInTheDocument();
       expect(screen.getByRole("searchbox")).toHaveValue("aceite");
       expect(screen.getByRole("combobox", { name: "Año" })).toHaveValue("2019");
       expect(screen.getByText("Mostrando 22 de 23 services")).toBeInTheDocument();
@@ -1949,6 +2484,14 @@ describe("VehiclePage", () => {
         "no-results-clear-filters"
       );
       expect(screen.queryByText(/^Página/)).not.toBeInTheDocument();
+      for (const name of [
+        "Agregar service",
+        "Actualizar kilometraje",
+        "Descargar libreta",
+        "Más acciones para AB 123 CD",
+      ]) {
+        expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      }
     });
 
     it("should show gray cards in the list and keep the filter and the count while the results arrive", async () => {
@@ -2203,6 +2746,14 @@ describe("VehiclePage", () => {
         "aria-disabled"
       );
       expect(screen.getByText("37 services")).toBeInTheDocument();
+      for (const name of [
+        "Agregar service",
+        "Actualizar kilometraje",
+        "Descargar libreta",
+        "Más acciones para AB 123 CD",
+      ]) {
+        expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      }
       expect(await axe(container)).toHaveNoViolations();
       await user.click(retry);
       expect(getContent()).toHaveFocus();
@@ -2469,8 +3020,7 @@ describe("VehiclePage", () => {
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
-      await user.click(screen.getByRole("button", { name: "Corregir patente" }));
-      await screen.findByRole("dialog", { name: "Corregir patente" });
+      await openEditPlate();
       expect(currentPath()).toBe("/vehicles/42/edit");
       expect(currentSearch()).toBe("?page=2");
     });

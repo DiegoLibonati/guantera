@@ -27,6 +27,7 @@ export const expectNoIcon = (...elements: Element[]): void => {
 
 const ICON_ONLY_IDS: readonly RegExp[] = [
   /^account-menu-button$/,
+  /^vehicle-menu-button$/,
   /^service-record-\d+-edit$/,
   /^service-record-\d+-delete$/,
   /^[a-z-]+-toggle$/,

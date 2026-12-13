@@ -40,6 +40,12 @@ const expectClosed = async (): Promise<void> => {
   });
 };
 
+const expectFocusOnMoreActions = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(document.getElementById("vehicle-menu-button")).toHaveFocus();
+  });
+};
+
 const typePlate = async (plate: string): Promise<void> => {
   const user = userEvent.setup();
   const input = screen.getByLabelText("Patente");
@@ -101,6 +107,8 @@ describe("EditPlatePage", () => {
       ).toBeInTheDocument();
       expect(await screen.findByText("Patente corregida.")).toBeInTheDocument();
       expect(mockedService.searchRecords).toHaveBeenCalledTimes(1);
+      await expectFocusOnMoreActions();
+      expect(screen.getByRole("button", { name: "Más acciones para AC 456 DE" })).toHaveFocus();
     });
 
     it("should show Guardando… and ignore another tap while waiting", async () => {
@@ -184,12 +192,13 @@ describe("EditPlatePage", () => {
       expect(screen.getByTestId("address")).toHaveTextContent(address);
     };
 
-    it("should close with the X like Cancelar and give the focus back to Corregir patente", async () => {
+    it("should close with the X like Cancelar and give the focus back to Más acciones (R11, CA7)", async () => {
       await renderPage();
       const user = userEvent.setup();
       await user.click(getClose());
       await expectClosed();
-      expect(screen.getByRole("button", { name: "Corregir patente" })).toHaveFocus();
+      await expectFocusOnMoreActions();
+      expect(screen.getByRole("button", { name: "Más acciones para AB 123 CD" })).toHaveFocus();
     });
 
     it("should not close while saving, and close with Patente corregida. after saving", async () => {
@@ -265,6 +274,15 @@ describe("EditPlatePage", () => {
       await user.click(screen.getByRole("button", { name: "Cancelar" }));
       await expectClosed();
       expect(screen.getByRole("heading", { level: 1, name: "AB 123 CD" })).toBeInTheDocument();
+      await expectFocusOnMoreActions();
+    });
+
+    it("should give the focus to Más acciones when saving after opening the window directly (CL9)", async () => {
+      mockedService.updatePlate.mockResolvedValue(apiOk({ id: 42, plate: "AC 456 DE" }));
+      await renderPage(["/vehicles/42/edit"]);
+      await typePlate("AC 456 DE");
+      await expectClosed();
+      await expectFocusOnMoreActions();
     });
   });
 

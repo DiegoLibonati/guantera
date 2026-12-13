@@ -24,8 +24,10 @@ export const ICON_VIEWBOX_SIZE = 24;
 export const ICON_SIZES = { error: 16, control: 20, state: 32, avatar: 56 } as const;
 export const TOOLTIP_DELAY_MS = 500;
 export const TOOLTIP_VIEWPORT_MARGIN_REM = 0.5;
+export const MENU_VIEWPORT_MARGIN_REM = 1;
 export const COARSE_POINTER_QUERY = "(pointer: coarse)";
 export const WIDE_SCREEN_QUERY = "(min-width: 40rem)";
+export const DESKTOP_QUERY = "(min-width: 64rem)";
 export const HOVER_QUERY = "(any-hover: hover)";
 
 export const LOGBOOK_PAGE_WIDTH = 419.53;

@@ -1,0 +1,31 @@
+.vehicle-actions {
+  --action-padding-inline: var(--full-width-action-padding-inline);
+
+  display: grid;
+  gap: var(--space-2);
+}
+
+.vehicle-actions__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.vehicle-actions__pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.vehicle-actions__pair > .action {
+  flex: 1 1 calc(50% - var(--space-2) / 2);
+  min-width: fit-content;
+}
+
+@media (min-width: 64rem) {
+  .vehicle-actions__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
