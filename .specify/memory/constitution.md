@@ -1,26 +1,30 @@
 <!--
 Sync Impact Report
 ==================
-Cambio de versión: 2.0.0 → 2.0.1 (PATCH: aclaración de un principio, sin cambiar su alcance)
+Cambio de versión: 2.0.1 → 3.0.0 (MAJOR: redefine un principio)
 
-Origen: la spec 008 (Guantera v8, iteración 1) pasa las direcciones de las pantallas al
-inglés. El dueño eligió, el 2026-12-07, aclarar el principio 2 para que no se lea como un
-choque con "Toda la interfaz ... en español".
+Origen: la spec 011 (Guantera v11) suma el inglés de Estados Unidos, con millas y fechas
+MM/DD/YYYY, y la moneda de cada service (ARS o USD). Eso choca con "Toda la interfaz ... en
+español" y con "Los montos están en pesos argentinos". El dueño eligió, el 2026-12-13,
+enmendar la constitución antes de escribir la spec, con su texto tal cual.
 
 Principios modificados:
-- 2. Español de Argentina: se suma que las direcciones de las pantallas no son textos de
-  la interfaz y van en inglés. Los textos, los mensajes, los errores y la libreta siguen
-  en español rioplatense, con voseo.
+- 2. Español de Argentina → 2. Idiomas y mercado: Guantera pasa a tener dos idiomas, con
+  el español rioplatense como original y predeterminado. Cada idioma tiene sus formatos,
+  las distancias se guardan en kilómetros, cada costo tiene su moneda sin conversiones, las
+  direcciones siguen en inglés y todo texto nuevo se escribe en los dos idiomas. Dejan de
+  ser principio los formatos únicos `$ 1.234,56`, `45.000 km` y `DD/MM/AAAA`: siguen como
+  formatos del español.
 
 Principios agregados o quitados: ninguno.
 Secciones agregadas o quitadas: ninguna.
 
 Dependencias revisadas:
 - .specify/templates/*: no cambian, porque leen la constitución al ejecutarse.
-- specs/008-mantenimiento-tecnico/spec.md: cita la versión 2.0.1 en RN6.
-- specs/001 a 007: son registro histórico y no se editan.
-- CLAUDE.md: no cambia por esta enmienda. El plan de 008 suma la convención de las
-  direcciones en su último paso.
+- specs/011-idiomas-monedas/spec.md: cita la versión 3.0.0.
+- specs/001 a 010: son registro histórico y no se editan.
+- CLAUDE.md: "Textos en español de Argentina con voseo ... Formatos con helpers propios"
+  queda para el último paso del plan de 011, que lo actualiza con los dos idiomas.
 
 Pendientes: ninguno.
 -->
@@ -40,15 +44,18 @@ Estas reglas no se negocian y están por encima de la spec, el plan y las tareas
 - Si una spec exige una solución compleja, se acepta, y el plan explica por qué una opción
   más simple no alcanza.
 
-### 2. Español de Argentina
+### 2. Idiomas y mercado
 
-- Toda la interfaz, los mensajes, los errores y la libreta en PDF están en español
-  rioplatense, con voseo.
-- Las direcciones de las pantallas, las que se ven en la barra del navegador, no son textos
-  de la interfaz: van en inglés.
-- Los montos están en pesos argentinos (ARS), con formato `$ 1.234,56`.
-- Los kilómetros se muestran como `45.000 km`.
-- Las fechas se muestran como `DD/MM/AAAA`.
+- Guantera está en dos idiomas: español rioplatense, con voseo, que es el original y el
+  predeterminado, e inglés de Estados Unidos.
+- Cada idioma usa sus formatos: en español, DD/MM/AAAA, 1.234,56 y kilómetros; en inglés,
+  MM/DD/YYYY, 1,234.56 y millas.
+- Las distancias se guardan siempre en kilómetros. Las millas son solo otra forma de
+  mostrarlas.
+- Cada costo tiene su moneda: peso argentino (ARS) o dólar estadounidense (USD). Nunca se
+  convierte de una moneda a otra.
+- Las direcciones (URL) van en inglés en los dos idiomas.
+- Todo texto nuevo se escribe en los dos idiomas.
 
 ### 3. Cero alcance fantasma
 
@@ -79,4 +86,4 @@ Estas reglas no se negocian y están por encima de la spec, el plan y las tareas
 - Cambiarla es una decisión explícita: se edita este documento, se sube la versión y se
   anota el motivo.
 
-**Versión**: 2.0.1 | **Ratificada**: 2026-11-28 | **Última enmienda**: 2026-12-07
+**Versión**: 3.0.0 | **Ratificada**: 2026-11-28 | **Última enmienda**: 2026-12-13
